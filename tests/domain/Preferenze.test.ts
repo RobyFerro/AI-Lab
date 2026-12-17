@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { percorsoScelto, preferenzeDa, validaPreferenza, TEMI_TERMINALE } from '../../src/domain/Preferenze/Policies/Preferenze';
+
+describe('Preferenze', () => {
+  it('Senza niente di salvato valgono i predefiniti', () => {
+    expect(preferenzeDa({})).toEqual({ percorsi: { claude: '', codex: '', shell: '' }, notifiche: true, terminale: { carattere: '', dimensione: 13, peso: 'normale', interlinea: 1, spaziatura: 0, cursore: 'blocco', lampeggio: true, tema: 'ailab-scuro', storico: 10000, copiaSelezione: false, grassettoBrillante: true, contrasto: 1 } });
+  });
+  it('Un percorso deve essere completo e portare a un programma; vuoto torna al PATH', () => {
+    expect(validaPreferenza('percorso.codex', ' C:\\Strumenti\\codex.cmd ')).toEqual({ ok: true, valore: 'C:\\Strumenti\\codex.cmd' });
+    expect(validaPreferenza('percorso.codex', 'codex.cmd').ok).toBe(false);
+    expect(validaPreferenza('percorso.codex', 'C:\\Strumenti\\leggimi.txt').ok).toBe(false);
+    expect(validaPreferenza('percorso.codex', '')).toEqual({ ok: true, valore: '' });
+  });
+  it('Carattere senza virgolette, dimensione fra 9 e 24, notifiche si/no', () => {
+    expect(validaPreferenza('terminale.carattere', 'Cascadia Mono, Consolas').ok).toBe(true);
+    expect(validaPreferenza('terminale.carattere', "x'; }").ok).toBe(false);
+    expect(validaPreferenza('terminale.dimensione', '25').ok).toBe(false);
+    expect(validaPreferenza('terminale.dimensione', '14')).toEqual({ ok: true, valore: '14' });
+    expect(validaPreferenza('notifiche', 'forse').ok).toBe(false);
+  });
+  it('Il percorso scelto vale solo per gli agenti che lo hanno', () => {
+    const p = preferenzeDa({ 'percorso.claude': 'C:\\c\\claude.exe', notifiche: 'no' });
+    expect([percorsoScelto(p, 'claude'), percorsoScelto(p, 'codex'), percorsoScelto(p, 'gemini'), p.notifiche]).toEqual(['C:\\c\\claude.exe', undefined, undefined, false]);
+  });
+});
+
+describe('Profilo del terminale', () => {
+  it('Valida e arrotonda i numeri al passo, rifiuta fuori dai limiti e le scelte sconosciute', () => {
+    expect(validaPreferenza('terminale.interlinea', '1,23')).toEqual({ ok: true, valore: '1.25' });
+    expect(validaPreferenza('terminale.interlinea', '3').ok).toBe(false);
+    expect(validaPreferenza('terminale.cursore', 'barra')).toEqual({ ok: true, valore: 'barra' });
+    expect(validaPreferenza('terminale.cursore', 'stella').ok).toBe(false);
+    expect(validaPreferenza('terminale.tema', 'dracula').ok).toBe(true);
+    expect(validaPreferenza('terminale.lampeggio', 'forse').ok).toBe(false);
+    expect(validaPreferenza('terminale.storico', '500').ok).toBe(false);
+  });
+  it('Le preferenze salvate diventano il profilo; un valore rovinato torna al predefinito', () => {
+    const t = preferenzeDa({ 'terminale.tema': 'nord', 'terminale.lampeggio': 'no', 'terminale.interlinea': '1.5', 'terminale.cursore': 'boh' }).terminale;
+    expect(t).toMatchObject({ tema: 'nord', lampeggio: false, interlinea: 1.5, cursore: 'blocco' });
+  });
+  it('Ogni tema ammesso dal dominio ha i suoi colori nell interfaccia, con 16 colori ANSI', async () => {
+    const { TEMI } = await import('../../src/renderer/temiTerminale');
+    expect(Object.keys(TEMI).sort()).toEqual([...TEMI_TERMINALE].sort());
+    for (const t of Object.values(TEMI)) expect(t.ansi).toHaveLength(16);
+  });
+});

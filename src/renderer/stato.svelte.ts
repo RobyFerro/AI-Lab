@@ -1,0 +1,384 @@
+import type { LivelloAmbienteDto, ConversazioneEsternaDto, ChiavePreferenzaDto, PreferenzeDto, AgentiTrovatiDto, ConsumiOggiDto, CopiaDto, ErroreDto, ProgettoDto, ReportDto, RispostaIpc, SessioneDto, StatoBrowserDto, StatoSessioneDto } from '../presentation/contracts/api';
+import { giornoLocale } from './formati';
+
+export type Dialogo =
+  | null
+  | { tipo: 'progetto' }
+  | { tipo: 'sessione'; idProgetto: string; cartella?: string }
+  | { tipo: 'interrompi'; idSessione: string }
+  | { tipo: 'elimina-sessione'; idSessione: string }
+  | { tipo: 'elimina-sessioni'; ids: string[] }
+  | { tipo: 'worktree'; idProgetto: string; poiSessione?: boolean }
+  | { tipo: 'rimuovi-worktree'; idProgetto: string; percorso: string }
+  | { tipo: 'commit'; nome: string; file: number; conferma: () => void }
+  | { tipo: 'togli-progetto'; idProgetto: string }
+  | { tipo: 'conferma'; titolo: string; testo: string; pulsante: string; conferma: () => void }
+  | { tipo: 'chiusura' }
+  | { tipo: 'preferenze' }
+  | { tipo: 'ambiente'; livello: LivelloAmbienteDto; nome: string }
+  | { tipo: 'pull'; ramo: string; altre: string[]; conferma: () => void }
+  | { tipo: 'scorciatoie' }
+  | { tipo: 'informazioni' }
+  | { tipo: 'non-riprendibile'; nome: string; conferma: () => void }
+  | { tipo: 'ripristina'; idSessione: string; file: { percorso: string; aggiunte: number | null; rimozioni: number | null; nuovo: boolean }[]; conferma: () => void };
+
+export interface FileAperto {
+  readonly chiave: string;
+  readonly idSessione: string;
+  readonly percorso: string;
+  readonly dallaRadice: boolean;
+  modo: 'file' | 'differenze' | 'anteprima';
+  /** Modifiche non ancora salvate nell'editor. */
+  sporco?: boolean;
+  /** Il file è aperto nell'editor. */
+  modifica?: boolean;
+  /** La versione del file su cui si sta scrivendo (letta all'apertura dell'editor o dopo l'ultimo salvataggio). */
+  base?: string;
+  /** Il testo non salvato quando l'editor non è a schermo (altra scheda, anteprima). */
+  bozza?: string;
+}
+
+export type SezioneProgetto = 'riepilogo' | 'git' | 'harness' | 'worktree' | 'attivita' | 'impostazioni';
+/** Al centro: le sessioni aperte, o la casa di un progetto. */
+export type Vista = { tipo: 'sessioni' } | { tipo: 'progetto'; id: string; sezione: SezioneProgetto };
+
+/** Il browser di ogni sessione: se il pannello è aperto e cosa mostra (lo stato arriva dal processo principale). */
+export const browser = $state({ aperti: {} as Record<string, boolean>, stati: {} as Record<string, StatoBrowserDto> });
+
+export const ui = $state({
+  /** Conversazioni di Claude Code avviate fuori da AI Lab, per progetto (lette quando il progetto è aperto nell'albero o nella casa). */
+  esterne: {} as Record<string, ConversazioneEsternaDto[]>,
+  progetti: [] as ProgettoDto[],
+  sessioni: [] as SessioneDto[],
+  copie: {} as Record<string, CopiaDto[]>,
+  aperte: [] as string[],
+  attiva: null as string | null,
+  espansi: {} as Record<string, boolean>,
+  dialogo: null as Dialogo,
+  vista: { tipo: 'sessioni' } as Vista,
+  daAvviare: {} as Record<string, boolean>,
+  avviso: null as ErroreDto | null,
+  /** Pannelli: a sinistra l'albero, a destra uno strumento della sessione. */
+  sinistro: true,
+  destro: null as null | 'report' | 'file' | 'commit',
+  /** La cronologia Git in basso. */
+  cronologia: false,
+  /** Cresce a ogni commit fatto da AI Lab: chi mostra lo stato Git si rilegge. */
+  versioneGit: 0,
+  /** I file aperti in sola lettura, come schede accanto ai terminali; fileAttivo vince sul terminale. */
+  fileAperti: [] as FileAperto[],
+  fileAttivo: null as string | null,
+  report: null as ReportDto | null,
+  oggi: null as ConsumiOggiDto | null,
+  /** L'avviso in basso a destra: la sessione che ti aspetta e non stai guardando. */
+  fumetto: null as string | null,
+  notificheAperte: false,
+  massimizzata: false,
+  adesso: Date.now(),
+  /** Gli agenti trovati nel PATH; null finché non si sa. */
+  agenti: null as AgentiTrovatiDto | null,
+  /** I modelli da proporre per agente (dal dominio). */
+  modelli: {} as Readonly<Record<string, readonly string[]>>,
+  /** Le preferenze di AI Lab (percorsi degli agenti, notifiche, terminale). */
+  preferenze: null as PreferenzeDto | null,
+  menuAperto: false,
+});
+
+export const ETICHETTE: Record<StatoSessioneDto, string> = {
+  'mai-avviata': 'Mai avviata',
+  'al-lavoro': 'Al lavoro',
+  'ti-aspetta': 'Ti aspetta',
+  'turno-concluso': 'Turno concluso',
+  attiva: 'Shell aperta',
+  errore: 'Terminata con errore',
+  'da-riprendere': 'Da riprendere',
+  chiusa: 'Chiusa',
+};
+
+export const AGENTI = [
+  { id: 'claude', nome: 'Claude Code', lettera: 'C', colore: '#e0b49d' },
+  { id: 'codex', nome: 'Codex', lettera: 'X', colore: '#a9c8f8' },
+  { id: 'shell', nome: 'PowerShell', lettera: '>', colore: '#c3c7ce' },
+] as const;
+
+export function agente(id: string) {
+  return AGENTI.find((a) => a.id === id) ?? AGENTI[2];
+}
+
+export function eViva(s: SessioneDto): boolean {
+  return s.stato === 'al-lavoro' || s.stato === 'ti-aspetta' || s.stato === 'turno-concluso' || s.stato === 'attiva';
+}
+
+/** Restituisce il valore, o mostra l'errore e restituisce undefined. */
+export function esito<T>(r: RispostaIpc<T>): T | undefined {
+  if (r.ok) { ui.avviso = null; return r.valore; }
+  ui.avviso = r.errore;
+  return undefined;
+}
+
+export async function carica(): Promise<void> {
+  const [p, s, a, mo, pr] = await Promise.all([window.ade.progetti.elenco(), window.ade.sessioni.elenco(), window.ade.sessioni.agenti(), window.ade.sessioni.modelli(), window.ade.preferenze.leggi()]);
+  if (pr.ok) ui.preferenze = pr.valore;
+  if (a.ok) ui.agenti = a.valore;
+  if (mo.ok) ui.modelli = mo.valore;
+  ui.progetti = esito(p) ?? [];
+  ui.sessioni = esito(s) ?? [];
+  for (const pr of ui.progetti) if (ui.espansi[pr.id] === undefined) ui.espansi[pr.id] = true;
+  await caricaCopie();
+}
+
+export async function caricaCopie(): Promise<void> {
+  const r = await Promise.all(ui.progetti.map((p) => window.ade.versioni.copie(p.id)));
+  ui.progetti.forEach((p, i) => { const x = r[i]!; ui.copie[p.id] = x.ok ? x.valore : []; });
+}
+
+export async function caricaConsumi(): Promise<void> {
+  const giorno = giornoLocale();
+  const attiva = ui.attiva;
+  const [rep, oggi] = await Promise.all([
+    attiva ? window.ade.consumi.report(attiva, giorno) : Promise.resolve(null),
+    window.ade.consumi.oggi(giorno),
+  ]);
+  if (ui.attiva === attiva) ui.report = rep && rep.ok ? rep.valore : null;
+  ui.oggi = oggi.ok ? oggi.valore : null;
+}
+
+export function aggiornaSessione(s: SessioneDto): void {
+  const i = ui.sessioni.findIndex((x) => x.id === s.id);
+  const prima = i >= 0 ? ui.sessioni[i] : undefined;
+  if (i >= 0) ui.sessioni[i] = s; else ui.sessioni.push(s);
+  if (s.stato === 'ti-aspetta' && prima?.stato !== 'ti-aspetta' && s.id !== ui.attiva) ui.fumetto = s.id;
+  if (ui.fumetto === s.id && s.stato !== 'ti-aspetta') ui.fumetto = null;
+}
+
+export function apri(id: string): void {
+  ui.vista = { tipo: 'sessioni' };
+  if (!ui.aperte.includes(id)) ui.aperte.push(id);
+  ui.attiva = id;
+  ui.fileAttivo = null;
+  if (ui.fumetto === id) ui.fumetto = null;
+  const s = ui.sessioni.find((x) => x.id === id);
+  if (s) ui.espansi[s.idProgetto] = true;
+}
+
+export function apriFile(idSessione: string, percorso: string, dallaRadice: boolean, modo: FileAperto['modo'] = 'file'): void {
+  const chiave = `${idSessione}|${dallaRadice ? 'r' : 's'}|${percorso}`;
+  const c = ui.fileAperti.find((f) => f.chiave === chiave);
+  if (c) c.modo = modo; else ui.fileAperti.push({ chiave, idSessione, percorso, dallaRadice, modo });
+  ui.vista = { tipo: 'sessioni' };
+  ui.fileAttivo = chiave;
+}
+
+export function chiudiFile(chiave: string): void {
+  const i = ui.fileAperti.findIndex((f) => f.chiave === chiave);
+  if (i < 0) return;
+  const f = ui.fileAperti[i]!;
+  if (f.sporco) {
+    ui.dialogo = { tipo: 'conferma', titolo: `Chiudere «${f.percorso.split('/').pop()}» senza salvare?`, testo: 'Le modifiche che non hai salvato vanno perse.', pulsante: 'Chiudi senza salvare', conferma: () => { f.sporco = false; chiudiFile(chiave); } };
+    return;
+  }
+  ui.fileAperti.splice(i, 1);
+  if (ui.fileAttivo === chiave) ui.fileAttivo = ui.fileAperti[Math.min(i, ui.fileAperti.length - 1)]?.chiave ?? null;
+}
+
+/** Toglie una sessione ferma dall'elenco (la conversazione dell'agente resta). */
+export async function togliSessione(id: string): Promise<string | undefined> {
+  const r = await window.ade.sessioni.togli(id);
+  if (!r.ok) return r.errore.messaggio;
+  chiudiScheda(id);
+  ui.sessioni = ui.sessioni.filter((s) => s.id !== id);
+  return undefined;
+}
+
+/** Elimina una voce dell'albero come fa il dialogo: la conversazione esterna si nasconde, la sessione viva si ferma prima. */
+export async function eliminaVoce(v: VoceSessione): Promise<string | undefined> {
+  if (v.esterna) return nascondiEsterna(v);
+  const viva = eViva(v);
+  if (viva) {
+    const r = await window.ade.sessioni.interrompi(v.id);
+    if (!r.ok) return r.errore.messaggio;
+  }
+  // Il processo può metterci un attimo a chiudersi: finché è vivo, AI Lab rifiuta di toglierla (SES_ «ancora in esecuzione»).
+  let e = await togliSessione(v.id);
+  for (let i = 0; e && viva && i < 20; i++) { await new Promise((r) => setTimeout(r, 250)); e = await togliSessione(v.id); }
+  return e;
+}
+
+/** Imposta una preferenza; restituisce il messaggio d'errore, o undefined se è andata. */
+export async function impostaPreferenza(chiave: ChiavePreferenzaDto, valore: string): Promise<string | undefined> {
+  const r = await window.ade.preferenze.imposta(chiave, valore);
+  if (!r.ok) return r.errore.messaggio;
+  ui.preferenze = r.valore;
+  // Un percorso scelto cambia dove AI Lab trova gli agenti.
+  if (chiave.startsWith('percorso.')) { const a = await window.ade.sessioni.agenti(); if (a.ok) ui.agenti = a.valore; }
+  return undefined;
+}
+
+export function chiudiScheda(id: string): void {
+  togliPannello(id);
+  const i = ui.aperte.indexOf(id);
+  if (i < 0) return;
+  ui.aperte.splice(i, 1);
+  if (ui.attiva === id) ui.attiva = ui.aperte[Math.min(i, ui.aperte.length - 1)] ?? null;
+}
+
+/** Salta alla prossima sessione nello stato dato, dopo quella attiva. */
+export function prossimaIn(stato: StatoSessioneDto): void {
+  const elenco = ui.sessioni.filter((s) => s.stato === stato).sort((a, b) => a.statoDal.localeCompare(b.statoDal));
+  if (elenco.length === 0) return;
+  const i = elenco.findIndex((s) => s.id === ui.attiva);
+  apri(elenco[(i + 1) % elenco.length]!.id);
+}
+
+/** La copia di lavoro in cui lavora una sessione. */
+export function copiaDi(s: SessioneDto): CopiaDto | undefined {
+  const copie = ui.copie[s.idProgetto] ?? [];
+  return copie.find((c) => c.sessioni.includes(s.id)) ?? copie.find((c) => c.principale);
+}
+
+/** Una riga dell'elenco delle sessioni: una sessione di AI Lab, o una conversazione di Claude Code trovata sul disco
+ *  (avviata da un terminale qualsiasi) che diventa una sessione di AI Lab la prima volta che la apri. Si mostrano uguali. */
+export type VoceSessione = SessioneDto & { readonly esterna?: ConversazioneEsternaDto };
+
+const PREFISSO_ESTERNA = 'est:';
+
+function daEsterna(idProgetto: string, c: ConversazioneEsternaDto): VoceSessione {
+  const quando = c.ultimo ?? c.inizio ?? new Date(0).toISOString();
+  return {
+    id: PREFISSO_ESTERNA + c.id, idProgetto, nome: c.titolo || '(senza testo)', agente: 'claude', cartella: c.cartella, stato: 'da-riprendere',
+    statoDal: quando, motivo: null, riprendibile: true, modello: '', argomenti: '', fissata: false, archiviata: false, creataIl: c.inizio ?? quando, esterna: c,
+  };
+}
+
+/** Le sessioni del progetto, comprese le conversazioni trovate sul disco. */
+export function sessioniDi(idProgetto: string): VoceSessione[] {
+  return [...ui.sessioni.filter((s) => s.idProgetto === idProgetto), ...(ui.esterne[idProgetto] ?? []).map((c) => daEsterna(idProgetto, c))];
+}
+
+/** La voce con quell'id, anche se è una conversazione trovata sul disco. */
+export function voce(id: string): VoceSessione | undefined {
+  if (!id.startsWith(PREFISSO_ESTERNA)) return ui.sessioni.find((s) => s.id === id);
+  const idc = id.slice(PREFISSO_ESTERNA.length);
+  for (const [idProgetto, elenco] of Object.entries(ui.esterne)) { const c = elenco.find((x) => x.id === idc); if (c) return daEsterna(idProgetto, c); }
+  return undefined;
+}
+
+/** Apre una voce: una conversazione trovata sul disco diventa prima una sessione di AI Lab. */
+export function apriVoce(v: VoceSessione): void {
+  const c = v.esterna;
+  if (!c) { apri(v.id); return; }
+  const porta = async () => {
+    const nome = c.titolo.length > 40 ? c.titolo.slice(0, 39).trimEnd() + '…' : (c.titolo || 'Conversazione');
+    const s = esito(await window.ade.sessioni.riprendiConversazione(v.idProgetto, c.id, nome));
+    if (!s) return;
+    aggiornaSessione(s);
+    ui.esterne[v.idProgetto] = (ui.esterne[v.idProgetto] ?? []).filter((x) => x.id !== c.id);
+    apri(s.id);
+  };
+  // Scritta negli ultimi minuti: può essere ancora aperta in un terminale, e due Claude Code sulla stessa conversazione si pestano i piedi.
+  if (c.ultimo && Date.now() - Date.parse(c.ultimo) < 3 * 60_000) {
+    ui.dialogo = { tipo: 'conferma', titolo: `Aprire «${v.nome}»?`, testo: 'Questa conversazione è stata scritta negli ultimi minuti: se è ancora aperta in un terminale, chiudila prima di riprenderla qui.', pulsante: 'Apri comunque', conferma: () => void porta() };
+    return;
+  }
+  void porta();
+}
+
+/** Rinomina una voce. Una conversazione trovata sul disco entra in AI Lab col nuovo nome, senza aprirsi. Restituisce l'errore, se c'è. */
+export async function rinominaVoce(v: VoceSessione, nome: string): Promise<string | undefined> {
+  const pulito = nome.trim();
+  if (!pulito || pulito === v.nome) return undefined;
+  if (v.esterna) {
+    const c = v.esterna;
+    const r = await window.ade.sessioni.riprendiConversazione(v.idProgetto, c.id, pulito);
+    if (!r.ok) return r.errore.messaggio;
+    aggiornaSessione(r.valore);
+    ui.esterne[v.idProgetto] = (ui.esterne[v.idProgetto] ?? []).filter((x) => x.id !== c.id);
+    return undefined;
+  }
+  const r = await window.ade.sessioni.rinomina(v.id, pulito);
+  if (!r.ok) return r.errore.messaggio;
+  aggiornaSessione(r.valore);
+  return undefined;
+}
+
+/** Fissa o toglie dalle fissate. Una conversazione trovata sul disco entra prima in AI Lab (senza aprirsi). */
+export async function fissaVoce(v: VoceSessione, fissata: boolean): Promise<void> {
+  const id = await idDaVoce(v);
+  if (!id) return;
+  const s = esito(await window.ade.sessioni.fissa(id, fissata));
+  if (s) aggiornaSessione(s);
+}
+
+/** Archivia o toglie dall'archivio. Una conversazione trovata sul disco entra prima in AI Lab (senza aprirsi). */
+export async function archiviaVoce(v: VoceSessione, archiviata: boolean): Promise<void> {
+  const id = await idDaVoce(v);
+  if (!id) return;
+  const s = esito(await window.ade.sessioni.archivia(id, archiviata));
+  if (s) aggiornaSessione(s);
+}
+
+/** L'id della sessione di una voce: una conversazione trovata sul disco diventa prima una sessione. */
+async function idDaVoce(v: VoceSessione): Promise<string | undefined> {
+  if (!v.esterna) return v.id;
+  const c = v.esterna;
+  const nome = c.titolo.length > 40 ? c.titolo.slice(0, 39).trimEnd() + '…' : (c.titolo || 'Conversazione');
+  const s = esito(await window.ade.sessioni.riprendiConversazione(v.idProgetto, c.id, nome));
+  if (!s) return undefined;
+  aggiornaSessione(s);
+  ui.esterne[v.idProgetto] = (ui.esterne[v.idProgetto] ?? []).filter((x) => x.id !== c.id);
+  return s.id;
+}
+
+/** La vista divisa: più sessioni visibili insieme nell'area centrale (al massimo 4), in colonne o in righe. */
+export const divisione = $state<{ pannelli: string[]; verso: 'colonne' | 'righe'; quote: number[] }>({ pannelli: [], verso: 'colonne', quote: [] });
+export const MASSIMO_PANNELLI = 4;
+const quoteUguali = (n: number) => Array.from({ length: n }, () => 1 / n);
+/** Aggiunge una sessione come nuovo pannello; senza vista divisa, la crea accanto alla sessione attiva. */
+export function affianca(id: string): void {
+  if (divisione.pannelli.includes(id)) { ui.attiva = id; ui.fileAttivo = null; return; }
+  const base = divisione.pannelli.length ? divisione.pannelli : ui.attiva && ui.attiva !== id ? [ui.attiva] : [];
+  if (base.length >= MASSIMO_PANNELLI) return;
+  divisione.pannelli = [...base, id];
+  divisione.quote = quoteUguali(divisione.pannelli.length);
+  apri(id);
+}
+export function togliPannello(id: string): void {
+  const resto = divisione.pannelli.filter((x) => x !== id);
+  divisione.pannelli = resto.length >= 2 ? resto : [];
+  divisione.quote = quoteUguali(divisione.pannelli.length);
+}
+export function chiudiDivisione(): void { divisione.pannelli = []; divisione.quote = []; }
+
+/** Quali sessioni mostra l'albero. Si ricorda fra un'apertura e l'altra. */
+export type FiltroSessioni = 'tutte' | 'attive' | 'aspettano' | 'archiviate';
+const CHIAVE_FILTRO = 'ailab.filtroSessioni';
+export const filtro = $state<{ valore: FiltroSessioni }>({ valore: (['tutte', 'attive', 'aspettano', 'archiviate'] as const).find((x) => x === localStorage.getItem(CHIAVE_FILTRO)) ?? 'tutte' });
+export function impostaFiltro(f: FiltroSessioni): void { filtro.valore = f; localStorage.setItem(CHIAVE_FILTRO, f); }
+/** Attiva = il suo processo è vivo (al lavoro, ti aspetta, turno concluso, shell aperta). */
+export function passaFiltro(s: VoceSessione, f: FiltroSessioni = filtro.valore): boolean {
+  // Le archiviate si vedono solo col loro filtro; le fissate sempre (non possono essere archiviate).
+  if (f === 'archiviate') return s.archiviata === true;
+  if (s.archiviata) return false;
+  if (s.fissata) return true;
+  return f === 'tutte' ? true : f === 'aspettano' ? s.stato === 'ti-aspetta' : eViva(s);
+}
+
+/** Elimina da AI Lab una conversazione trovata sul disco e mai aperta: il registro resta. */
+export async function nascondiEsterna(v: VoceSessione): Promise<string | undefined> {
+  if (!v.esterna) return undefined;
+  const r = await window.ade.sessioni.nascondiConversazione(v.idProgetto, v.esterna.id);
+  if (!r.ok) return r.errore.messaggio;
+  ui.esterne[v.idProgetto] = (ui.esterne[v.idProgetto] ?? []).filter((x) => x.id !== v.esterna!.id);
+  return undefined;
+}
+
+/** Rilegge le conversazioni avviate fuori da AI Lab nelle cartelle del progetto. */
+export async function caricaEsterne(idProgetto: string): Promise<void> {
+  const r = await window.ade.sessioni.conversazioniEsterne(idProgetto);
+  if (r.ok) ui.esterne[idProgetto] = r.valore;
+}
+
+export function apriProgetto(id: string, sezione: SezioneProgetto = 'riepilogo'): void {
+  ui.vista = { tipo: 'progetto', id, sezione };
+  ui.espansi[id] = true;
+}

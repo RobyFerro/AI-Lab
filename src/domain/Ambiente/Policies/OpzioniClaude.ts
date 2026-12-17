@@ -1,0 +1,166 @@
+/**
+ * Le opzioni di Claude Code governate da variabili d'ambiente, su tre livelli che si sovrascrivono:
+ * AI Lab → progetto → sessione. Ogni livello, per ogni variabile, può non dire nulla (eredita), dare un valore,
+ * o toglierla (null): toglierla serve per le variabili «di presenza», che si accendono con qualunque valore, anche 0.
+ * Fonte del catalogo: https://code.claude.com/docs/en/env-vars (verificato il 17/12/2026).
+ */
+
+export type TipoOpzione = 'interruttore' | 'numero' | 'scelta' | 'testo';
+
+export interface OpzioneClaude {
+  readonly nome: string;
+  readonly gruppo: string;
+  readonly etichetta: string;
+  readonly descrizione: string;
+  readonly tipo: TipoOpzione;
+  /** Per gli interruttori: il valore che accende e quello che spegne (null: la variabile si toglie). */
+  readonly acceso?: string;
+  readonly spento?: string | null;
+  readonly valori?: readonly string[];
+  readonly minimo?: number;
+  readonly massimo?: number;
+  /** Il comportamento di Claude Code quando nessuno la imposta, come lo dice la documentazione. */
+  readonly predefinito?: string;
+}
+
+/** Valori di un livello: assente = eredita, stringa = imposta, null = togli. */
+export type ValoriAmbiente = Readonly<Record<string, string | null>>;
+
+const si = (nome: string, gruppo: string, etichetta: string, descrizione: string, extra: Partial<OpzioneClaude> = {}): OpzioneClaude =>
+  ({ nome, gruppo, etichetta, descrizione, tipo: 'interruttore', acceso: '1', spento: '0', ...extra });
+const num = (nome: string, gruppo: string, etichetta: string, descrizione: string, extra: Partial<OpzioneClaude> = {}): OpzioneClaude =>
+  ({ nome, gruppo, etichetta, descrizione, tipo: 'numero', minimo: 0, ...extra });
+const EFFORT = ['low', 'medium', 'high', 'xhigh', 'max'] as const;
+
+export const GRUPPI = ['Sperimentali', 'Modello e ragionamento', 'Contesto', 'Subagent e workflow', 'Strumenti', 'Funzioni da spegnere', 'Rete'] as const;
+
+export const CATALOGO: readonly OpzioneClaude[] = [
+  si('CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS', 'Sperimentali', 'Agent teams', 'Squadre di agenti che lavorano insieme.', { predefinito: 'spento' }),
+  si('CLAUDE_CODE_EXPERIMENTAL_CODE_MODE', 'Sperimentali', 'Code Mode', 'Le sessioni partono in Code Mode.'),
+  si('CLAUDE_CODE_NO_FLICKER', 'Sperimentali', 'Rendering a schermo intero', 'Interfaccia a schermo intero nel terminale (anteprima di ricerca).'),
+  si('CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION', 'Sperimentali', 'Suggerimenti di prompt', 'Propone il prossimo messaggio da scrivere.', { acceso: 'true', spento: 'false' }),
+  si('CLAUDE_CODE_FORK_SUBAGENT', 'Sperimentali', 'Subagent in modalità fork', 'I subagent partono dalla conversazione corrente.', { predefinito: 'acceso' }),
+
+  { nome: 'CLAUDE_CODE_EFFORT_LEVEL', gruppo: 'Modello e ragionamento', etichetta: 'Effort', descrizione: 'Quanto ragiona il modello; «auto» lascia decidere a Claude Code.', tipo: 'scelta', valori: [...EFFORT, 'auto'] },
+  { nome: 'CLAUDE_CODE_SUBAGENT_MODEL', gruppo: 'Modello e ragionamento', etichetta: 'Modello dei subagent', descrizione: 'Alias (opus, sonnet, haiku…), nome del modello, o «inherit» per quello della sessione.', tipo: 'testo' },
+  { nome: 'CLAUDE_CODE_SUBAGENT_EFFORT', gruppo: 'Modello e ragionamento', etichetta: 'Effort dei subagent', descrizione: 'Effort predefinito di subagent e agenti dei workflow.', tipo: 'scelta', valori: EFFORT },
+  num('MAX_THINKING_TOKENS', 'Modello e ragionamento', 'Budget di ragionamento', 'Token di ragionamento; 0 lo spegne.'),
+  num('CLAUDE_CODE_MAX_OUTPUT_TOKENS', 'Modello e ragionamento', 'Token di uscita per risposta', 'Tetto per richiesta, limitato a quello del modello.', { minimo: 1, predefinito: 'quello del modello' }),
+  si('CLAUDE_CODE_DISABLE_THINKING', 'Modello e ragionamento', 'Spegni il ragionamento', 'Non chiede ragionamento al modello.'),
+  si('CLAUDE_CODE_DISABLE_1M_CONTEXT', 'Modello e ragionamento', 'Niente contesto da 1M', 'Non usa la finestra di contesto da un milione di token.'),
+  si('CLAUDE_CODE_DISABLE_FAST_MODE', 'Modello e ragionamento', 'Niente fast mode', 'Toglie la modalità veloce.'),
+
+  si('DISABLE_AUTO_COMPACT', 'Contesto', 'Niente compattazione automatica', 'La conversazione non si compatta da sola.'),
+  num('CLAUDE_AUTOCOMPACT_PCT_OVERRIDE', 'Contesto', 'Soglia di compattazione (%)', 'Percentuale della finestra a cui scatta la compattazione.', { minimo: 1, massimo: 100 }),
+  num('CLAUDE_CODE_AUTO_COMPACT_WINDOW', 'Contesto', 'Finestra di compattazione', 'Token della finestra usata per la compattazione automatica.', { minimo: 100000 }),
+
+  num('CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS', 'Subagent e workflow', 'Subagent in parallelo', 'Quanti subagent lavorano insieme nella sessione.', { minimo: 1, predefinito: 'almeno 20' }),
+  num('CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH', 'Subagent e workflow', 'Livelli di subagent', 'Quanti livelli di subagent dentro subagent; 1 vieta l\'annidamento.', { minimo: 1, predefinito: '3' }),
+  num('CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS', 'Subagent e workflow', 'Agenti in parallelo nei workflow', 'Quanti agenti di un workflow lavorano insieme.', { minimo: 1, massimo: 256, predefinito: '16' }),
+  si('CLAUDE_CODE_DISABLE_WORKFLOWS', 'Subagent e workflow', 'Niente workflow', 'Toglie i workflow.'),
+  si('CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS', 'Subagent e workflow', 'Niente agenti Explore e Plan', 'Toglie i subagent integrati Explore e Plan.'),
+  si('CLAUDE_CODE_DISABLE_AGENT_VIEW', 'Subagent e workflow', 'Niente agenti in background', 'Toglie gli agenti in background e la loro vista.'),
+
+  num('BASH_DEFAULT_TIMEOUT_MS', 'Strumenti', 'Tempo massimo di un comando (ms)', 'Per i comandi Bash e PowerShell quando il modello non ne indica uno.', { minimo: 1, predefinito: '120000' }),
+  num('BASH_MAX_TIMEOUT_MS', 'Strumenti', 'Tempo massimo concedibile (ms)', 'Il tempo più lungo che il modello può chiedere per un comando.', { minimo: 1, predefinito: '600000' }),
+  num('BASH_MAX_OUTPUT_LENGTH', 'Strumenti', 'Uscita dei comandi riletta (caratteri)', 'Quanta uscita di un comando torna al modello.', { minimo: 1, massimo: 150000, predefinito: '30000' }),
+  num('MCP_TIMEOUT', 'Strumenti', 'Avvio dei server MCP (ms)', 'Quanto aspettare che un server MCP parta.', { minimo: 1, predefinito: '30000' }),
+  num('MCP_TOOL_TIMEOUT', 'Strumenti', 'Esecuzione di uno strumento MCP (ms)', 'Quanto può durare uno strumento MCP.', { minimo: 1, predefinito: '100000000' }),
+  num('MAX_MCP_OUTPUT_TOKENS', 'Strumenti', 'Risposta di uno strumento MCP (token)', 'Token massimi di una risposta MCP.', { minimo: 1, predefinito: '25000' }),
+  { nome: 'ENABLE_TOOL_SEARCH', gruppo: 'Strumenti', etichetta: 'Ricerca degli strumenti MCP', descrizione: 'true, false, auto o auto:N (soglia in percentuale del contesto).', tipo: 'testo' },
+  si('CLAUDE_CODE_USE_POWERSHELL_TOOL', 'Strumenti', 'Strumento PowerShell', 'Accende o spegne lo strumento PowerShell.'),
+
+  si('CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'Funzioni da spegnere', 'Niente memoria automatica', 'Claude non salva e non rilegge la memoria automatica.'),
+  si('CLAUDE_CODE_DISABLE_CLAUDE_MDS', 'Funzioni da spegnere', 'Ignora i CLAUDE.md', 'Non carica nessun CLAUDE.md.'),
+  si('CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING', 'Funzioni da spegnere', 'Niente checkpoint dei file', 'Toglie i checkpoint e /rewind del codice.'),
+  si('CLAUDE_CODE_DISABLE_BACKGROUND_TASKS', 'Funzioni da spegnere', 'Niente comandi in background', 'I comandi non passano in background.'),
+  si('CLAUDE_CODE_DISABLE_CRON', 'Funzioni da spegnere', 'Niente attività pianificate', 'Toglie le attività pianificate e /loop.'),
+  si('DISABLE_AUTOUPDATER', 'Funzioni da spegnere', 'Niente aggiornamento automatico', 'Claude Code non si aggiorna da solo.'),
+  si('CLAUDE_CODE_DISABLE_TERMINAL_TITLE', 'Funzioni da spegnere', 'Niente titolo del terminale', 'Claude Code non cambia il titolo del terminale.'),
+  si('CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY', 'Funzioni da spegnere', 'Niente sondaggi', 'Toglie i sondaggi sulla qualità.'),
+  si('DISABLE_TELEMETRY', 'Funzioni da spegnere', 'Niente telemetria', 'Spegne la telemetria (vale anche il valore 0: per riaccenderla si toglie).', { spento: null }),
+  si('CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC', 'Funzioni da spegnere', 'Niente traffico non essenziale', 'Spegne il traffico non essenziale (vale anche 0: per riaccenderlo si toglie).', { spento: null }),
+
+  num('API_TIMEOUT_MS', 'Rete', 'Attesa di una risposta (ms)', 'Per ogni tentativo; 0 toglie il limite.', { predefinito: '600000' }),
+  num('CLAUDE_CODE_MAX_RETRIES', 'Rete', 'Tentativi sulle richieste fallite', 'Quante volte ritenta una richiesta all\'API.', { predefinito: '10' }),
+];
+
+const PER_NOME = new Map(CATALOGO.map((o) => [o.nome, o]));
+export const opzione = (nome: string): OpzioneClaude | undefined => PER_NOME.get(nome);
+
+/** Variabili che AI Lab non lascia impostare, con il perché. */
+export function motivoVietata(nome: string): string | undefined {
+  const n = nome.toUpperCase();
+  if (n.startsWith('ADE_')) return 'è riservata ad AI Lab, che la usa per sapere cosa fa la sessione.';
+  if (['CLAUDE_CONFIG_DIR', 'CLAUDE_CODE_PROJECT_DIR_NAME', 'CLAUDE_CODE_SKIP_PROMPT_HISTORY'].includes(n)) return 'sposta o spegne il registro delle conversazioni: report e ripresa delle sessioni smetterebbero di funzionare.';
+  if (['CLAUDE_CODE_SIMPLE', 'CLAUDE_CODE_SAFE_MODE'].includes(n)) return 'Claude Code salterebbe gli hook con cui AI Lab segue lo stato della sessione.';
+  if (/(^|_)(KEY|TOKEN|SECRET|PASSWORD|PASSPHRASE)(_|$)/.test(n) || /API_KEY|AUTH_TOKEN|CUSTOM_HEADERS|CREDENTIAL/.test(n))
+    return 'sembra una credenziale: AI Lab la salverebbe in chiaro nel suo database. Tienila nelle variabili di Windows o nel portachiavi.';
+  return undefined;
+}
+
+export type EsitoAmbiente = { readonly ok: true; readonly valori: ValoriAmbiente } | { readonly ok: false; readonly nome: string; readonly motivo: string };
+
+export const MASSIMO_VARIABILI = 100;
+
+/** Controlla e ripulisce i valori di un livello: nomi in maiuscolo, una riga per valore, limiti del catalogo. */
+export function normalizzaAmbiente(ingresso: unknown): EsitoAmbiente {
+  if (!ingresso || typeof ingresso !== 'object' || Array.isArray(ingresso)) return { ok: false, nome: '', motivo: 'i valori non sono un elenco di variabili.' };
+  const voci = Object.entries(ingresso as Record<string, unknown>);
+  if (voci.length > MASSIMO_VARIABILI) return { ok: false, nome: '', motivo: `al massimo ${MASSIMO_VARIABILI} variabili per livello.` };
+  const out: Record<string, string | null> = {};
+  for (const [grezzo, v] of voci) {
+    const nome = grezzo.trim().toUpperCase();
+    if (!/^[A-Z_][A-Z0-9_]{0,99}$/.test(nome)) return { ok: false, nome: grezzo, motivo: 'il nome può avere solo lettere, cifre e _ e non comincia con una cifra.' };
+    const vietata = motivoVietata(nome);
+    if (vietata) return { ok: false, nome, motivo: vietata };
+    if (nome in out) return { ok: false, nome, motivo: 'compare due volte.' };
+    if (v === null) { out[nome] = null; continue; }
+    if (typeof v !== 'string') return { ok: false, nome, motivo: 'il valore deve essere un testo.' };
+    const valore = v.trim();
+    if (valore.length > 1000 || /[\r\n\0]/.test(valore)) return { ok: false, nome, motivo: 'il valore deve stare su una riga, al massimo 1000 caratteri.' };
+    const o = opzione(nome);
+    if (o?.tipo === 'numero') {
+      if (!/^\d+$/.test(valore)) return { ok: false, nome, motivo: 'serve un numero intero.' };
+      const n = Number(valore);
+      if (o.minimo !== undefined && n < o.minimo) return { ok: false, nome, motivo: `il minimo è ${o.minimo}.` };
+      if (o.massimo !== undefined && n > o.massimo) return { ok: false, nome, motivo: `il massimo è ${o.massimo}.` };
+    }
+    if (o?.tipo === 'scelta' && !o.valori!.includes(valore)) return { ok: false, nome, motivo: `i valori ammessi sono ${o.valori!.join(', ')}.` };
+    if (o?.tipo === 'interruttore' && valore !== o.acceso && valore !== o.spento) return { ok: false, nome, motivo: `i valori ammessi sono ${[o.acceso, o.spento].filter((x) => x != null).join(' e ')}.` };
+    out[nome] = valore;
+  }
+  return { ok: true, valori: out };
+}
+
+/** I livelli dal più generale al più particolare: ognuno sovrascrive quelli prima. */
+export function componiAmbiente(...livelli: readonly (ValoriAmbiente | undefined)[]): ValoriAmbiente {
+  const out: Record<string, string | null> = {};
+  for (const l of livelli) if (l) for (const [k, v] of Object.entries(l)) out[k] = v;
+  return out;
+}
+
+/**
+ * L'ambiente del processo con i valori risolti applicati. Su Windows i nomi delle variabili non distinguono
+ * maiuscole e minuscole: una variabile tolta o sostituita sparisce in qualunque forma sia scritta.
+ */
+export function applicaAmbiente(base: Readonly<Record<string, string | undefined>>, risolti: ValoriAmbiente): Record<string, string> {
+  const out: Record<string, string> = {};
+  const toccate = new Set(Object.keys(risolti).map((k) => k.toUpperCase()));
+  for (const [k, v] of Object.entries(base)) if (v !== undefined && !toccate.has(k.toUpperCase())) out[k] = v;
+  for (const [k, v] of Object.entries(risolti)) if (v !== null) out[k] = v;
+  return out;
+}
+
+/**
+ * Lo stesso, per il blocco env del file --settings che AI Lab passa a Claude Code: prevale su ~/.claude/settings.json.
+ * Una variabile tolta diventa vuota, che per Claude Code equivale a non impostata.
+ */
+export const ambientePerImpostazioni = (risolti: ValoriAmbiente): Record<string, string> =>
+  Object.fromEntries(Object.entries(risolti).map(([k, v]) => [k, v ?? '']));
+
+/** Lettura tollerante dal database: un valore guasto vale come «nessuna impostazione». */
+export function ambienteDaTesto(testo: string | null | undefined): ValoriAmbiente {
+  if (!testo) return {};
+  try { const e = normalizzaAmbiente(JSON.parse(testo)); return e.ok ? e.valori : {}; } catch { return {}; }
+}

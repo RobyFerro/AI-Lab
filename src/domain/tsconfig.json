@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "isolatedModules": true,
+    "skipLibCheck": true,
+    "composite": true,
+    "declaration": true,
+    "emitDeclarationOnly": true,
+    "verbatimModuleSyntax": true,
+    "outDir": "../../out/types/domain",
+    "rootDir": ".",
+    "types": [],
+    "lib": [
+      "ES2023"
+    ]
+  },
+  "references": [],
+  "include": [
+    "**/*.ts"
+  ]
+}

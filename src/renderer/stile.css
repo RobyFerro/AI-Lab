@@ -1,0 +1,20 @@
+:root {
+  color-scheme: dark;
+  --bg: #1e1f22; --panel: #2b2d30; --raised: #43454a; --hover: #393b40; --sel: #2e436e; --line: #393b40;
+  --ctl: #7c8088; --text: #dfe1e5; --text2: #a8abb2; --blue: #6f9efa; --btn: #366ace; --tab: #3574f0;
+  --orange: #e8a33d; --green: #5fb865; --red: #f27b82;
+  --ui: Inter, 'Segoe UI', system-ui, sans-serif; --mono: 'JetBrains Mono', Consolas, monospace;
+}
+* { box-sizing: border-box; }
+html, body, #app { height: 100%; margin: 0; }
+body { background: var(--bg); color: var(--text); font: 13px/18px var(--ui); overflow: hidden; }
+button { font: inherit; color: inherit; }
+.btn { white-space: nowrap; height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--ctl); background: transparent; cursor: pointer; }
+.btn:hover { background: var(--hover); }
+.btn.primario { background: var(--btn); border-color: var(--btn); color: #fff; }
+.btn.primario:hover { background: #3f75d9; }
+.btn:disabled { opacity: .5; cursor: default; }
+input, select { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--ctl); border-radius: 6px; height: 28px; padding: 0 8px; }
+input:focus, select:focus, button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.mono { font-family: var(--mono); }
+.secondario { color: var(--text2); }

@@ -1,0 +1,32 @@
+# Pacchetto per Windows: installer NSIS x64, senza firma e senza aggiornamento automatico (decisione del 16/12/2026).
+# appId invariato dal nome ADE: è l'identità dell'installazione, così il nuovo installer sostituisce il vecchio.
+appId: it.ade.app
+productName: AI Lab
+copyright: Copyright © 2026 Roberto Ferro
+directories:
+  output: dist
+  buildResources: build
+files:
+  - out/**
+  - package.json
+# node-pty carica un modulo nativo e lancia conpty: non può stare dentro l'asar.
+asarUnpack:
+  - node_modules/node-pty/**
+# node-pty porta già i binari precompilati per win32-x64: nessun compilatore sulla macchina di build.
+npmRebuild: false
+electronDist: node_modules/electron/dist
+publish: null
+win:
+  # Icona: build/icona/*.svg, resa in build/icon.ico (senza sfondo; 16–24 px dalla variante senza nodi, 32–256 dalla piena).
+  icon: build/icon.ico
+  target:
+    - target: nsis
+      arch: [x64]
+  signAndEditExecutable: true
+nsis:
+  oneClick: false
+  perMachine: false
+  allowToChangeInstallationDirectory: true
+  createDesktopShortcut: true
+  shortcutName: AI Lab
+  artifactName: AI-Lab-Setup-${version}.exe

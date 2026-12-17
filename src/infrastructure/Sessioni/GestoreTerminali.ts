@@ -1,0 +1,124 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { spawn, type IPty } from 'node-pty';
+import type { Sessione } from '../../domain/Sessioni/Aggregates/Sessione';
+import type { EventoAgente } from '../../domain/Sessioni/Policies/CicloStato';
+import { Result } from '../../application/Common/Results/Result';
+import type { EsitoAvvio, IAvviatoreAgenti, ITerminali, OpzioniAvvio } from '../../application/Sessioni/IAvviatoreAgenti';
+import { chiedeFiducia } from './Agenti/FiduciaClaude';
+import { SessioniErrors } from '../../application/Sessioni/SessioniErrors';
+import { comandoAgente } from './Agenti/ComandoAgente';
+import { impostazioniHook, SCRIPT_HOOK } from './Agenti/HookClaude';
+import { ambientePerImpostazioni, applicaAmbiente } from '../../domain/Ambiente/Policies/OpzioniClaude';
+import type { CanaleHook } from './CanaleHook';
+import type { CanaleBrowser } from './CanaleBrowser';
+import { argomentiMcpCodex, configMcpClaude, SCRIPT_MCP_BROWSER, type ContestoMcp } from './Agenti/McpBrowser';
+import { trovaEseguibile } from './Eseguibili';
+
+const MAX_STORICO = 256_000;
+
+interface Processo { pty: IPty; storico: string; }
+
+/** Tiene la coda dello storico; se il taglio cade dentro una sequenza OSC o DCS (es. un'immagine), ne scarta il resto, che riaprendo comparirebbe come testo. */
+export function taglia(storico: string): string {
+  if (storico.length <= MAX_STORICO) return storico;
+  const coda = storico.slice(-MAX_STORICO);
+  const ESC = String.fromCharCode(27), BEL = String.fromCharCode(7);
+  const fine = [coda.indexOf(BEL), coda.indexOf(ESC + '\\')].filter((i) => i >= 0);
+  const primaFine = fine.length ? Math.min(...fine) : -1;
+  const inizi = [coda.indexOf(ESC + ']'), coda.indexOf(ESC + 'P')].filter((i) => i >= 0);
+  const primoInizio = inizi.length ? Math.min(...inizi) : Infinity;
+  if (primaFine >= 0 && primaFine < primoInizio) return coda.slice(primaFine + (coda[primaFine] === BEL ? 1 : 2));
+  return coda;
+}
+
+/** I processi delle sessioni, ciascuno nel suo pseudo-terminale (ConPTY). Vivono solo finché vive AI Lab. */
+export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
+  private readonly processi = new Map<string, Processo>();
+  /** Le sessioni fermate dall'utente: la loro uscita non è un errore. */
+  private readonly interrotte = new Set<string>();
+  private readonly ascoltatori: ((id: string, dati: string) => void)[] = [];
+  private readonly scriptHook: string;
+  private readonly scriptMcp: string;
+
+  constructor(
+    private readonly canale: CanaleHook,
+    private readonly cartellaTemporanea: string,
+    private readonly suUscita: (idSessione: string, evento: EventoAgente) => void,
+    private readonly canaleBrowser?: CanaleBrowser,
+  ) {
+    mkdirSync(cartellaTemporanea, { recursive: true });
+    this.scriptHook = join(cartellaTemporanea, 'ade-hook.cjs');
+    writeFileSync(this.scriptHook, SCRIPT_HOOK);
+    this.scriptMcp = join(cartellaTemporanea, 'ailab-browser-mcp.cjs');
+    writeFileSync(this.scriptMcp, SCRIPT_MCP_BROWSER);
+  }
+
+  avvia(sessione: Sessione, opzioni: OpzioniAvvio): Result<EsitoAvvio> {
+    const d = sessione.istantanea;
+    const fileImpostazioniClaude = join(this.cartellaTemporanea, `${d.id}.json`);
+    // Il browser di AI Lab come server MCP della sessione: l'agente lo avvia da sé, con la chiave di questa sessione.
+    const mcp: ContestoMcp | undefined = this.canaleBrowser
+      ? { eseguibile: process.execPath, script: this.scriptMcp, tubo: this.canaleBrowser.tubo, token: this.canaleBrowser.tokenPer(d.id), sessione: d.id }
+      : undefined;
+    let fileMcpClaude: string | undefined;
+    if (mcp && d.agente === 'claude') { fileMcpClaude = join(this.cartellaTemporanea, `${d.id}.mcp.json`); writeFileSync(fileMcpClaude, configMcpClaude(mcp)); }
+    const argomentiCodex = mcp && d.agente === 'codex' ? argomentiMcpCodex(mcp) : undefined;
+    const comando = comandoAgente(sessione, { riprendi: opzioni.riprendi, fileImpostazioniClaude, fileMcpClaude, argomentiCodex });
+    const programma = opzioni.programma ?? trovaEseguibile(comando.programma);
+    if (!programma) return Result.failure(SessioniErrors.AvvioFallito(comando.programma, 'programma non trovato nel PATH.'));
+    if (d.agente === 'codex' && !opzioni.programma && !trovaEseguibile('codex')) return Result.failure(SessioniErrors.AvvioFallito('codex', 'Codex non è installato o non è nel PATH.'));
+
+    if (d.agente === 'claude') {
+      const node = trovaEseguibile('node');
+      if (!node) return Result.failure(SessioniErrors.AvvioFallito('node', 'serve Node.js nel PATH per gli hook di Claude Code.'));
+      writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {})));
+    }
+
+    try {
+      const p = spawn(programma, [...comando.argomenti], {
+        name: 'xterm-256color',
+        useConptyDll: true,
+        cols: Math.max(20, opzioni.colonne),
+        rows: Math.max(5, opzioni.righe),
+        cwd: d.cartella,
+        // Le variabili di AI Lab vanno per ultime: nessuna opzione può sostituirle.
+        env: { ...applicaAmbiente(process.env, opzioni.ambiente ?? {}), ADE_PIPE: this.canale.tubo, ADE_TOKEN: this.canale.token, ADE_SESSIONE: d.id },
+      });
+      const processo: Processo = { pty: p, storico: '' };
+      this.processi.set(d.id, processo);
+      p.onData((dati) => {
+        processo.storico = taglia(processo.storico + dati);
+        for (const a of this.ascoltatori) a(d.id, dati);
+      });
+      p.onExit(({ exitCode }) => {
+        this.processi.delete(d.id);
+        this.suUscita(d.id, { tipo: 'uscita', codice: exitCode, interrotta: this.interrotte.delete(d.id) });
+      });
+      const inAttesa = d.agente === 'claude' && chiedeFiducia(d.cartella) ? 'Claude Code chiede se fidarsi della cartella: rispondi nel terminale.' : undefined;
+      return Result.success(inAttesa ? { inAttesa } : {});
+    } catch (e) {
+      return Result.failure(SessioniErrors.AvvioFallito(comando.programma, e instanceof Error ? e.message : String(e)));
+    }
+  }
+
+  interrompi(idSessione: string): void {
+    const p = this.processi.get(idSessione);
+    if (!p) return;
+    this.interrotte.add(idSessione);
+    p.pty.kill();
+  }
+  eVivo(idSessione: string): boolean { return this.processi.has(idSessione); }
+
+  scrivi(idSessione: string, dati: string): void { this.processi.get(idSessione)?.pty.write(dati); }
+  dimensiona(idSessione: string, colonne: number, righe: number): void {
+    if (colonne > 0 && righe > 0) this.processi.get(idSessione)?.pty.resize(colonne, righe);
+  }
+  storico(idSessione: string): string { return this.processi.get(idSessione)?.storico ?? ''; }
+  suDati(ascoltatore: (id: string, dati: string) => void): void { this.ascoltatori.push(ascoltatore); }
+
+  /** Quanti processi di sessione sono vivi adesso: decide se la chiusura dell'app chiede conferma. */
+  quantiVivi(): number { return this.processi.size; }
+
+  chiudiTutti(): void { for (const p of this.processi.values()) p.pty.kill(); }
+}

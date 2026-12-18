@@ -21,7 +21,7 @@ AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShel
 
 ## Install
 
-Version 0.1.0 (18 Dec 2026) ships for 64-bit Windows as an NSIS installer.
+Version 0.2.0 (18 Dec 2026) ships for 64-bit Windows as an NSIS installer.
 
 <p>
   <a href="https://github.com/RobyFerro/AI-Lab/releases/latest"><img src="https://img.shields.io/badge/Download-AI%20Lab%20for%20Windows-0078D4?style=for-the-badge" alt="Download AI Lab for Windows"></a>
@@ -112,6 +112,10 @@ A new worktree is created in `<repository>.worktrees\<name>`, on the branch `ade
 
 The browser pane (`Ctrl+Shift+B`) has its own profile, separate from your system browser. AI Lab passes it to Claude Code as the MCP server `ailab-browser` with `--mcp-config`, in addition to the servers you already have: the agent can open tabs, read the page, click, fill in forms, take screenshots, run JavaScript and read console and network. You see everything it does and can take over. Only `http` and `https` addresses open.
 
+Before a click, a key or typed text that would submit a form, delete something, pay, or touch credentials or an account, AI Lab asks you in the pane; no answer within 45 seconds counts as a refusal. Pages served by your own machine (`localhost`, `127.0.0.1`) are exempt. A click or a key of yours in the page pauses the agent, and so do the **Stop** button and `Esc` pressed twice: its actions are refused until you hand the browser back. **Actions** lists what the agent did, with the duration of each call and the time the model took between calls. A pointer in the page shows where the agent is acting; it is left out of the screenshots the agent receives.
+
+With Claude Code 2.1.352 or later the session also gets the tool `browser_task`, which hands a goal of several steps to a second Claude Code process. AI Lab runs it on the Haiku model, with your Claude login and with the browser tools only. It starts the first time the session uses the browser and ends with the session or after ten idle minutes; stopping the agent ends the task in progress.
+
 ## Language
 
 The interface is available in English and Italian. By default it follows the Windows display language and falls back to English; Settings › Language overrides it, and the change applies without a restart. Texts live in `src/presentation/contracts/lingue/<language>/<area>.json` (i18next JSON v4). A new language is a new folder with the same files, and `tests/lingue` checks that it has the same keys and parameters as Italian.
@@ -123,7 +127,7 @@ The interface is available in English and Italian. By default it follows the Win
 - **Claude Code's logs**, read only, for the report.
 - **Your repositories**, only through Git when you create a worktree, commit, pull, push or restore a file.
 
-AI Lab has no server, no account and no telemetry, and it does not update itself. Network traffic comes from the agents you run, from Git when you pull or push, and from the pages opened in the browser pane.
+AI Lab has no server, no account and no telemetry, and it does not update itself. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you pull or push, and from the pages opened in the browser pane.
 
 ## FAQ
 

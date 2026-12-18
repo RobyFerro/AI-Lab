@@ -1,90 +1,75 @@
-<p align="center">
-  <img src=".github/readme/icona.svg" alt="" width="72" height="72">
-</p>
+# AI Lab
 
-<h1 align="center">AI Lab</h1>
+AI Lab is a Windows desktop app that keeps Claude Code, Codex and PowerShell sessions in one window. Each session is a terminal and belongs to a project, which is a Git repository with its worktrees. For Claude Code sessions it shows the state (working, waiting for an answer, turn finished) and token usage.
 
-<p align="center"><strong>Tanti agenti al lavoro. Sai sempre chi aspetta te.</strong></p>
+![The AI Lab window: the project tree with its sessions on the left, a session's terminal in the centre.](.github/readme/hero.jpg)
 
-<p align="center">
-  AI Lab raccoglie in una finestra le sessioni di Claude Code e degli altri agenti a riga di comando.<br>
-  Sono terminali veri, ordinati per progetto, e di ognuno vedi lo stato senza aprirlo.
-</p>
+The screenshots show the real app on sample projects; the terminal output follows a script.
 
-<p align="center">
-  <a href="https://github.com/RobyFerro/AI-Lab/releases/latest"><strong>Scarica per Windows</strong></a>
-  ·
-  <a href="#provalo-su-windows">Come si installa</a>
-  ·
-  <a href="#avviarlo-dal-sorgente">Dal sorgente</a>
-</p>
+## Installation
 
-<p align="center">
-  <img src=".github/readme/hero.jpg" alt="La finestra di AI Lab: a sinistra i progetti con le loro sessioni, al centro il terminale dell'agente." width="880">
-</p>
+1. Download `AI-Lab-Setup-<version>.exe` from the [releases page](https://github.com/RobyFerro/AI-Lab/releases/latest).
+2. Run it. The installer is not signed: if Windows SmartScreen blocks it, choose "More info", then "Run anyway".
+3. Open AI Lab, add a project folder (`Ctrl+Shift+O`) and create a session.
 
-## Lo stato di ogni sessione, accanto al suo nome
+Requirements:
 
-| | Stato | Cosa vuol dire |
-|---|---|---|
-| ◌ | **Al lavoro** | L'agente sta facendo il suo turno. |
-| ● | **Ti aspetta** | Serve una risposta o un permesso. Ti arriva un avviso anche se stai guardando un'altra sessione. |
-| ✓ | **Turno concluso** | Ha finito e aspetta la prossima richiesta. |
+- 64-bit Windows.
+- Claude Code on the `PATH`. If it is installed elsewhere, set its path under Impostazioni › Agenti › Programmi (Settings › Agents › Programs).
+- Node.js on the `PATH`. Claude Code reports its state to AI Lab through hooks that run a script with `node`: without it, a Claude Code session does not start.
+- Git on the `PATH`.
+- Codex is optional.
 
-Chiedi una modifica a un agente e intanto apri un'altra sessione. Quando la prima ha bisogno di te arriva l'avviso: torni da lei con un clic e dai il permesso.
+AI Lab stores projects, sessions and preferences in `%APPDATA%\ade`.
 
-## Accanto al terminale c'è tutto il resto
+## Features
 
-### Il report della sessione
+### Sessions
 
-Token in ingresso e in uscita, cache, finestra di contesto usata, token per turno e ultime azioni, anche dei subagent. I numeri vengono dai registri che Claude Code scrive sul tuo PC e si aggiornano mentre lavora.
+A session runs `claude`, `codex` or `powershell.exe` in a terminal, in the project folder or in one of its worktrees. Up to four sessions can be shown side by side (`Ctrl+\`).
 
-<img src=".github/readme/report.jpg" alt="Il pannello del report con token, contesto e ultime azioni della sessione." width="720">
+The state of a Claude Code session comes from its hooks (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification`, `Stop`). AI Lab adds them at startup through a file passed to `--settings`, which lives outside the repository and leaves `~/.claude/settings.json` untouched. A session stopped on a permission prompt or a question is marked "Ti aspetta" (waiting for you); if the window is not in the foreground a Windows notification is shown, and clicking it opens that session.
 
-### File toccati e commit
+Closing AI Lab ends the processes. On the next launch the tabs come back and the sessions that were running are restarted; Claude Code sessions resume their conversation with `--resume`. The tree also lists Claude Code conversations started from another terminal in the project's folders, and they can be resumed from there.
 
-L'elenco dei file che quella sessione ha modificato, le differenze riga per riga, un editor per ritoccarli, il commit e la cronologia con il grafo dei rami. Senza cambiare finestra.
+Claude Code environment variables (for example `MCP_TIMEOUT` or `BASH_DEFAULT_TIMEOUT_MS`) can be set at three levels: AI Lab, project, session. The most specific level wins.
 
-<img src=".github/readme/file-git.jpg" alt="I file toccati dalla sessione con le differenze e il pannello del commit." width="720">
+### Report
 
-### La casa del progetto
+For each Claude Code session: input and output tokens, cache reads and writes, share of the context window in use, tokens per turn, the last five actions and subagent usage. The numbers are read from the `.jsonl` files Claude Code writes in `~/.claude/projects` (or in `CLAUDE_CONFIG_DIR`). Cost and subscription limits are not shown.
 
-Ogni progetto ha una pagina sua: le sessioni con il loro stato, l'harness che un agente trova in quella cartella (istruzioni, skill, agenti, comandi, hook, server MCP, permessi), l'attività di oggi e il Git.
+![The Report panel next to the terminal: tokens, context window, tokens per turn and latest actions.](.github/readme/report.jpg)
 
-<img src=".github/readme/progetto.jpg" alt="La pagina del progetto con il riepilogo delle sessioni." width="720">
+### Files and Git
 
-### Un worktree per ogni lavoro
+The Commit panel separates the session's changes from those of the whole folder. The session's changes are the files Claude Code touched with `Write`, `Edit`, `MultiEdit` or `NotebookEdit`. Each file can be viewed as a diff and edited in a built-in editor. The same panel handles commit (optionally with push, or amending the last one), pull, and restoring a file. The history shows the branch graph and can be filtered to the commits made by the session.
 
-Crei una copia di lavoro con il suo ramo e ci apri una sessione in pochi clic. Due agenti sullo stesso progetto non si pestano i piedi.
+![A file open in diff view, the Commit panel on the right and the Git history at the bottom.](.github/readme/file-git.jpg)
 
-<img src=".github/readme/worktree.jpg" alt="Le copie di lavoro del progetto e la creazione di un nuovo worktree." width="720">
+### Project
 
-## Com'è pensato
+A project page has six sections: Riepilogo (summary), Harness, Git, Worktree, Attività (activity) and Impostazioni (settings). Harness lists, read-only, what an agent loads in that folder and estimates the tokens it adds to the context at each start. For Claude Code that is instructions, skills, agents, commands, hooks, MCP servers, permissions and plugins; for Codex, `AGENTS.md`, skills, prompts and MCP servers.
 
-- **Terminali veri.** Nessuna interfaccia sopra la riga di comando: nella scheda c'è l'agente così come lo conosci, con i suoi comandi e le sue scorciatoie. Puoi affiancare più sessioni nella stessa vista.
-- **Il progetto al centro.** Un progetto è un repository con i suoi worktree. Le sessioni nascono lì dentro, non in cartelle sparse, e nell'albero ritrovi anche le conversazioni avviate fuori da AI Lab.
-- **Un browser per ogni sessione.** Accanto al terminale si apre un pannello browser che l'agente può guidare, per provare una pagina mentre la scrive.
-- **Riprendi da dove eri.** Niente servizi in sottofondo: quando chiudi AI Lab gli agenti si fermano. Quando lo riapri tornano le schede e ripartono le sessioni che erano aperte, ognuna dalla sua conversazione.
-- **Le opzioni di Claude Code a tre livelli.** Funzioni sperimentali, modelli e limiti si impostano per tutto AI Lab, per un progetto o per una singola sessione.
-- **Codice aperto.** AI Lab è software libero, con licenza GPL 3.0 o successiva.
+![The Harness section of a project: its skills and the content of one of them.](.github/readme/progetto.jpg)
 
-## Provalo su Windows
+### Worktrees
 
-AI Lab è alla versione **0.1.0** e gira su Windows a 64 bit.
+A new worktree is created in `<repository>.worktrees\<name>`, on the branch `ade/<name>` unless you give another one, starting from the project's base branch. In the project settings you can set a command to run in PowerShell in every new worktree, for example `npm install`. The section also lists worktrees created outside AI Lab, each with its branch, changes and sessions.
 
-1. Scarica `AI-Lab-Setup-0.1.0.exe` dalla [pagina delle release](https://github.com/RobyFerro/AI-Lab/releases/latest).
-2. Avvialo e scegli dove installarlo. L'installer non è firmato, quindi Windows può mostrare un avviso di SmartScreen: «Ulteriori informazioni» → «Esegui comunque».
-3. Apri AI Lab, aggiungi la cartella di un progetto e crea la prima sessione.
+![The Worktree section: four working copies with branch, changes and sessions.](.github/readme/worktree.jpg)
 
-Cosa serve sul PC:
+### Browser
 
-- **Claude Code** installato e nel PATH (se sta altrove, lo indichi nelle impostazioni).
-- **Git**, per worktree, differenze e commit.
-- **Node.js**, perché AI Lab sappia quando un agente ti aspetta.
+A browser panel opens next to the terminal (`Ctrl+Shift+B`), with its own profile, separate from the system browser. AI Lab passes it to Claude Code as the MCP server `ailab-browser` (with `--mcp-config`, in addition to the servers already configured): the agent can open tabs, read the page, click, fill in forms, take screenshots, run JavaScript and read console and network. Only `http` and `https` addresses are opened.
 
-Il report completo c'è per Claude Code. Di Codex, per ora, AI Lab mostra solo se è acceso. PowerShell è un terminale semplice.
+## Limitations
 
-## Avviarlo dal sorgente
+- There is no auto-update: a new version installs over the previous one.
+- State, report and session changes exist only for Claude Code. For a Codex session AI Lab only knows whether the process is alive. A PowerShell session is a terminal with no report.
+- Files an agent changes through a shell command are not counted among the session's changes: they appear under "Tutta la cartella" (whole folder).
+- The interface is in Italian only.
+
+## Development
 
 ```sh
 git clone https://github.com/RobyFerro/AI-Lab.git
@@ -93,9 +78,14 @@ npm install
 npm run dev
 ```
 
-Con `npm run pacchetto` crei l'installer nella cartella `dist`. Con `npm test` e `npm run typecheck` lanci le prove e il controllo dei tipi.
+- `npm test`: tests with Vitest.
+- `npm run typecheck`: type check with `tsc -b`.
+- `npm run pacchetto`: build and NSIS installer in `dist/`.
 
----
+It is an Electron app with a Svelte 5 interface. Terminals use xterm.js and node-pty; data is stored in SQLite (`node:sqlite`). The code is split into layers: `src/domain`, `src/application`, `src/infrastructure`, `src/presentation` (main process) and `src/renderer` (interface). Architecture checks are in `tests/presidi`, error codes in `ERROR_CODES.md`. Identifiers and comments in the code are in Italian.
 
-<sub>Nelle immagini l'app è quella vera e i progetti sono d'esempio. Claude Code e Codex sono prodotti di Anthropic e di OpenAI; AI Lab è un progetto indipendente.<br>
-© 2026 Roberto Ferro. Licenza [GPL-3.0-or-later](LICENSE).</sub>
+## License
+
+[GPL-3.0-or-later](LICENSE). © 2026 Roberto Ferro.
+
+AI Lab is an independent project: Claude Code is a product of Anthropic, Codex of OpenAI.

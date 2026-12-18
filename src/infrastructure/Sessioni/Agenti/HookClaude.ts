@@ -18,12 +18,12 @@ export function eventoDaHook(nomeHook: string, messaggio?: string): EventoAgente
 
 /** Le impostazioni passate con --settings: un hook per evento che chiama lo script di AI Lab. */
 /** ambiente: le opzioni di Claude risolte; nel file --settings prevalgono su ~/.claude/settings.json. */
-export function impostazioniHook(eseguibileNode: string, script: string, ambiente: Readonly<Record<string, string>> = {}): string {
+export function impostazioniHook(eseguibileNode: string, script: string, ambiente: Readonly<Record<string, string>> = {}, permessi: readonly string[] = []): string {
   const barre = (p: string) => p.replace(/\\/g, '/');
   const hooks = Object.fromEntries(
     HOOK_ASCOLTATI.map((nome) => [nome, [{ hooks: [{ type: 'command', command: `"${barre(eseguibileNode)}" "${barre(script)}" ${nome}` }] }]]),
   );
-  return JSON.stringify(Object.keys(ambiente).length ? { hooks, env: ambiente } : { hooks });
+  return JSON.stringify({ hooks, ...(Object.keys(ambiente).length ? { env: ambiente } : {}), ...(permessi.length ? { permissions: { allow: [...permessi] } } : {}) });
 }
 
 /** Lo script che gli hook eseguono: legge l'evento da stdin e lo passa ad AI Lab sulla named pipe. */

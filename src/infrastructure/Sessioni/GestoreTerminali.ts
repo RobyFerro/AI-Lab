@@ -12,7 +12,8 @@ import { impostazioniHook, SCRIPT_HOOK } from './Agenti/HookClaude';
 import { ambientePerImpostazioni, applicaAmbiente } from '../../domain/Ambiente/Policies/OpzioniClaude';
 import type { CanaleHook } from './CanaleHook';
 import type { CanaleBrowser } from './CanaleBrowser';
-import { argomentiMcpCodex, configMcpClaude, SCRIPT_MCP_BROWSER, type ContestoMcp } from './Agenti/McpBrowser';
+import { agentiClaude, argomentiMcpCodex, configMcpClaude, PERMESSI_BROWSER, SCRIPT_MCP_BROWSER, type ContestoMcp } from './Agenti/McpBrowser';
+import { claudeAccettaAgents } from './Agenti/VersioneClaude';
 import { trovaEseguibile } from './Eseguibili';
 
 const MAX_STORICO = 256_000;
@@ -59,12 +60,15 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
     const fileImpostazioniClaude = join(this.cartellaTemporanea, `${d.id}.json`);
     // Il browser di AI Lab come server MCP della sessione: l'agente lo avvia da sé, con la chiave di questa sessione.
     const mcp: ContestoMcp | undefined = this.canaleBrowser
-      ? { eseguibile: process.execPath, script: this.scriptMcp, tubo: this.canaleBrowser.tubo, token: this.canaleBrowser.tokenPer(d.id), sessione: d.id }
+      ? { eseguibile: process.execPath, script: this.scriptMcp, tubo: this.canaleBrowser.tubo, token: this.canaleBrowser.tokenPer(d.id), sessione: d.id, agente: d.agente === 'codex' ? 'codex' : 'claude' }
       : undefined;
     let fileMcpClaude: string | undefined;
     if (mcp && d.agente === 'claude') { fileMcpClaude = join(this.cartellaTemporanea, `${d.id}.mcp.json`); writeFileSync(fileMcpClaude, configMcpClaude(mcp)); }
     const argomentiCodex = mcp && d.agente === 'codex' ? argomentiMcpCodex(mcp) : undefined;
-    const comando = comandoAgente(sessione, { riprendi: opzioni.riprendi, fileImpostazioniClaude, fileMcpClaude, argomentiCodex });
+    const programmaClaude = d.agente === 'claude' ? opzioni.programma ?? trovaEseguibile('claude') : undefined;
+    // Il pilota del browser (sottoagente su Haiku) solo se questa versione di Claude Code accetta --agents.
+    const agenti = fileMcpClaude && programmaClaude && claudeAccettaAgents(programmaClaude) ? agentiClaude() : undefined;
+    const comando = comandoAgente(sessione, { riprendi: opzioni.riprendi, fileImpostazioniClaude, fileMcpClaude, agentiClaude: agenti, argomentiCodex });
     const programma = opzioni.programma ?? trovaEseguibile(comando.programma);
     if (!programma) return Result.failure(SessioniErrors.AvvioFallito(comando.programma, 'programma non trovato nel PATH.'));
     if (d.agente === 'codex' && !opzioni.programma && !trovaEseguibile('codex')) return Result.failure(SessioniErrors.AvvioFallito('codex', 'Codex non è installato o non è nel PATH.'));
@@ -72,7 +76,7 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
     if (d.agente === 'claude') {
       const node = trovaEseguibile('node');
       if (!node) return Result.failure(SessioniErrors.AvvioFallito('node', 'serve Node.js nel PATH per gli hook di Claude Code.'));
-      writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {})));
+      writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {}), mcp ? PERMESSI_BROWSER : []));
     }
 
     try {

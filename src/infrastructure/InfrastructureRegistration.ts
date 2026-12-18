@@ -38,7 +38,8 @@ export function registraInfrastruttura(o: OpzioniInfrastruttura) {
     terminali: sessioni.terminali,
     canaleHook: sessioni.canaleHook,
     canaleBrowser: sessioni.canaleBrowser,
+    pilota: sessioni.pilota,
     eventiAgenti: sessioni.eventiAgenti,
-    chiudi: () => { sessioni.terminali.chiudiTutti(); sessioni.canaleHook.chiudi(); sessioni.canaleBrowser.chiudi(); db.close(); },
+    chiudi: () => { sessioni.pilota.chiudiTutti(); sessioni.terminali.chiudiTutti(); sessioni.canaleHook.chiudi(); sessioni.canaleBrowser.chiudi(); db.close(); },
   };
 }

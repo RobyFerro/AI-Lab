@@ -42,6 +42,17 @@ describe('Cosa è cambiato dopo i passi', () => {
     expect(differenza(i('a', ['x']), i('a', ['x']))).toContain('No change');
     expect(differenza(i('a', []), null)).toContain('read_page');
   });
+  it('Dice anche cosa si legge: l inizio di una pagina nuova, e il testo comparso sulla stessa', () => {
+    const con = (url: string, righe: string[], testo: string) => ({ ...i(url, righe), testo });
+    const nuova = differenza(con('a', ['x'], 'vecchio'), con('b', ['y'], 'Iscrizione confermata\nCodice: BDC-1'));
+    expect(nuova).toContain('(new page)\nText:\nIscrizione confermata\nCodice: BDC-1\nInteractive elements:\ny');
+    expect(differenza(con('a', [], ''), con('b', [], 'x'.repeat(2000)))).toContain('[cut: get_page_text has the rest]');
+    const stessa = differenza(con('a', ['x'], 'Modulo\nNome'), con('a', ['x'], 'Modulo\nNome\nDevi accettare il regolamento.'));
+    expect(stessa).toContain('No change in the interactive elements.\nNew text on the page:\nDevi accettare il regolamento.');
+    expect(differenza(con('a', ['x'], 'Modulo'), con('a', ['x'], 'Modulo'))).not.toContain('New text');
+    // Senza il testo di prima non si può dire cosa è comparso: meglio tacere che elencare tutta la pagina.
+    expect(differenza(i('a', ['x']), con('a', ['x'], 'Modulo'))).not.toContain('New text');
+  });
 });
 
 describe('Cancello del browser', () => {

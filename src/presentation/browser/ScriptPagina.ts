@@ -213,6 +213,12 @@ export function testoPagina(massimo: number): string {
   return 'Title: ' + document.title + '\nURL: ' + location.href + '\n\n' + (t.length > massimo ? t.slice(0, massimo) + '\n\n[Text truncated at ' + massimo + ' characters]' : t);
 }
 
+/** Il testo visibile della pagina, senza titolo né indirizzo: browser_act lo usa per dire cosa c'è ora, o cosa è comparso. I valori dei campi non ne fanno parte. */
+export function testoVisibile(massimo: number): string {
+  const contenuto = (document.querySelector('main, article, [role=main]') as HTMLElement | null) ?? document.body;
+  return (contenuto?.innerText ?? '').replace(/[ \t]+\n/g, '\n').replace(/\n{2,}/g, '\n').trim().slice(0, massimo);
+}
+
 /** Dove agire e su cosa: da un ref (ricontrollato e portato in vista) o da un punto in pixel CSS della finestra. */
 export function bersaglio(a: { ref?: string; x?: number; y?: number }): { x: number; y: number; info: InfoElemento; segreto: boolean; coperto?: string } | { errore: string } {
   const k = (globalThis as unknown as { __ailab: Corredo }).__ailab;

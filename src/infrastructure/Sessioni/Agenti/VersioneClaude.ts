@@ -2,10 +2,10 @@ import { execFileSync } from 'node:child_process';
 
 export type Versione = readonly [number, number, number];
 
-/** Claude Code accetta --agents dalla 2.1.242: prima esce con errore all'avvio. */
-const MINIMA_AGENTS: Versione = [2, 1, 242];
 /** Gli hook HTTP sono provati con la 2.1.352. Esistono da prima, ma non so da quale versione: in dubbio resta lo script. */
 const MINIMA_HOOK_HTTP: Versione = [2, 1, 352];
+/** Il pilota del browser usa opzioni della riga di comando provate con la 2.1.352: con una più vecchia potrebbe non partire, e browser_task non si offre. */
+const MINIMA_PILOTA: Versione = [2, 1, 352];
 
 /** "2.1.352 (Claude Code)" → [2, 1, 352]; null se non si legge. */
 export function leggiVersione(testo: string): [number, number, number] | null {
@@ -19,8 +19,8 @@ function almeno(v: Versione | null, minima: Versione): boolean {
   return true;
 }
 
-export function accettaAgents(v: Versione | null): boolean { return almeno(v, MINIMA_AGENTS); }
 export function accettaHookHttp(v: Versione | null): boolean { return almeno(v, MINIMA_HOOK_HTTP); }
+export function accettaPilota(v: Versione | null): boolean { return almeno(v, MINIMA_PILOTA); }
 
 const note = new Map<string, Versione | null>();
 
@@ -36,6 +36,3 @@ export function versioneClaude(programma: string): Versione | null {
   note.set(programma, v);
   return v;
 }
-
-/** In dubbio, no: un'opzione sconosciuta impedirebbe l'avvio. */
-export function claudeAccettaAgents(programma: string): boolean { return accettaAgents(versioneClaude(programma)); }

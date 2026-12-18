@@ -4,6 +4,7 @@ import type { EventoAgente } from '../../domain/Sessioni/Policies/CicloStato';
 import { CanaleHook } from './CanaleHook';
 import { CanaleBrowser } from './CanaleBrowser';
 import { GestoreTerminali } from './GestoreTerminali';
+import { PilotaBrowser } from './Agenti/PilotaBrowser';
 import { RepositorySessioniSqlite } from './RepositorySessioniSqlite';
 import { RepositoryConversazioniNascosteSqlite } from './RepositoryConversazioniNascosteSqlite';
 
@@ -18,12 +19,14 @@ export function registraSessioniInfrastructure(db: DatabaseSync, cartellaTempora
   const eventiAgenti = new EventiAgenti();
   const canaleHook = new CanaleHook(eventiAgenti.emetti);
   const canaleBrowser = new CanaleBrowser();
-  const terminali = new GestoreTerminali(canaleHook, cartellaTemporanea, eventiAgenti.emetti, canaleBrowser);
+  const pilota = new PilotaBrowser(cartellaTemporanea);
+  const terminali = new GestoreTerminali(canaleHook, cartellaTemporanea, eventiAgenti.emetti, canaleBrowser, pilota);
   return {
     porte: { repositorySessioni: new RepositorySessioniSqlite(db), repositoryConversazioniNascoste: new RepositoryConversazioniNascosteSqlite(db), avviatoreAgenti: terminali, rilevatoreAgenti: new RilevatoreAgentiPath() },
     terminali,
     canaleHook,
     canaleBrowser,
+    pilota,
     eventiAgenti,
   };
 }

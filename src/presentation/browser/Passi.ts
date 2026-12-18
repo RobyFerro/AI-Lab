@@ -156,20 +156,33 @@ export function leggiPasso(riga: string): Passo | { errore: string } {
 }
 
 /** Gli elementi interattivi di una pagina prima o dopo i passi (righe come quelle di read_page con filter interactive). */
-export interface Istantanea { readonly url: string; readonly titolo: string; readonly righe: readonly string[] }
+export interface Istantanea { readonly url: string; readonly titolo: string; readonly righe: readonly string[]; /** Il testo visibile della pagina (l'inizio). */ readonly testo?: string }
+
+/** Quanto testo di una pagina nuova entra nella risposta, e quante righe di testo comparso sulla stessa pagina. */
+const TESTO_PAGINA_NUOVA = 1200;
+const RIGHE_COMPARSE = 12;
+const accorcia = (r: string, n = 240) => (r.length > n ? r.slice(0, n) + '…' : r);
 
 /** Cosa è cambiato dopo i passi: la pagina nuova per intero, oppure solo le righe nuove o cambiate. */
 export function differenza(prima: Istantanea | null, dopo: Istantanea | null, massimo = 60): string {
   if (!dopo) return 'Could not read the page after the steps: use read_page.';
   const testa = 'Page: "' + dopo.titolo + '" ' + dopo.url;
-  if (!prima || prima.url !== dopo.url) return testa + ' (new page)\nInteractive elements:\n' + (dopo.righe.join('\n') || '(none)');
+  if (!prima || prima.url !== dopo.url) {
+    const t = dopo.testo ?? '';
+    const testoNuovo = t ? '\nText:\n' + (t.length > TESTO_PAGINA_NUOVA ? t.slice(0, TESTO_PAGINA_NUOVA) + '… [cut: get_page_text has the rest]' : t) : '';
+    return testa + ' (new page)' + testoNuovo + '\nInteractive elements:\n' + (dopo.righe.join('\n') || '(none)');
+  }
+  // Sulla stessa pagina conta anche il testo comparso: un errore di convalida, un esito, un risultato.
+  const righePrima = new Set((prima.testo ?? '').split('\n'));
+  const comparse = dopo.testo === undefined || prima.testo === undefined ? [] : dopo.testo.split('\n').filter((r) => r.trim() && !righePrima.has(r));
+  const testoComparso = comparse.length ? '\nNew text on the page' + (comparse.length > RIGHE_COMPARSE ? ' (first ' + RIGHE_COMPARSE + ' lines of ' + comparse.length + ')' : '') + ':\n' + comparse.slice(0, RIGHE_COMPARSE).map((r) => accorcia(r)).join('\n') : '';
   const visti = new Set(prima.righe);
   const ora = new Set(dopo.righe);
   const nuove = dopo.righe.filter((r) => !visti.has(r));
   const sparite = prima.righe.filter((r) => !ora.has(r)).length;
-  if (!nuove.length && !sparite) return testa + ' (same page)\nNo change in the interactive elements.';
+  if (!nuove.length && !sparite) return testa + ' (same page)\nNo change in the interactive elements.' + testoComparso;
   return testa + ' (same page)\nNew or changed interactive elements' + (nuove.length > massimo ? ' (first ' + massimo + ' of ' + nuove.length + ')' : '') + ':\n'
-    + (nuove.slice(0, massimo).join('\n') || '(none)') + (sparite ? '\n' + sparite + ' element(s) gone or changed.' : '');
+    + (nuove.slice(0, massimo).join('\n') || '(none)') + (sparite ? '\n' + sparite + ' element(s) gone or changed.' : '') + testoComparso;
 }
 
 /** Un passo usa un ref? Dopo un cambio di pagina quei passi non si eseguono: il ref indicherebbe la pagina vecchia. */

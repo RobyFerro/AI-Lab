@@ -1,0 +1,63 @@
+# Rilascio: un tag vX.Y.Z su un commit di master costruisce l'installer su Windows
+# e pubblica la release GitHub con l'eseguibile allegato.
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Controlla tag, master e versione
+        shell: pwsh
+        run: |
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/master
+          if ($LASTEXITCODE -ne 0) { throw "Il tag $env:TAG non punta a un commit di master." }
+          $versione = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          if ("v$versione" -ne $env:TAG) { throw "Il tag $env:TAG non corrisponde alla versione $versione di package.json." }
+          "VERSIONE=$versione" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Electron 45 non scarica i binari all'installazione: electron-builder li prende da node_modules/electron/dist.
+      - name: Scarica Electron
+        run: node node_modules/electron/install.js
+
+      # Le prove creano repository di prova e vi fanno commit.
+      - name: Identità Git per le prove
+        run: |
+          git config --global user.name "AI Lab CI"
+          git config --global user.email "ci@users.noreply.github.com"
+
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run pacchetto
+
+      - name: Pubblica la release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $exe = "dist/AI-Lab-Setup-$env:VERSIONE.exe"
+          if (-not (Test-Path $exe)) { throw "Installer non trovato: $exe" }
+          gh release create $env:TAG $exe --verify-tag --title "AI Lab $env:VERSIONE" --generate-notes

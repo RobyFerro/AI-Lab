@@ -125,7 +125,9 @@ export class BrowserSessioni {
     const vista = new WebContentsView({ webPreferences: { partition: PARTIZIONE, sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
     vista.setBackgroundColor('#ffffff');
     const wc = vista.webContents;
-    const scheda: Scheda = { id: b.prossima++, vista, console: [], rete: new Map(), fattore: 1, prossimoRef: 0 };
+    // In una scheda nuova il puntatore dell'agente compare dov'era in quella di prima, non di nuovo al posto di cortesia.
+    const prima = b.schede.find((x) => x.id === b.attiva)?.volo?.a;
+    const scheda: Scheda = { id: b.prossima++, vista, console: [], rete: new Map(), fattore: 1, prossimoRef: 0, ...(prima ? { volo: { da: prima, a: prima, inizio: 0, ms: 0 } } : {}) };
     // Un link che apre una finestra nuova diventa una scheda nuova, come in un browser.
     wc.setWindowOpenHandler(({ url }) => {
       if (httpOk(url)) { const n = this.nuovaScheda(id); this.attiva(id, n.id); void n.vista.webContents.loadURL(url); }
@@ -137,7 +139,8 @@ export class BrowserSessioni {
     const avvisa = () => this.mandaStato(id);
     for (const ev of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading'] as const) wc.on(ev as 'did-start-loading', avvisa);
     // L'agente ha cambiato pagina: il suo puntatore ricompare appena la pagina nuova esiste, senza aspettare che la chiamata finisca.
-    wc.on('dom-ready', () => { if (b.attiva === scheda.id && (b.inCorso > 0 || b.compito !== null)) this.presenza(b); });
+    // Vale anche poco dopo la chiamata: una pagina lenta arriva quando il clic che l'ha aperta ha già risposto.
+    wc.on('dom-ready', () => { if (b.attiva === scheda.id && (b.inCorso > 0 || b.compito !== null || Date.now() < b.agenteFino)) this.presenza(b); });
     this.collegaDebugger(scheda);
     // Una scheda che non si vede, o che l'agente sta usando, non tiene la tastiera: torna alla finestra (al terminale).
     // Senza, il fuoco resta alla vista nativa e il clic sul terminale non basta a riprenderlo.

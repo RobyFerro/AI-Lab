@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { SessioneDto } from '../../presentation/contracts/api';
+  import type { ConfermaBrowserDto, SessioneDto, VoceRegistroBrowserDto } from '../../presentation/contracts/api';
   import Icona from './Icona.svelte';
   import { browser, ui } from '../stato.svelte';
 
@@ -11,6 +11,27 @@
   let scrivendo = $state(false);
   const stato = $derived(browser.stati[sessione.id]);
   $effect(() => { const u = stato?.url ?? ''; if (!scrivendo) indirizzo = u; });
+
+  // Il registro delle azioni dell'agente e i tempi: quanto dura ogni azione e quanto pensa il modello fra l'una e l'altra.
+  let registroAperto = $state(false);
+  const registro = $derived([...(stato?.registro ?? [])].reverse());
+  // Il conto alla rovescia della conferma: senza risposta vale «no».
+  let adesso = $state(Date.now());
+  $effect(() => {
+    if (!stato?.conferma) return;
+    const t = setInterval(() => (adesso = Date.now()), 500);
+    return () => clearInterval(t);
+  });
+
+  const RISCHI: Record<ConfermaBrowserDto['rischio'], string> = { invio: 'invio', eliminazione: 'eliminazione', pagamento: 'pagamento', credenziali: 'credenziali', account: 'account' };
+  function richiesta(c: ConfermaBrowserDto): string {
+    if (c.gesto === 'type') return `scrivere nel campo protetto${c.nome ? ` «${c.nome}»` : ''}`;
+    if (c.gesto === 'enter') return c.rischio === 'credenziali' ? 'premere Invio in un modulo di accesso' : `premere Invio, che invia «${c.nome}»`;
+    return `cliccare «${c.nome}»`;
+  }
+  const ESITI: Record<VoceRegistroBrowserDto['esito'], string> = { ok: '', errore: 'errore', negato: 'negato', pausa: 'in pausa', persona: '' };
+  const ora = (ms: number) => new Date(ms).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  const durata = (ms: number) => (ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1).replace('.', ',')} s`);
 
   // La vista nativa sta sopra tutto il DOM: va nascosta quando qualcosa le passerebbe sotto (dialoghi, menu, trascinamenti).
   const coperta = () => !!ui.dialogo || !!document.querySelector('.cattura, [role="dialog"], [role="menu"], [role="listbox"]');
@@ -52,7 +73,12 @@
     {/each}
     <button class="icona nuova" aria-label="Nuova scheda" title="Nuova scheda" onclick={() => window.ade.browser.scheda(sessione.id, 'nuova')}><Icona nome="piu" dim={14} /></button>
     <span class="spazio"></span>
-    {#if stato?.agente}<span class="agente" role="status">L'agente lo sta usando</span>{/if}
+    {#if stato?.pausa}
+      <span class="agente in-pausa" role="status">Agente in pausa</span>
+    {:else if stato?.agente}
+      <span class="agente" role="status">L'agente lo sta usando</span>
+      <button class="ferma" title="Ferma l'agente (anche Esc due volte nella pagina)" onclick={() => window.ade.browser.comando(sessione.id, 'ferma-agente')}>Ferma</button>
+    {/if}
     <button class="icona" aria-label="Chiudi il browser" title="Chiudi il pannello (le schede restano aperte; Ctrl+Shift+B lo riapre)" onclick={() => (browser.aperti[sessione.id] = false)}><Icona nome="chiudi" dim={14} /></button>
   </div>
   <div class="barra">
@@ -66,7 +92,45 @@
     <form class="indirizzo" onsubmit={vai}>
       <input aria-label="Indirizzo" placeholder="Indirizzo, es. localhost:5173" spellcheck="false" bind:value={indirizzo} onfocus={(e) => { scrivendo = true; (e.currentTarget as HTMLInputElement).select(); }} onblur={() => (scrivendo = false)} onkeydown={(e) => { if (e.key === 'Escape') { indirizzo = stato?.url ?? ''; (e.currentTarget as HTMLInputElement).blur(); } }} />
     </form>
+    <button class="testo" class:sel={registroAperto} aria-pressed={registroAperto} title="Le azioni dell'agente nel browser, con i tempi" onclick={() => (registroAperto = !registroAperto)}>Azioni{stato?.registro?.length ? ` (${stato.registro.length})` : ''}</button>
   </div>
+  {#if stato?.conferma}
+    {@const c = stato.conferma}
+    <div class="banda chiede" role="group" aria-label="Permesso richiesto dall'agente">
+      <span class="chip">{RISCHI[c.rischio]}</span>
+      <span class="frase">L'agente chiede di {richiesta(c)}.</span>
+      <span class="resta">{Math.max(0, Math.ceil((c.scade - adesso) / 1000))} s</span>
+      <button class="primario" onclick={() => window.ade.browser.conferma(sessione.id, c.id, true)}>Consenti</button>
+      <button onclick={() => window.ade.browser.conferma(sessione.id, c.id, false)}>Blocca</button>
+    </div>
+  {:else if stato?.pausa}
+    <div class="banda" role="status">
+      <span class="frase">L'agente è in pausa: il browser è tuo e le sue azioni vengono rifiutate.</span>
+      <button class="primario" onclick={() => window.ade.browser.comando(sessione.id, 'restituisci')}>Restituisci all'agente</button>
+    </div>
+  {/if}
+  {#if registroAperto}
+    <div class="registro" aria-label="Azioni dell'agente">
+      {#if !registro.length}
+        <p class="secondario">Nessuna azione dell'agente in questa sessione.</p>
+      {:else}
+        <table>
+          <thead><tr><th>Ora</th><th>Strumento</th><th>Cosa</th><th class="num">Durata</th><th class="num" title="Tempo fra la fine dell'azione precedente e questa: il modello che pensa">Modello</th></tr></thead>
+          <tbody>
+            {#each registro as v, i (v.ora + ':' + i)}
+              <tr class={v.esito}>
+                <td>{ora(v.ora)}</td>
+                <td>{v.strumento === 'person' ? 'tu' : v.strumento}</td>
+                <td class="cosa" title={v.sintesi}>{#if ESITI[v.esito]}<span class="esito">{ESITI[v.esito]}</span> {/if}{v.sintesi}</td>
+                <td class="num">{v.strumento === 'person' ? '' : durata(v.ms)}</td>
+                <td class="num">{v.attesa !== null && v.attesa < 600_000 ? durata(v.attesa) : ''}</td>
+              </tr>
+            {/each}
+          </tbody>
+        </table>
+      {/if}
+    </div>
+  {/if}
   <div class="posto" bind:this={posto}>
     {#if !stato?.url}
       <div class="vuoto">
@@ -102,6 +166,28 @@
   .indirizzo input { width: 100%; height: 24px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--text); font: inherit; font-size: 12px; }
   .indirizzo input:focus { outline: none; border-color: var(--tab); }
   .agente { flex: none; font-size: 11px; padding: 2px 8px; border-radius: 10px; background: color-mix(in srgb, var(--tab) 25%, transparent); color: var(--text); }
+  .ferma { align-self: center; flex: none; margin-left: 6px; height: 20px; padding: 0 10px; border: 0; border-radius: 10px; background: var(--err, #c94f4f); color: #fff; font: inherit; font-size: 11px; cursor: pointer; }
+  .agente.in-pausa { background: color-mix(in srgb, #d9a23a 30%, transparent); }
+  .testo { flex: none; height: 24px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text2); font: inherit; font-size: 12px; cursor: pointer; }
+  .testo:hover, .testo.sel { background: var(--hover); color: var(--text); }
+  .banda { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--line); background: color-mix(in srgb, #d9a23a 18%, var(--panel)); font-size: 12px; }
+  .banda.chiede { background: color-mix(in srgb, var(--tab) 22%, var(--panel)); }
+  .banda .frase { flex: 1; min-width: 0; }
+  .banda button { height: 24px; padding: 0 12px; border: 1px solid var(--line); border-radius: 4px; background: var(--bg); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+  .banda button.primario { border-color: var(--tab); background: var(--tab); color: #fff; }
+  .chip { flex: none; padding: 1px 8px; border-radius: 10px; background: var(--bg); font-size: 11px; text-transform: uppercase; letter-spacing: .03em; }
+  .resta { flex: none; color: var(--text2); font-variant-numeric: tabular-nums; }
+  .registro { flex: none; max-height: 35%; overflow: auto; border-bottom: 1px solid var(--line); background: var(--panel); font-size: 12px; }
+  .registro p { margin: 8px 10px; }
+  .registro table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  .registro th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 600; color: var(--text2); padding: 4px 8px; border-bottom: 1px solid var(--line); }
+  .registro th:nth-child(1) { width: 64px; } .registro th:nth-child(2) { width: 110px; } .registro th:nth-child(4), .registro th:nth-child(5) { width: 64px; }
+  .registro td { padding: 3px 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+  .registro .num { text-align: right; }
+  .registro .cosa { font-family: var(--mono); font-size: 11px; }
+  .registro tr.errore .esito, .registro tr.negato .esito { color: var(--err, #c94f4f); }
+  .registro tr.persona td, .registro tr.pausa td { color: var(--text2); }
+  .esito { font-family: var(--font, inherit); font-weight: 600; }
   .posto { position: relative; flex: 1; min-height: 0; }
   .vuoto { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; }
   .vuoto p { margin: 0; max-width: 420px; }

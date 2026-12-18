@@ -78,6 +78,7 @@ const api: AdeApi = {
     percorsoFile: (file) => webUtils.getPathForFile(file),
     leggiImmagine: (percorso, cartella) => ipcRenderer.invoke(Canali.sistemaLeggiImmagine, percorso, cartella),
     finestra: (comando) => ipcRenderer.send(Canali.finestraComando, comando),
+    riprendiFuoco: () => ipcRenderer.send(Canali.finestraFuoco),
     suMassimizzata: (a) => ascolta<[boolean]>(Canali.finestraMassimizzata, a),
     suChiusuraRichiesta: (a) => ascolta<[boolean]>(Canali.finestraChiusuraRichiesta, a),
     nonSalvati: (quanti) => ipcRenderer.send(Canali.finestraNonSalvati, quanti),

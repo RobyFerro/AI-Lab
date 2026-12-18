@@ -354,6 +354,7 @@ export const Canali = {
   finestraMassimizzata: 'finestra:massimizzata',
   finestraChiusuraRichiesta: 'finestra:chiusura-richiesta',
   finestraNonSalvati: 'finestra:non-salvati',
+  finestraFuoco: 'finestra:fuoco',
   vaiASessione: 'sessioni:vai',
 } as const;
 
@@ -455,6 +456,8 @@ export interface AdeApi {
     /** Un'immagine su disco come data URL, per l'anteprima (percorso assoluto o relativo alla cartella; null se non è un'immagine o non si legge). */
     leggiImmagine(percorso: string, cartella: string): Promise<{ url: string; percorso: string } | null>;
     finestra(comando: ComandoFinestra): void;
+    /** Riporta la tastiera alla finestra di AI Lab quando l'ha presa una vista nativa (il browser della sessione). */
+    riprendiFuoco(): void;
     suMassimizzata(ascoltatore: (massimizzata: boolean) => void): () => void;
     /** La finestra sta per chiudersi con sessioni aperte: va chiesta conferma. */
     suChiusuraRichiesta(ascoltatore: () => void): () => void;

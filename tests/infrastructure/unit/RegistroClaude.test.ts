@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { leggiRegistroClaude } from '../../../src/infrastructure/Consumi/LettoreConsumiClaude';
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { leggiRegistroClaude, LettoreConsumiClaude, RegistroInCrescita } from '../../../src/infrastructure/Consumi/LettoreConsumiClaude';
 import { nomeModello } from '../../../src/domain/Consumi/Policies/Finestra';
 
 // Registro sintetico, scritto a mano sul formato osservato: nessun dato vero.
@@ -81,5 +84,65 @@ describe('Subagent e workflow nel registro', () => {
   });
   it('Senza registri dei subagent il conto non cambia', () => {
     expect(leggiRegistroClaude(principale, '2026-12-15').subagenti).toEqual({ numero: 0, token: 0 });
+  });
+});
+
+describe('Registro letto a pezzi mentre cresce', () => {
+  const commit = [
+    { type: 'user', timestamp: '2026-12-15T11:00:00.000Z', message: { role: 'user', content: 'Fai il commit — è pronto' } },
+    { type: 'assistant', timestamp: '2026-12-15T11:00:05.000Z', message: { id: 'm9', model: 'claude-opus-5-5', content: [{ type: 'tool_use', id: 't9', name: 'Bash', input: { command: 'git add . && git commit -m "x"' } }], usage: { input_tokens: 1, output_tokens: 1 } } },
+    { type: 'user', timestamp: '2026-12-15T11:00:06.000Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't9', content: '[master abc1234] x' }] } },
+    { type: 'assistant', timestamp: '2026-12-15T11:00:07.000Z', message: { id: 'm10', model: 'claude-opus-5-5', content: [{ type: 'tool_use', id: 't10', name: 'Write', input: { file_path: 'C:/x/è.md', content: 'molto testo'.repeat(1000) } }], usage: { input_tokens: 2, output_tokens: 3 } } },
+  ].map((r) => JSON.stringify(r)).join('\n');
+  const testo = righe + '\n' + commit + '\n';
+
+  it('Letto in più volte, anche tagliato dentro una riga o un carattere, dà lo stesso conto della lettura intera', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ade-registro-'));
+    try {
+      const f = join(dir, 'r.jsonl');
+      const byte = Buffer.from(testo, 'utf8');
+      const r = new RegistroInCrescita(f);
+      writeFileSync(f, '');
+      // Tagli a caso, compreso uno dentro «è» (due byte in UTF-8).
+      const tagli = [7, 300, 1500, byte.indexOf(Buffer.from('è')) + 1, byte.length].sort((a, b) => a - b);
+      let da = 0;
+      for (const a of tagli) { appendFileSync(f, byte.subarray(da, a)); da = a; await r.aggiorna(a); }
+      expect(leggiRegistroClaude(await r.aggiorna(byte.length), '2026-12-15')).toEqual(leggiRegistroClaude(testo, '2026-12-15'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+  it('Un file riscritto più corto si rilegge da capo', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ade-registro-'));
+    try {
+      const f = join(dir, 'r.jsonl');
+      writeFileSync(f, testo);
+      const r = new RegistroInCrescita(f);
+      await r.aggiorna(Buffer.byteLength(testo));
+      writeFileSync(f, commit + '\n');
+      expect(leggiRegistroClaude(await r.aggiorna(Buffer.byteLength(commit) + 1), '2026-12-15')).toEqual(leggiRegistroClaude(commit, '2026-12-15'));
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+describe('Lettore dei consumi su registri che cambiano', () => {
+  it('Due richieste insieme danno lo stesso conto; righe aggiunte e un subagent nuovo entrano nella lettura dopo', async () => {
+    const radice = mkdtempSync(join(tmpdir(), 'ade-lettore-'));
+    try {
+      const cartella = join(radice, 'C--x');
+      mkdirSync(join(cartella, 'conv', 'subagents'), { recursive: true });
+      const f = join(cartella, 'conv.jsonl');
+      writeFileSync(f, righe + '\n');
+      const l = new LettoreConsumiClaude(radice);
+      const [a, b] = await Promise.all([l.leggi('claude', 'conv', '2026-12-15'), l.leggi('claude', 'conv', '2026-12-15')]);
+      expect(a).toEqual(leggiRegistroClaude(righe, '2026-12-15'));
+      expect(b).toEqual(a);
+      const sub = JSON.stringify({ type: 'assistant', timestamp: '2026-12-15T10:00:30.000Z', isSidechain: true, message: { id: 's1', usage: { input_tokens: 7, output_tokens: 3 } } });
+      const altro = JSON.stringify({ type: 'user', timestamp: '2026-12-15T10:06:00.000Z', message: { role: 'user', content: 'ancora' } });
+      appendFileSync(f, altro + '\n');
+      writeFileSync(join(cartella, 'conv', 'subagents', 'agent-1.jsonl'), sub + '\n');
+      // Passata la pausa minima fra due letture dello stesso registro.
+      await new Promise((r) => setTimeout(r, 2100));
+      expect(await l.leggi('claude', 'conv', '2026-12-15')).toEqual(leggiRegistroClaude(righe + '\n' + altro, '2026-12-15', [sub]));
+    } finally { rmSync(radice, { recursive: true, force: true }); }
   });
 });

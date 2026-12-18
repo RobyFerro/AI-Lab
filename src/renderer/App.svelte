@@ -33,7 +33,7 @@
   import Terminale from './componenti/Terminale.svelte';
   import PannelloBrowser from './componenti/PannelloBrowser.svelte';
   import { misure } from './misure.svelte';
-  import { agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, ETICHETTE, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser } from './stato.svelte';
+  import { agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, ETICHETTE, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive } from './stato.svelte';
   import TesseraAgente from './componenti/TesseraAgente.svelte';
   import { percento, token, trascorso } from './formati';
 
@@ -100,7 +100,11 @@
   }
 
   onMount(() => {
-    void carica().then(caricaConsumi);
+    void carica().then(() => { ripristinaSchede(); return caricaConsumi(); });
+    // Il browser della sessione è una vista nativa: se ha preso la tastiera, un clic su AI Lab la riprende.
+    const suPremi = () => { if (!document.hasFocus()) window.ade.sistema.riprendiFuoco(); };
+    window.addEventListener('pointerdown', suPremi, true);
+    window.addEventListener('beforeunload', ricordaSessioniVive);
     const via = [
       window.ade.sessioni.suCambio((s) => { aggiornaSessione(s); void caricaCopie(); }),
       window.ade.sessioni.suVai((id) => apri(id)),
@@ -116,8 +120,9 @@
     window.addEventListener('keyup', rilascio, true);
     const azzeraAlt = () => (altoSolo = false);
     window.addEventListener('blur', azzeraAlt);
-    return () => { via.forEach((f) => f()); clearInterval(orologio); clearInterval(consumi); clearInterval(copie); window.removeEventListener('keydown', tasti, true); window.removeEventListener('keyup', rilascio, true); window.removeEventListener('blur', azzeraAlt); };
+    return () => { via.forEach((f) => f()); clearInterval(orologio); clearInterval(consumi); clearInterval(copie); window.removeEventListener('keydown', tasti, true); window.removeEventListener('keyup', rilascio, true); window.removeEventListener('blur', azzeraAlt); window.removeEventListener('pointerdown', suPremi, true); window.removeEventListener('beforeunload', ricordaSessioniVive); };
   });
+  $effect(() => { void ui.attiva; void ui.aperte.length; void [...ui.aperte]; salvaSchede(); });
 
   $effect(() => { void ui.attiva; ui.report = null; void caricaConsumi(); });
 
@@ -296,9 +301,10 @@
           {#each aperte as s (s.id)}
             {@const i = divisione.pannelli.indexOf(s.id)}
             {@const inDivisione = diviso && i >= 0}
-            {@const visto = !fileAttivo && ui.vista.tipo !== 'progetto' && (inDivisione || (!diviso && ui.attiva === s.id))}
+            {@const mostrato = inDivisione || (!diviso && ui.attiva === s.id)}
+            {@const visto = !fileAttivo && ui.vista.tipo !== 'progetto' && mostrato}
             <!-- svelte-ignore a11y_no_static_element_interactions -->
-            <div class="slot" class:diviso={inDivisione} class:focale={inDivisione && ui.attiva === s.id} style={inDivisione ? stileSlot(i) : ''} onpointerdowncapture={() => { if (inDivisione && ui.attiva !== s.id) { ui.attiva = s.id; ui.fileAttivo = null; } }}>
+            <div class="slot" class:celato={!mostrato} class:diviso={inDivisione} class:focale={inDivisione && ui.attiva === s.id} style={inDivisione ? stileSlot(i) : ''} onpointerdowncapture={() => { if (inDivisione && ui.attiva !== s.id) { ui.attiva = s.id; ui.fileAttivo = null; } }}>
               {#if inDivisione}
                 <div class="testa-slot">
                   <IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span><TesseraAgente id={s.agente} />
@@ -503,6 +509,9 @@
   .terminali { position: relative; flex: 1; min-height: 0; }
   .slot { position: absolute; inset: 0; display: flex; flex-direction: column; }
   .slot.diviso { inset: auto; border: 1px solid var(--line); }
+  /* Le sessioni non a schermo restano montate (terminale e browser non si perdono) ma non si vedono e non prendono i clic:
+     altrimenti la barra del browser di una sessione resta sopra le altre e i clic finiscono sul pannello sbagliato. */
+  .slot.celato { visibility: hidden; pointer-events: none; }
   .slot.focale { border-color: var(--tab); }
   .testa-slot { height: 26px; flex: none; display: flex; align-items: center; gap: 6px; padding: 0 4px 0 10px; background: var(--panel); border-bottom: 1px solid var(--line); font-size: 12px; color: var(--text2); }
   .slot.focale .testa-slot { color: var(--text); }

@@ -82,6 +82,12 @@ export class BrowserSessioni {
     const avvisa = () => this.mandaStato(id);
     for (const ev of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading'] as const) wc.on(ev as 'did-start-loading', avvisa);
     this.collegaDebugger(scheda);
+    // Una scheda che non si vede, o che l'agente sta usando, non tiene la tastiera: torna alla finestra (al terminale).
+    // Senza, il fuoco resta alla vista nativa e il clic sul terminale non basta a riprenderlo.
+    wc.on('focus', () => {
+      const b = this.browserDi(id);
+      if (!b.limiti || b.attiva !== scheda.id || Date.now() < b.agenteFino) this.restituisciFuoco();
+    });
     this.finestra()?.contentView.addChildView(vista);
     b.schede.push(scheda);
     b.attiva = scheda.id;
@@ -150,8 +156,14 @@ export class BrowserSessioni {
       const mostra = !!b.limiti && s.id === b.attiva;
       s.vista.setBounds(mostra ? b.limiti! : this.posizioneNascosta(b));
       s.vista.setVisible(true);
+      if (!mostra && s.vista.webContents.isFocused()) this.restituisciFuoco();
     }
     this.mandaStato(id);
+  }
+
+  private restituisciFuoco(): void {
+    const w = this.finestra()?.webContents;
+    if (w && !w.isFocused()) w.focus();
   }
 
   private posizioneNascosta(b: BrowserSessione): { x: number; y: number; width: number; height: number } {

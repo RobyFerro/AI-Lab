@@ -20,6 +20,7 @@
     | { tipo: 'copia'; chiave: string; nome: string; ramo: string; percorso: string; fissate?: boolean }
     | { tipo: 'sessione'; s: VoceSessione }
     | { tipo: 'altre'; chiave: string; n: number }
+    | { tipo: 'meno'; chiave: string }
     | { tipo: 'vuoto'; chiave: string };
 
   /** Quante sessioni si vedono per gruppo prima di «Mostra altre»: oltre restano solo quelle vive o scelte. */
@@ -27,7 +28,9 @@
   let tutte = $state<Record<string, boolean>>({});
 
   function conLimite(chiave: string, sue: VoceSessione[]): Riga[] {
-    if (tutte[chiave] || sue.length <= IN_VISTA + 1) return sue.map((s) => ({ tipo: 'sessione', s }));
+    if (sue.length <= IN_VISTA + 1) return sue.map((s) => ({ tipo: 'sessione', s }));
+    // Aperto con «Mostra altre»: in fondo «Mostra meno» per richiuderlo.
+    if (tutte[chiave]) return [...sue.map((s): Riga => ({ tipo: 'sessione', s })), { tipo: 'meno', chiave }];
     const mostrate = sue.filter((s, i) => i < IN_VISTA || eViva(s) || s.stato === 'errore' || s.id === ui.attiva);
     const out: Riga[] = mostrate.map((s) => ({ tipo: 'sessione', s }));
     out.push({ tipo: 'altre', chiave, n: sue.length - mostrate.length });
@@ -243,6 +246,9 @@
             {:else if r.tipo === 'altre'}
               {@const k = r.chiave}
               <button class="riga altre" onclick={() => (tutte[k] = true)}>Mostra altre {r.n}</button>
+            {:else if r.tipo === 'meno'}
+              {@const k = r.chiave}
+              <button class="riga altre" onclick={() => (tutte[k] = false)}>Mostra meno</button>
             {:else if rinomina && rinomina.v.id === r.s.id}
               {@const s = r.s}
               <div class="riga sessione rinomina" role="treeitem" aria-selected={ui.attiva === s.id}>

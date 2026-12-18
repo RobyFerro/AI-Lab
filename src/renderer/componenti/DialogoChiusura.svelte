@@ -18,7 +18,7 @@
 
 <Dialogo titolo="Chiudere AI Lab?" {chiudi}>
   {#if nonSalvati.length}<p>{nonSalvati.length === 1 ? `«${nonSalvati[0]!.percorso.split('/').pop()}» ha modifiche non salvate` : `${nonSalvati.length} file hanno modifiche non salvate`}: chiudendo vanno perse.</p>{/if}
-  {#if vive.length}<p>{vive.length === 1 ? 'Una sessione è ancora aperta' : `${vive.length} sessioni sono ancora aperte`}. Chiudendo, gli agenti si fermano subito; le conversazioni restano salvate e si riprendono alla riapertura.</p>{/if}
+  {#if vive.length}<p>{vive.length === 1 ? 'Una sessione è ancora aperta' : `${vive.length} sessioni sono ancora aperte`}. Chiudendo, gli agenti si fermano subito; alla riapertura di AI Lab le sessioni ripartono da dove erano.</p>{/if}
   {#if vive.length}
     <div class="elenco">
       {#each elenco as s (s.id)}<div class="riga"><IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span><span class="secondario piccolo">{ETICHETTE[s.stato].toLowerCase()}</span></div>{/each}

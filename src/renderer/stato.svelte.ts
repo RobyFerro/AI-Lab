@@ -151,6 +151,38 @@ export function aggiornaSessione(s: SessioneDto): void {
   if (ui.fumetto === s.id && s.stato !== 'ti-aspetta') ui.fumetto = null;
 }
 
+// Le schede aperte e le sessioni vive alla chiusura si ricordano: alla riapertura tornano le schede e quelle sessioni ripartono.
+const CHIAVE_SCHEDE = 'ailab.schede';
+const CHIAVE_RIAVVIO = 'ailab.daRiavviare';
+let schedeRipristinate = false;
+const leggiLocale = <T>(k: string, vuoto: T): T => { try { return (JSON.parse(localStorage.getItem(k) ?? 'null') as T) ?? vuoto; } catch { return vuoto; } };
+
+/** Dopo carica(): riapre le schede dell'ultima volta e fa ripartire le sessioni che erano vive alla chiusura. */
+export function ripristinaSchede(): void {
+  if (schedeRipristinate) return;
+  const salvate = leggiLocale<{ aperte?: string[]; attiva?: string | null }>(CHIAVE_SCHEDE, {});
+  const daRiavviare = leggiLocale<string[]>(CHIAVE_RIAVVIO, []);
+  localStorage.removeItem(CHIAVE_RIAVVIO);
+  const esiste = (id: unknown): id is string => typeof id === 'string' && ui.sessioni.some((s) => s.id === id && !s.archiviata);
+  // Prima si segna chi deve partire: il terminale lo legge quando nasce.
+  for (const id of daRiavviare.filter(esiste)) { const s = ui.sessioni.find((x) => x.id === id)!; if (!eViva(s)) ui.daAvviare[id] = true; }
+  const aperte = [...new Set([...(salvate.aperte ?? []), ...daRiavviare].filter(esiste))];
+  for (const id of aperte) if (!ui.aperte.includes(id)) ui.aperte.push(id);
+  if (!ui.attiva) ui.attiva = esiste(salvate.attiva) && aperte.includes(salvate.attiva) ? salvate.attiva : aperte[0] ?? null;
+  schedeRipristinate = true;
+}
+
+/** Salva le schede aperte (lo chiama un effetto a ogni cambio, solo dopo il ripristino). */
+export function salvaSchede(): void {
+  if (!schedeRipristinate) return;
+  localStorage.setItem(CHIAVE_SCHEDE, JSON.stringify({ aperte: [...ui.aperte], attiva: ui.attiva }));
+}
+
+/** Alla chiusura della finestra: le sessioni ancora vive ripartiranno alla prossima apertura. */
+export function ricordaSessioniVive(): void {
+  localStorage.setItem(CHIAVE_RIAVVIO, JSON.stringify(ui.sessioni.filter(eViva).map((s) => s.id)));
+}
+
 export function apri(id: string): void {
   ui.vista = { tipo: 'sessioni' };
   if (!ui.aperte.includes(id)) ui.aperte.push(id);

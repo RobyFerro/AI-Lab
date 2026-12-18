@@ -15,6 +15,13 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
   let term: Terminal | undefined;
   let fit: FitAddon | undefined;
   let avviando = $state(false);
+  /** Avviato, ma il programma non ha ancora scritto nulla di visibile: si mostra l'apertura in corso. */
+  let inApertura = $state(false);
+  let riprende = $state(false);
+  let scadenzaApertura: ReturnType<typeof setTimeout> | undefined;
+  function fineApertura() { inApertura = false; clearTimeout(scadenzaApertura); }
+  /** Testo leggibile, tolte le sequenze di controllo: le prime che arrivano (nascondi cursore, pulisci) non contano. */
+  const visibileIn = (d: string) => /\S/.test(d.replace(/\x1b\[[0-?]*[ -\/]*[@-~]|\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)|\x1b[@-_]/g, ''));
   /** L'ultimo avvio è fallito perché il programma dell'agente non c'è (SES_004). */
   let mancante = $state('');
   let guida = $state(false);
@@ -118,11 +125,17 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
   async function avvia(daCapo = false) {
     if (!term || avviando) return;
     avviando = true;
+    riprende = sessione.riprendibile && !daCapo;
+    inApertura = true;
+    clearTimeout(scadenzaApertura);
+    // Rete di sicurezza: un programma che non scrive nulla non lascia la schermata d'attesa per sempre.
+    scadenzaApertura = setTimeout(fineApertura, 30_000);
     adatta();
     const r = await window.ade.sessioni.avvia(sessione.id, term.cols, term.rows, daCapo);
     avviando = false;
     mancante = !r.ok && (r.errore.codice === 'SES_004' || r.errore.codice === 'SES_008') ? r.errore.messaggio : '';
     soloCartella = !r.ok && r.errore.codice === 'SES_008';
+    if (!r.ok) fineApertura();
     if (!r.ok && r.errore.codice === 'SES_007') {
       ui.dialogo = { tipo: 'non-riprendibile', nome: sessione.nome, conferma: () => void avvia(true) };
       return;
@@ -160,15 +173,18 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
     });
     adatta();
     void window.ade.terminale.storico(sessione.id).then((t) => t && term?.write(t));
-    const via = window.ade.terminale.suDati((id, dati) => { if (id === sessione.id) term?.write(dati); });
+    const via = window.ade.terminale.suDati((id, dati) => { if (id !== sessione.id) return; term?.write(dati); if (inApertura && visibileIn(dati)) fineApertura(); });
     term.onData((d) => window.ade.terminale.scrivi(sessione.id, d));
     const osserva = new ResizeObserver(() => adatta());
     osserva.observe(contenitore);
     if (ui.daAvviare[sessione.id]) { delete ui.daAvviare[sessione.id]; void avvia(); }
-    return () => { via(); osserva.disconnect(); contenitore.removeEventListener('paste', suIncolla, true); link.dispose(); term?.dispose(); };
+    return () => { clearTimeout(scadenzaApertura); via(); osserva.disconnect(); contenitore.removeEventListener('paste', suIncolla, true); link.dispose(); term?.dispose(); };
   });
 
   $effect(() => { const a = attivo; if (visibile) queueMicrotask(() => { adatta(); if (a) term?.focus(); }); });
+  // Se la sessione si ferma o va in errore mentre si apre, l'attesa finisce: si vede perché.
+  $effect(() => { if (inApertura && !avviando && (sessione.stato === 'errore' || sessione.stato === 'chiusa' || sessione.stato === 'da-riprendere')) fineApertura(); });
+  const nomeAgente = $derived(sessione.agente === 'claude' ? 'Claude Code' : sessione.agente === 'codex' ? 'Codex' : 'PowerShell');
 </script>
 
 <div class="area" class:nascosta={!visibile} class:trascinando style:background={sfondo} role="region" aria-label="Terminale" ondragover={sopra} ondragleave={() => (trascinando = false)} ondrop={rilascia}>
@@ -182,7 +198,13 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
       <p class="piccolo">{grande.percorso} · clic o Esc per chiudere</p>
     </div>
   {/if}
-  {#if !viva}
+  {#if inApertura}
+    <div class="apertura" role="status" aria-live="polite">
+      <span class="gira" aria-hidden="true"></span>
+      <span class="forte">{riprende ? 'Riprendo la conversazione…' : `Avvio ${nomeAgente}…`}</span>
+      <span class="secondario">{sessione.nome}</span>
+    </div>
+  {:else if !viva}
     <div class="velo">
       <div class="scheda">
         {#if sessione.stato === 'errore'}
@@ -224,6 +246,12 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
   .grande p { margin: 0; color: var(--muted, #aaa); overflow-wrap: anywhere; }
   .trascinando { outline: 2px dashed var(--accent, #5B8CFF); outline-offset: -4px; }
   .xterm-ospite { width: 100%; height: 100%; }
+  .apertura { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgb(30 31 34 / .88); text-align: center; padding: 24px; }
+  .apertura .forte { font-weight: 600; }
+  .apertura .secondario { font-size: 12px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gira { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--tab, #5B8CFF); animation: gira .8s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .gira { animation-duration: 2.4s; } }
   .velo { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(30 31 34 / .72); }
   .scheda { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; display: grid; gap: 12px; justify-items: start; max-width: 420px; }
   .scheda p { margin: 0; }

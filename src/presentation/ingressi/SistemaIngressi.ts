@@ -60,6 +60,7 @@ export function registraIngressiSistema(confermaChiusura: () => void, nonSalvati
     return { url: `data:${tipo};base64,${dati.toString('base64')}`, percorso: completo };
   });
   void pulisciImmagini();
+  ipcMain.on(Canali.finestraFuoco, (e) => { if (!e.sender.isFocused()) e.sender.focus(); });
   ipcMain.on(Canali.finestraComando, (e, comando: ComandoFinestra) => {
     const f = BrowserWindow.fromWebContents(e.sender);
     if (!f) return;

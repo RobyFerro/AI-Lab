@@ -5,7 +5,7 @@ import { Canali, type AzioneScheda, type ComandoBrowser, type ConfermaBrowserDto
 import { httpOk, normalizzaIndirizzo } from './Indirizzi';
 import { differenza, GRAMMATICA, leggiPasso, PASSI_MASSIMI, usaRef, type Bersaglio, type Istantanea, type Passo } from './Passi';
 import { rischioDi, type Gesto } from './Rischio';
-import { alberoPagina, attendiTesto, bersaglio, compila, corredo, cursore, finestraPagina, fuoco, mostraCursore, preparaScrittura, quiete, testoPagina, testoVisibile, type InfoElemento, type OpzioniAlbero } from './ScriptPagina';
+import { alberoPagina, attendiTesto, bersaglio, compila, congedaCursore, corredo, cursore, finestraPagina, presenzaCursore, fuoco, mostraCursore, preparaScrittura, quiete, testoPagina, testoVisibile, type InfoElemento, type OpzioniAlbero } from './ScriptPagina';
 import { modificatori, sequenza, type Tasto } from './Tasti';
 
 /** Profilo del browser: separato da quello di AI Lab e da qualunque browser dell'utente; resta fra le aperture (accessi compresi). */
@@ -56,6 +56,8 @@ interface Scheda {
   fattore: number;
   /** Il ref più alto dato in questa scheda: i ref nuovi partono da qui, anche in un documento nuovo, così non si riusano mai. */
   prossimoRef: number;
+  /** Dov'è il puntatore dell'agente in questa scheda (pixel CSS): in una pagina nuova riparte da qui. */
+  cursore?: { x: number; y: number };
 }
 interface Contesto {
   /** La descrizione della chiamata per il registro, quando quella generica direbbe troppo (testi segreti). */
@@ -313,6 +315,7 @@ export class BrowserSessioni {
     b.agenteFino = 0;
     // Il pilota non aspetta di accorgersene: si spegne, e chi gli aveva dato l'obiettivo lo sa subito.
     this.pilota?.ferma(id);
+    for (const s of b.schede) void pagina(s.vista.webContents, congedaCursore, undefined).catch(() => undefined);
     this.mandaStato(id);
   }
 
@@ -417,6 +420,7 @@ export class BrowserSessioni {
     b.agenteFino = inizio + 3000;
     setTimeout(() => this.mandaStato(id), 3100);
     this.mandaStato(id);
+    this.presenza(b);
     let r: RispostaBrowser = { errore: 'Interrupted.' };
     try {
       r = await this.strumento(id, b, strumento, a, ctx);
@@ -432,6 +436,7 @@ export class BrowserSessioni {
       b.ultimaFine = Date.now();
       const esito = !r.errore ? 'ok' : r.errore === PAUSA ? 'pausa' : r.errore.startsWith('Declined') ? 'negato' : 'errore';
       if (esito === 'negato' && b.compito) b.compito.negate++;
+      this.presenza(b);
       this.voce(b, { ora: inizio, strumento, sintesi: ctx.sintesi ?? sintesiDi(strumento, a), esito, ms: b.ultimaFine - inizio, attesa });
       this.mandaStato(id);
     }
@@ -690,9 +695,19 @@ export class BrowserSessioni {
     return pagina(s.vista.webContents, bersaglio, 'ref' in t ? { ref: t.ref } : { x: t.x / s.fattore, y: t.y / s.fattore });
   }
 
-  /** Il cursore fantasma, per la persona che guarda. */
+  /** Il puntatore dell'agente, per la persona che guarda: scivola verso il punto mentre l'azione parte, senza farla aspettare. */
   private async mostra(s: Scheda, p: { x: number; y: number }, clic: boolean): Promise<void> {
-    await pagina(s.vista.webContents, cursore, { x: p.x, y: p.y, clic }).catch(() => undefined);
+    const da = s.cursore;
+    s.cursore = { x: p.x, y: p.y };
+    await pagina(s.vista.webContents, cursore, { x: p.x, y: p.y, clic, ...(da ? { da } : {}) }).catch(() => undefined);
+  }
+
+  /** L'agente sta lavorando nella scheda attiva: il suo puntatore si vede anche quando legge soltanto, e ricompare dopo un cambio di pagina. Non fa aspettare nessuno. */
+  private presenza(b: BrowserSessione): void {
+    if (b.pausa) return;
+    const s = b.schede.find((x) => x.id === b.attiva);
+    if (!s) return;
+    void pagina(s.vista.webContents, presenzaCursore, s.cursore ?? null).catch(() => undefined);
   }
 
   private async computer(id: string, b: BrowserSessione, s: Scheda, a: Argomenti, ctx: Contesto): Promise<RispostaBrowser> {

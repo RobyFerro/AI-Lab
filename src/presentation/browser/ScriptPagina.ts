@@ -23,8 +23,10 @@ interface Corredo {
   azionabile(el: Element): Element;
   info(el: Element): InfoElemento;
   segreto(el: Element): boolean;
-  cursore(x: number, y: number, clic: boolean): void;
+  cursore(x: number, y: number, clic: boolean, da?: { x: number; y: number }): void;
+  presenzaCursore(noto: { x: number; y: number } | null): void;
   mostraCursore(si: boolean): void;
+  congedaCursore(): void;
 }
 
 /** Il corredo comune: idempotente, vive nel mondo isolato del documento. */
@@ -112,31 +114,111 @@ export function corredo(): void {
       multiriga: tag === 'textarea' || (el as HTMLElement).isContentEditable, host: location.hostname,
     };
   };
-  // Il cursore fantasma: dove l'agente sta per agire. Fuori dal body, senza clic, invisibile alle letture e alle schermate.
+  // Il puntatore dell'agente: una freccia coi colori di AI Lab che scivola dove l'agente sta per agire.
+  // Fuori dal body, senza clic, invisibile alle letture e alle schermate dell'agente.
+  const SVG = 'http://www.w3.org/2000/svg';
   let ospite: HTMLElement | null = null;
-  let punto: HTMLElement | null = null;
+  // Due assi con curve diverse: in orizzontale parte subito, in verticale un attimo dopo. Il tragitto viene un arco, come quello di una mano, non una riga.
+  let asseX: HTMLElement | null = null;
+  let asseY: HTMLElement | null = null;
+  let freccia: SVGElement | null = null;
+  let onda: HTMLElement | null = null;
+  let posto: { x: number; y: number } | null = null;
   let spegni = 0;
-  const cursore = (x: number, y: number, clic: boolean) => {
-    if (!ospite || !ospite.isConnected) {
-      ospite = document.createElement('ailab-cursore');
-      ospite.setAttribute('data-ailab-skip', '');
-      ospite.setAttribute('aria-hidden', 'true');
-      Object.assign(ospite.style, { all: 'initial', position: 'fixed', left: '0', top: '0', width: '0', height: '0', zIndex: '2147483647', pointerEvents: 'none' });
-      const ombra = ospite.attachShadow({ mode: 'closed' });
-      punto = document.createElement('div');
-      Object.assign(punto.style, { position: 'fixed', width: '18px', height: '18px', margin: '-11px 0 0 -11px', borderRadius: '50%', background: 'rgba(255,140,0,.35)', border: '2px solid #ff8c00', boxShadow: '0 0 0 2px #fff', transition: 'left .12s ease-out, top .12s ease-out, opacity .4s', opacity: '0', pointerEvents: 'none' });
-      ombra.appendChild(punto);
-      radice.appendChild(ospite);
-    }
-    punto!.style.left = x + 'px';
-    punto!.style.top = y + 'px';
-    punto!.style.opacity = '1';
-    if (clic) punto!.animate([{ transform: 'scale(1.9)' }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
+  /** Il posto di cortesia, quando l'agente non ha ancora puntato nulla: in alto a destra, dove non copre il contenuto. */
+  let diCortesia = false;
+  const cortesia = () => ({ x: Math.round(innerWidth * 0.78), y: Math.round(innerHeight * 0.3) });
+  const svg = (nome: string, attributi: Record<string, string>) => {
+    const e = document.createElementNS(SVG, nome);
+    for (const [k, v] of Object.entries(attributi)) e.setAttribute(k, v);
+    return e;
+  };
+  const crea = () => {
+    const o = document.createElement('ailab-cursore');
+    o.setAttribute('data-ailab-skip', '');
+    o.setAttribute('aria-hidden', 'true');
+    Object.assign(o.style, { all: 'initial', position: 'fixed', left: '0', top: '0', width: '0', height: '0', zIndex: '2147483647', pointerEvents: 'none' });
+    const ombra = o.attachShadow({ mode: 'closed' });
+    const ax = document.createElement('div');
+    const ay = document.createElement('div');
+    Object.assign(ax.style, { position: 'fixed', left: '0', top: '0', width: '0', height: '0', willChange: 'transform', pointerEvents: 'none', opacity: '0' });
+    Object.assign(ay.style, { position: 'absolute', left: '0', top: '0', width: '0', height: '0', willChange: 'transform', pointerEvents: 'none' });
+    // La freccia: una freccia di sistema poco più grande, la punta nell'origine, col gradiente del logo e il bordo bianco.
+    const f = svg('svg', { width: '22', height: '30', viewBox: '0 0 22 30' });
+    Object.assign(f.style, { position: 'absolute', left: '-2px', top: '-2px', overflow: 'visible', transformOrigin: '2px 2px', filter: 'drop-shadow(0 1px 2px rgba(0,0,0,.45))' });
+    const sfumatura = svg('linearGradient', { id: 'ailab-g', x1: '0', y1: '0', x2: '1', y2: '1' });
+    for (const [offset, colore] of [['0', '#5B8CFF'], ['0.6', '#6A4CF5'], ['1', '#9A3FE3']] as const) sfumatura.appendChild(svg('stop', { offset, 'stop-color': colore }));
+    const definizioni = svg('defs', {});
+    definizioni.appendChild(sfumatura);
+    f.appendChild(definizioni);
+    f.appendChild(svg('path', { d: 'M2 2 L2 23.6 L7.7 18.4 L11.5 27.2 L15.1 25.6 L11.3 17 L18.8 17 Z', fill: 'url(#ailab-g) #6A4CF5', stroke: '#fff', 'stroke-width': '1.6', 'stroke-linejoin': 'round' }));
+    // L'onda del clic: parte dalla punta, col verde acqua del logo.
+    const w = document.createElement('div');
+    Object.assign(w.style, { position: 'absolute', left: '-18px', top: '-18px', width: '36px', height: '36px', boxSizing: 'border-box', borderRadius: '50%', border: '2.5px solid #1FC3A6', background: 'rgba(125,245,218,.18)', opacity: '0', transform: 'scale(.2)', pointerEvents: 'none' });
+    ay.appendChild(w);
+    ay.appendChild(f);
+    ax.appendChild(ay);
+    ombra.appendChild(ax);
+    radice.appendChild(o);
+    ospite = o; asseX = ax; asseY = ay; freccia = f; onda = w; posto = null;
+  };
+  // La finestra cambia misura (il pannello che si apre alla prima pagina, o la persona che lo allarga): il puntatore resta dentro.
+  addEventListener('resize', () => {
+    if (!posto || !ospite || !ospite.isConnected) return;
+    const qui = diCortesia ? cortesia() : { x: Math.min(posto.x, innerWidth - 8), y: Math.min(posto.y, innerHeight - 8) };
+    if (qui.x !== posto.x || qui.y !== posto.y) sposta(qui.x, qui.y, 0);
+  });
+  const sposta = (x: number, y: number, ms: number) => {
+    if (!asseX || !asseY) return;
+    // Solo transform, che il browser anima fuori dal lavoro della pagina: il movimento resta continuo anche su pagine pesanti.
+    asseX.style.transition = ms ? `transform ${ms}ms cubic-bezier(.3,.75,.25,1), opacity .25s linear` : 'opacity .25s linear';
+    asseY.style.transition = ms ? `transform ${ms}ms cubic-bezier(.45,.2,.2,1)` : 'none';
+    asseX.style.transform = `translate3d(${x}px,0,0)`;
+    asseY.style.transform = `translate3d(0,${y}px,0)`;
+    posto = { x, y };
+  };
+  const esiste = () => !!ospite && ospite.isConnected;
+  const accendi = () => {
+    asseX!.style.opacity = '1';
+    // Resta finché l'agente lavora (ogni sua chiamata lo rinnova) e sfuma dieci secondi dopo l'ultima.
     clearTimeout(spegni);
-    spegni = setTimeout(() => { if (punto) punto.style.opacity = '0'; }, 1500) as unknown as number;
+    spegni = setTimeout(() => { if (asseX) asseX.style.opacity = '0'; }, 10000) as unknown as number;
+  };
+  /** Porta il puntatore in (x, y), scivolando da dov'è; clic: all'arrivo fa l'onda. da: dov'era nella pagina di prima. */
+  const cursore = (x: number, y: number, clic: boolean, da?: { x: number; y: number }) => {
+    if (!esiste()) {
+      crea();
+      const inizio = da ?? { x, y };
+      sposta(inizio.x, inizio.y, 0);
+      void asseX!.offsetWidth;
+    }
+    diCortesia = false;
+    const distanza = posto ? Math.hypot(x - posto.x, y - posto.y) : 0;
+    // Rapido, perché l'azione non lo aspetta, ma senza salti: 110 ms per i tratti corti, fino a 320 per attraversare la finestra.
+    const viaggio = distanza < 2 ? 0 : Math.round(Math.min(320, 110 + distanza * 0.22));
+    sposta(x, y, viaggio);
+    accendi();
+    if (clic) {
+      onda!.animate([{ transform: 'scale(.2)', opacity: 0.95 }, { transform: 'scale(1)', opacity: 0 }], { duration: 420, delay: viaggio, easing: 'cubic-bezier(.2,.7,.3,1)' });
+      freccia!.animate([{ transform: 'scale(1)' }, { transform: 'scale(.84)' }, { transform: 'scale(1)' }], { duration: 220, delay: viaggio, easing: 'ease-out' });
+    }
+  };
+  /** L'agente lavora su questa pagina: il puntatore si vede dov'è, fermo. noto: dov'era nella pagina di prima. */
+  const presenzaCursore = (noto: { x: number; y: number } | null) => {
+    const nuovo = !esiste();
+    if (nuovo) crea();
+    if (!posto || diCortesia) {
+      // La finestra può essere cambiata da quando è comparso (il pannello che si apre, o ridimensionato): il posto di cortesia si ricalcola, quello di un'azione resta dentro la finestra.
+      const qui = noto ? { x: Math.min(noto.x, innerWidth - 8), y: Math.min(noto.y, innerHeight - 8) } : cortesia();
+      if (!posto || posto.x !== qui.x || posto.y !== qui.y) sposta(qui.x, qui.y, 0);
+      diCortesia = !noto;
+    }
+    if (nuovo) void asseX!.offsetWidth;
+    accendi();
   };
   const mostraCursore = (si: boolean) => { if (ospite) ospite.style.display = si ? '' : 'none'; };
-  g.__ailab = { pulito, visibile, ruoloDi, nomeDi, interattivi, refDi, numero, trova, azionabile, info, segreto, cursore, mostraCursore };
+  const congedaCursore = () => { clearTimeout(spegni); if (asseX) asseX.style.opacity = '0'; };
+  g.__ailab = { pulito, visibile, ruoloDi, nomeDi, interattivi, refDi, numero, trova, azionabile, info, segreto, cursore, presenzaCursore, mostraCursore, congedaCursore };
 }
 
 export interface OpzioniAlbero { filtro: 'all' | 'interactive'; profondita: number; ref?: string; massimo: number; cerca?: string; base: number }
@@ -331,9 +413,19 @@ export function attendiTesto(o: { testo: string; ms: number }): Promise<boolean>
   });
 }
 
-/** Il cursore fantasma nel punto (pixel CSS della finestra). */
-export function cursore(a: { x: number; y: number; clic: boolean }): void {
-  (globalThis as unknown as { __ailab: Corredo }).__ailab.cursore(a.x, a.y, a.clic);
+/** Il puntatore dell'agente va nel punto (pixel CSS della finestra), scivolando da dov'era; da: dov'era nella pagina di prima. */
+export function cursore(a: { x: number; y: number; clic: boolean; da?: { x: number; y: number } }): void {
+  (globalThis as unknown as { __ailab: Corredo }).__ailab.cursore(a.x, a.y, a.clic, a.da);
+}
+
+/** L'agente lavora su questa pagina: il suo puntatore si vede dov'è, senza muoversi. In una pagina nuova compare dov'era (noto); se non ha ancora puntato nulla, in alto a destra. */
+export function presenzaCursore(noto: { x: number; y: number } | null): void {
+  (globalThis as unknown as { __ailab: Corredo }).__ailab.presenzaCursore(noto);
+}
+
+/** La persona ha preso il browser: il puntatore dell'agente sfuma. */
+export function congedaCursore(): void {
+  (globalThis as unknown as { __ailab: Corredo }).__ailab.congedaCursore();
 }
 
 /** Nasconde (o rimostra) il cursore: le schermate non lo devono vedere. */

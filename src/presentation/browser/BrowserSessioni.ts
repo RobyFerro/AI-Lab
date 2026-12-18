@@ -5,6 +5,7 @@ import { Canali, type AzioneScheda, type ComandoBrowser, type ConfermaBrowserDto
 import { httpOk, normalizzaIndirizzo } from './Indirizzi';
 import { differenza, GRAMMATICA, leggiPasso, PASSI_MASSIMI, usaRef, type Bersaglio, type Istantanea, type Passo } from './Passi';
 import { rischioDi, type Gesto } from './Rischio';
+import { doveSta, inViaggio, type Volo } from './Volo';
 import { alberoPagina, attendiTesto, bersaglio, compila, congedaCursore, corredo, cursore, finestraPagina, presenzaCursore, fuoco, mostraCursore, preparaScrittura, quiete, testoPagina, testoVisibile, type InfoElemento, type OpzioniAlbero } from './ScriptPagina';
 import { modificatori, sequenza, type Tasto } from './Tasti';
 
@@ -56,8 +57,8 @@ interface Scheda {
   fattore: number;
   /** Il ref più alto dato in questa scheda: i ref nuovi partono da qui, anche in un documento nuovo, così non si riusano mai. */
   prossimoRef: number;
-  /** Dov'è il puntatore dell'agente in questa scheda (pixel CSS): in una pagina nuova riparte da qui. */
-  cursore?: { x: number; y: number };
+  /** L'ultimo viaggio del puntatore dell'agente in questa scheda (pixel CSS): dice dov'è, anche a metà strada, quando la pagina cambia. */
+  volo?: Volo;
 }
 interface Contesto {
   /** La descrizione della chiamata per il registro, quando quella generica direbbe troppo (testi segreti). */
@@ -135,6 +136,8 @@ export class BrowserSessioni {
     wc.on('will-redirect', soloHttp);
     const avvisa = () => this.mandaStato(id);
     for (const ev of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading'] as const) wc.on(ev as 'did-start-loading', avvisa);
+    // L'agente ha cambiato pagina: il suo puntatore ricompare appena la pagina nuova esiste, senza aspettare che la chiamata finisca.
+    wc.on('dom-ready', () => { if (b.attiva === scheda.id && (b.inCorso > 0 || b.compito !== null)) this.presenza(b); });
     this.collegaDebugger(scheda);
     // Una scheda che non si vede, o che l'agente sta usando, non tiene la tastiera: torna alla finestra (al terminale).
     // Senza, il fuoco resta alla vista nativa e il clic sul terminale non basta a riprenderlo.
@@ -563,6 +566,7 @@ export class BrowserSessioni {
         if (t.segreto) ctx.sintesi = String(a.ref) + ' (value hidden)';
         const no = await this.consenti(id, b, 'type', t.info);
         if (no) return { errore: no };
+        await this.mostra(s, t, true);
         const r = await pagina(wc, compila, { ref: String(a.ref ?? ''), valore: a.value });
         return r.startsWith('ERR:') ? { errore: r.slice(4) } : testo(r);
       }
@@ -697,9 +701,13 @@ export class BrowserSessioni {
 
   /** Il puntatore dell'agente, per la persona che guarda: scivola verso il punto mentre l'azione parte, senza farla aspettare. */
   private async mostra(s: Scheda, p: { x: number; y: number }, clic: boolean): Promise<void> {
-    const da = s.cursore;
-    s.cursore = { x: p.x, y: p.y };
-    await pagina(s.vista.webContents, cursore, { x: p.x, y: p.y, clic, ...(da ? { da } : {}) }).catch(() => undefined);
+    const da = s.volo ? doveSta(s.volo, Date.now()) : undefined;
+    const volo: Volo = { da: da ?? { x: p.x, y: p.y }, a: { x: p.x, y: p.y }, inizio: Date.now(), ms: 0 };
+    s.volo = volo;
+    const ms = await pagina(s.vista.webContents, cursore, { x: p.x, y: p.y, clic, ...(da ? { da } : {}) }).catch(() => 0);
+    // Il viaggio è partito adesso, nella pagina: da qui si conta.
+    volo.inizio = Date.now();
+    volo.ms = ms || 0;
   }
 
   /** L'agente sta lavorando nella scheda attiva: il suo puntatore si vede anche quando legge soltanto, e ricompare dopo un cambio di pagina. Non fa aspettare nessuno. */
@@ -707,7 +715,10 @@ export class BrowserSessioni {
     if (b.pausa) return;
     const s = b.schede.find((x) => x.id === b.attiva);
     if (!s) return;
-    void pagina(s.vista.webContents, presenzaCursore, s.cursore ?? null).catch(() => undefined);
+    const v = s.volo;
+    // La pagina è cambiata a viaggio in corso (un clic che apre subito un'altra pagina): nella nuova il puntatore riparte da dov'era e finisce il tragitto.
+    if (v && inViaggio(v, Date.now())) void this.mostra(s, v.a, false);
+    else void pagina(s.vista.webContents, presenzaCursore, v ? v.a : null).catch(() => undefined);
   }
 
   private async computer(id: string, b: BrowserSessione, s: Scheda, a: Argomenti, ctx: Contesto): Promise<RispostaBrowser> {
@@ -937,6 +948,9 @@ export class BrowserSessioni {
       case 'select':
       case 'check':
       case 'uncheck': {
+        // Il puntatore va anche sui menu e sulle caselle, che si compilano senza un clic vero: chi guarda vede dove sta lavorando l'agente.
+        const t = await this.mira(s, { ref: p.ref });
+        if (!('errore' in t)) await this.mostra(s, t, true);
         const r = await pagina(wc, compila, { ref: p.ref, valore: p.verbo === 'select' ? p.valore : p.verbo === 'check' });
         if (r.startsWith('ERR:')) return { errore: r.slice(4) };
         await breve(wc);

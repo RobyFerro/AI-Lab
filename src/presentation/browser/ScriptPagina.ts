@@ -23,7 +23,7 @@ interface Corredo {
   azionabile(el: Element): Element;
   info(el: Element): InfoElemento;
   segreto(el: Element): boolean;
-  cursore(x: number, y: number, clic: boolean, da?: { x: number; y: number }): void;
+  cursore(x: number, y: number, clic: boolean, da?: { x: number; y: number }): number;
   presenzaCursore(noto: { x: number; y: number } | null): void;
   mostraCursore(si: boolean): void;
   congedaCursore(): void;
@@ -119,11 +119,15 @@ export function corredo(): void {
   const SVG = 'http://www.w3.org/2000/svg';
   let ospite: HTMLElement | null = null;
   // Due assi con curve diverse: in orizzontale parte subito, in verticale un attimo dopo. Il tragitto viene un arco, come quello di una mano, non una riga.
+  // Le curve sono le stesse di Volo.ts (CURVA_X, CURVA_Y), che dal processo principale stima dov'è il puntatore a metà viaggio: si cambiano insieme.
   let asseX: HTMLElement | null = null;
   let asseY: HTMLElement | null = null;
   let freccia: SVGElement | null = null;
   let onda: HTMLElement | null = null;
+  /** Dove sta andando (o dov'è arrivato). */
   let posto: { x: number; y: number } | null = null;
+  /** Quando ci arriva (performance.now()). */
+  let arrivo = 0;
   let spegni = 0;
   /** Il posto di cortesia, quando l'agente non ha ancora puntato nulla: in alto a destra, dove non copre il contenuto. */
   let diCortesia = false;
@@ -176,6 +180,12 @@ export function corredo(): void {
     asseX.style.transform = `translate3d(${x}px,0,0)`;
     asseY.style.transform = `translate3d(0,${y}px,0)`;
     posto = { x, y };
+    arrivo = performance.now() + ms;
+  };
+  /** Dov'è la punta sullo schermo in questo istante: a metà di un viaggio non è ancora nel suo posto. */
+  const adesso = () => {
+    const r = asseY!.getBoundingClientRect();
+    return { x: r.left, y: r.top };
   };
   const esiste = () => !!ospite && ospite.isConnected;
   const accendi = () => {
@@ -184,24 +194,35 @@ export function corredo(): void {
     clearTimeout(spegni);
     spegni = setTimeout(() => { if (asseX) asseX.style.opacity = '0'; }, 10000) as unknown as number;
   };
-  /** Porta il puntatore in (x, y), scivolando da dov'è; clic: all'arrivo fa l'onda. da: dov'era nella pagina di prima. */
+  /** Porta il puntatore in (x, y), scivolando da dov'è; clic: all'arrivo fa l'onda. da: dov'era nella pagina di prima. Risponde quanto dura il viaggio (ms). */
   const cursore = (x: number, y: number, clic: boolean, da?: { x: number; y: number }) => {
     if (!esiste()) {
       crea();
       const inizio = da ?? { x, y };
       sposta(inizio.x, inizio.y, 0);
+      // Se c'era già nella pagina di prima ricompare di colpo e riparte da lì; la prima volta entra in dissolvenza.
+      if (da) asseX!.style.opacity = '1';
       void asseX!.offsetWidth;
     }
     diCortesia = false;
-    const distanza = posto ? Math.hypot(x - posto.x, y - posto.y) : 0;
-    // Rapido, perché l'azione non lo aspetta, ma senza salti: 110 ms per i tratti corti, fino a 320 per attraversare la finestra.
-    const viaggio = distanza < 2 ? 0 : Math.round(Math.min(320, 110 + distanza * 0.22));
-    sposta(x, y, viaggio);
+    let viaggio: number;
+    if (posto && Math.abs(x - posto.x) < 1 && Math.abs(y - posto.y) < 1) {
+      // Stesso bersaglio (un clic e poi la scrittura nello stesso campo): il viaggio in corso prosegue. Rimetterlo in moto lo farebbe saltare all'arrivo.
+      viaggio = Math.max(0, Math.round(arrivo - performance.now()));
+    } else {
+      // La durata si misura da dov'è adesso, non da dove stava andando: un nuovo bersaglio a metà viaggio riparte da lì, senza strappi.
+      const ora = adesso();
+      const distanza = Math.hypot(x - ora.x, y - ora.y);
+      // Rapido, perché l'azione non lo aspetta, ma senza salti: 110 ms per i tratti corti, fino a 320 per attraversare la finestra.
+      viaggio = distanza < 2 ? 0 : Math.round(Math.min(320, 110 + distanza * 0.22));
+      sposta(x, y, viaggio);
+    }
     accendi();
     if (clic) {
       onda!.animate([{ transform: 'scale(.2)', opacity: 0.95 }, { transform: 'scale(1)', opacity: 0 }], { duration: 420, delay: viaggio, easing: 'cubic-bezier(.2,.7,.3,1)' });
       freccia!.animate([{ transform: 'scale(1)' }, { transform: 'scale(.84)' }, { transform: 'scale(1)' }], { duration: 220, delay: viaggio, easing: 'ease-out' });
     }
+    return viaggio;
   };
   /** L'agente lavora su questa pagina: il puntatore si vede dov'è, fermo. noto: dov'era nella pagina di prima. */
   const presenzaCursore = (noto: { x: number; y: number } | null) => {
@@ -213,10 +234,14 @@ export function corredo(): void {
       if (!posto || posto.x !== qui.x || posto.y !== qui.y) sposta(qui.x, qui.y, 0);
       diCortesia = !noto;
     }
-    if (nuovo) void asseX!.offsetWidth;
+    if (nuovo) {
+      if (noto) asseX!.style.opacity = '1';
+      void asseX!.offsetWidth;
+    }
     accendi();
   };
-  const mostraCursore = (si: boolean) => { if (ospite) ospite.style.display = si ? '' : 'none'; };
+  // visibility e non display: togliere l'elemento dalla pagina fermerebbe un viaggio in corso, e alla ricomparsa il puntatore sarebbe già arrivato.
+  const mostraCursore = (si: boolean) => { if (ospite) ospite.style.visibility = si ? 'visible' : 'hidden'; };
   const congedaCursore = () => { clearTimeout(spegni); if (asseX) asseX.style.opacity = '0'; };
   g.__ailab = { pulito, visibile, ruoloDi, nomeDi, interattivi, refDi, numero, trova, azionabile, info, segreto, cursore, presenzaCursore, mostraCursore, congedaCursore };
 }
@@ -413,9 +438,9 @@ export function attendiTesto(o: { testo: string; ms: number }): Promise<boolean>
   });
 }
 
-/** Il puntatore dell'agente va nel punto (pixel CSS della finestra), scivolando da dov'era; da: dov'era nella pagina di prima. */
-export function cursore(a: { x: number; y: number; clic: boolean; da?: { x: number; y: number } }): void {
-  (globalThis as unknown as { __ailab: Corredo }).__ailab.cursore(a.x, a.y, a.clic, a.da);
+/** Il puntatore dell'agente va nel punto (pixel CSS della finestra), scivolando da dov'era; da: dov'era nella pagina di prima. Risponde quanto dura il viaggio (ms). */
+export function cursore(a: { x: number; y: number; clic: boolean; da?: { x: number; y: number } }): number {
+  return (globalThis as unknown as { __ailab: Corredo }).__ailab.cursore(a.x, a.y, a.clic, a.da);
 }
 
 /** L'agente lavora su questa pagina: il suo puntatore si vede dov'è, senza muoversi. In una pagina nuova compare dov'era (noto); se non ha ancora puntato nulla, in alto a destra. */

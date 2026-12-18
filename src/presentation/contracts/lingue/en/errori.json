@@ -1,0 +1,208 @@
+{
+  "AMB_001": {
+    "messaggio": "“{{nome}}”: {{motivo}}",
+    "messaggio_generale": "Invalid Claude options: {{motivo}}",
+    "motivo": {
+      "nonElenco": "the values are not a list of variables.",
+      "troppe": "at most {{massimo}} variables per level.",
+      "nome": "a name can contain only letters, digits and _, and can’t start with a digit.",
+      "riservata": "it’s reserved for AI Lab, which uses it to track what the session is doing.",
+      "registro": "it moves or turns off the conversation log: session reports and resuming would stop working.",
+      "hook": "Claude Code would skip the hooks AI Lab uses to track the session state.",
+      "credenziale": "it looks like a credential: AI Lab would store it in plain text in its database. Keep it in Windows environment variables or in the credential manager.",
+      "doppia": "it appears twice.",
+      "nonTesto": "the value must be text.",
+      "riga": "the value must fit on one line, at most 1000 characters.",
+      "intero": "a whole number is required.",
+      "minimo": "the minimum is {{minimo}}.",
+      "massimo": "the maximum is {{massimo}}.",
+      "scelta": "allowed values are {{valori}}.",
+      "interruttore": "allowed values are {{acceso}} and {{spento}}.",
+      "interruttoreSolo": "the only allowed value is {{acceso}}."
+    }
+  },
+  "FIL_001": {
+    "messaggio": "“{{percorso}}” is not inside the session folder."
+  },
+  "FIL_002": {
+    "messaggio": "The file “{{percorso}}” no longer exists."
+  },
+  "FIL_003": {
+    "messaggio": "“{{percorso}}” is binary, isn’t UTF-8 or is larger than 2 MB: AI Lab doesn’t edit it."
+  },
+  "FIL_004": {
+    "messaggio": "“{{percorso}}” changed on disk after you opened it (the agent may have edited it)."
+  },
+  "FIL_005": {
+    "messaggio": "Can’t write “{{percorso}}” (read-only or open in another program)."
+  },
+  "HRN_001": {
+    "messaggio": "“{{agente}}” has no harness to read.",
+    "descrizione": "Agents with a harness: claude, codex."
+  },
+  "HRN_002": {
+    "messaggio": "“{{percorso}}” is not a harness file of this project."
+  },
+  "PRF_001": {
+    "messaggio": "“{{chiave}}” is not an AI Lab preference."
+  },
+  "PRF_002": {
+    "messaggio": "Invalid value: {{motivo}}",
+    "motivo": {
+      "sino": "must be “si” or “no”.",
+      "scelta": "one of: {{valori}}.",
+      "numero": "a number from {{min}} to {{max}}.",
+      "percorso": "the full path of the program is required, for example C:\\Program Files\\agent\\agent.exe.",
+      "programma": "the file must be a program (.exe, .cmd, .bat or .com).",
+      "lingua": "“sistema” or a language code, for example “en”.",
+      "carattere": "font names separated by commas, without quotes."
+    }
+  },
+  "PRF_003": {
+    "messaggio": "The program “{{percorso}}” does not exist."
+  },
+  "PRG_001": {
+    "messaggio": "The project name is empty or too long.",
+    "descrizione": "1 to 80 characters."
+  },
+  "PRG_002": {
+    "messaggio": "The folder “{{percorso}}” does not exist."
+  },
+  "PRG_003": {
+    "messaggio": "This folder is already the project “{{nome}}”."
+  },
+  "PRG_004": {
+    "messaggio": "No project with id “{{id}}”."
+  },
+  "PRG_005": {
+    "messaggio": "“{{modello}}” is not a valid model name.",
+    "descrizione": "Letters, digits, dots, hyphens and square brackets; at most 80 characters."
+  },
+  "PRG_006": {
+    "messaggio": "The setup command must fit on one line, at most 500 characters."
+  },
+  "PRG_007": {
+    "messaggio": "Notes exceed 4000 characters."
+  },
+  "PRG_008": {
+    "messaggio_one": "The project “{{nome}}” has an open session: stop it before removing the project.",
+    "messaggio_other": "The project “{{nome}}” has {{count}} open sessions: stop them before removing the project."
+  },
+  "PRG_009": {
+    "messaggio": "“{{agente}}” is not an agent AI Lab can start."
+  },
+  "PRG_010": {
+    "messaggio": "“{{nome}}” is not a valid folder name.",
+    "descrizione": "1 to 80 characters, without < > : \" / \\ | ? * and without Windows reserved names (CON, NUL, COM1…)."
+  },
+  "PRG_011": {
+    "messaggio": "The folder “{{percorso}}” already exists.",
+    "descrizione": "To use it as it is, choose “Existing folder”."
+  },
+  "PRG_012": {
+    "messaggio": "Couldn’t create the folder “{{percorso}}”."
+  },
+  "SES_001": {
+    "messaggio": "The session name is empty or too long.",
+    "descrizione": "1 to 80 characters."
+  },
+  "SES_002": {
+    "messaggio": "The agent “{{agente}}” is not one AI Lab can start.",
+    "descrizione": "Allowed agents: claude, codex, shell."
+  },
+  "SES_003": {
+    "messaggio": "No session with id “{{id}}”."
+  },
+  "SES_004": {
+    "messaggio": "Couldn’t start “{{comando}}”: {{motivo}}",
+    "descrizione": "Check that the program is installed and in the PATH.",
+    "motivo": {
+      "nonNelPath": "program not found in the PATH.",
+      "codexAssente": "Codex is not installed or not in the PATH.",
+      "nodeAssente": "Node.js must be in the PATH for the Claude Code hooks."
+    }
+  },
+  "SES_005": {
+    "messaggio": "“{{cartella}}” is not inside the project “{{progetto}}” or one of its worktrees."
+  },
+  "SES_006": {
+    "messaggio": "Launch arguments must fit on one line, at most 300 characters."
+  },
+  "SES_007": {
+    "messaggio": "The conversation of “{{nome}}” is no longer among those kept by the agent.",
+    "descrizione": "The session is still saved: you can start it fresh."
+  },
+  "SES_008": {
+    "messaggio": "The session folder no longer exists: {{cartella}}",
+    "descrizione": "The worktree may have been removed. Create a new session in the right folder."
+  },
+  "SES_009": {
+    "messaggio": "“{{nome}}” is still open: stop it before removing it."
+  },
+  "SES_010": {
+    "messaggio": "This conversation is already in AI Lab, in the session “{{nome}}”."
+  },
+  "SES_011": {
+    "messaggio": "This conversation is no longer among those Claude Code keeps in that folder."
+  },
+  "VER_001": {
+    "messaggio": "The worktree name is not valid.",
+    "descrizione": "Lowercase letters, digits, “-”, “_” and “.”, 1 to 60 characters."
+  },
+  "VER_002": {
+    "messaggio": "“{{progetto}}” is not a Git repository: it has no worktrees."
+  },
+  "VER_003": {
+    "messaggio": "Git couldn’t {{operazione}}.",
+    "descrizione": "{{uscita}}",
+    "operazione": {
+      "creaWorktree": "create the worktree",
+      "aggiornaRamo": "update the branch from the remote",
+      "preparaCommit": "stage the files for the commit",
+      "commit": "commit",
+      "ripristina": "restore the files",
+      "cancellaNuovi": "delete the untracked files",
+      "push": "push the commits to the remote",
+      "creaRepository": "create the repository",
+      "pull": "update from the remote",
+      "pullAvantiVeloce": "update from the remote (fast-forward only)",
+      "rimuoviWorktree": "remove the worktree",
+      "eliminaRamo": "delete the branch {{ramo}}"
+    },
+    "uscita": {
+      "senzaRemoto": "This branch doesn’t track a remote branch: there’s nothing to update it from. The first “Commit and push…” sets it up.",
+      "senzaRisposta": "no response from the remote within {{secondi}} seconds"
+    }
+  },
+  "VER_004": {
+    "messaggio": "No working copy of the project in “{{percorso}}”."
+  },
+  "VER_005": {
+    "messaggio": "This working copy can’t be removed: {{motivo}}",
+    "motivo": {
+      "principale": "it’s the folder the other worktrees come from.",
+      "sessioniVive": "it’s still in use by {{sessioni}}.",
+      "modifiche_one": "it has {{count}} modified file not yet committed.",
+      "modifiche_other": "it has {{count}} modified files not yet committed."
+    }
+  },
+  "VER_006": {
+    "messaggio": "“{{ramo}}” is not a valid branch name."
+  },
+  "VER_007": {
+    "messaggio": "The commit message is empty or too long.",
+    "descrizione": "1 to 5000 characters."
+  },
+  "VER_008": {
+    "messaggio": "No files selected for the commit."
+  },
+  "VER_009": {
+    "messaggio": "“{{percorso}}” is not a path inside the working copy."
+  },
+  "VER_010": {
+    "messaggio": "“{{cartella}}” is not inside a Git repository."
+  },
+  "VER_011": {
+    "messaggio": "The setup command “{{comando}}” failed."
+  }
+}

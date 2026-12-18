@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { eViva, eliminaVoce, ui, voce, type VoceSessione } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   let { ids, fatto }: { ids: string[]; fatto?: () => void } = $props();
   const voci = $derived(ids.map((id) => voce(id)).filter((v): v is VoceSessione => !!v));
@@ -17,7 +18,7 @@
     const falliti: string[] = [];
     for (const v of [...voci]) {
       const e = await eliminaVoce(v);
-      if (e) falliti.push(`«${v.nome}»: ${e}`); else fatte++;
+      if (e) falliti.push(t('dialoghi:eliminaSessioni.erroreVoce', { nome: v.nome, errore: e })); else fatte++;
     }
     lavoro = false;
     fatto?.();
@@ -26,21 +27,18 @@
   }
 </script>
 
-<Dialogo titolo="Eliminare {voci.length} {voci.length === 1 ? 'sessione' : 'sessioni'}?" {chiudi}>
-  <p>
-    {#if vive}{vive === 1 ? 'Una è in esecuzione: verrà fermata' : `${vive} sono in esecuzione: verranno fermate`}, e il turno in corso può restare a metà.{/if}
-    Le sessioni escono da AI Lab e non ricompaiono. Le conversazioni degli agenti restano salvate sul disco; file e worktree non vengono toccati.
-  </p>
+<Dialogo titolo={t('dialoghi:eliminaSessioni.titolo', { count: voci.length })} {chiudi}>
+  <p>{#if vive}{t('dialoghi:eliminaSessioni.inEsecuzione', { count: vive })}{' '}{/if}{t('dialoghi:eliminaSessioni.testo')}</p>
   <ul class="elenco">
-    {#each voci.slice(0, 8) as v (v.id)}<li class="tronca">{v.nome}{#if !v.esterna && eViva(v)}<span class="secondario"> — in esecuzione</span>{/if}</li>{/each}
-    {#if voci.length > 8}<li class="secondario">e altre {voci.length - 8}</li>{/if}
+    {#each voci.slice(0, 8) as v (v.id)}<li class="tronca">{v.nome}{#if !v.esterna && eViva(v)}<span class="secondario">{' ' + t('dialoghi:eliminaSessioni.voceInEsecuzione')}</span>{/if}</li>{/each}
+    {#if voci.length > 8}<li class="secondario">{t('dialoghi:eliminaSessioni.altre', { count: voci.length - 8 })}</li>{/if}
   </ul>
   {#if errori.length}
-    <div class="errore" role="alert"><p>{fatte ? `Eliminate ${fatte}; ` : ''}non eliminate {errori.length}:</p>{#each errori as e, i (i)}<p class="tronca" title={e}>{e}</p>{/each}</div>
+    <div class="errore" role="alert"><p>{fatte ? t('dialoghi:eliminaSessioni.esitoParziale', { fatte, falliti: errori.length }) : t('dialoghi:eliminaSessioni.esitoNullo', { falliti: errori.length })}</p>{#each errori as e, i (i)}<p class="tronca" title={e}>{e}</p>{/each}</div>
   {/if}
   <div class="azioni">
-    <button class="btn pericolo" disabled={lavoro || !voci.length} onclick={conferma}>{lavoro ? 'Elimino…' : vive ? 'Ferma ed elimina' : 'Elimina'}</button>
-    <button class="btn" bind:this={annulla} onclick={chiudi}>{errori.length ? 'Chiudi' : 'Annulla'}</button>
+    <button class="btn pericolo" disabled={lavoro || !voci.length} onclick={conferma}>{lavoro ? t('dialoghi:eliminaSessioni.elimino') : vive ? t('dialoghi:fermaEdElimina') : t('dialoghi:elimina')}</button>
+    <button class="btn" bind:this={annulla} onclick={chiudi}>{errori.length ? t('dialoghi:chiudi') : t('dialoghi:annulla')}</button>
   </div>
 </Dialogo>
 

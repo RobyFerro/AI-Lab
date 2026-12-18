@@ -1,16 +1,17 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
   const chiudi = () => (ui.dialogo = null);
   let versione = $state('');
   $effect(() => { void window.ade.sistema.versione().then((v) => (versione = v)); });
 </script>
 
-<Dialogo titolo="Informazioni su AI Lab" {chiudi}>
+<Dialogo titolo={t('app:informazioni.titolo')} {chiudi}>
   <p class="forte">AI Lab</p>
-  <p class="secondario">Versione {versione || '…'}</p>
-  <p>I terminali degli agenti (Claude Code, Codex) e delle shell, organizzati per progetto, con il loro stato, i consumi, i file e Git.</p>
-  <div class="azioni"><button class="btn primario" onclick={chiudi}>Chiudi</button></div>
+  <p class="secondario">{t('app:informazioni.versione', { versione: versione || '…' })}</p>
+  <p>{t('app:informazioni.testo')}</p>
+  <div class="azioni"><button class="btn primario" onclick={chiudi}>{t('app:informazioni.chiudi')}</button></div>
 </Dialogo>
 
 <style>

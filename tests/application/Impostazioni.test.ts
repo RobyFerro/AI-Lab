@@ -67,7 +67,7 @@ describe('Impostazioni del progetto', () => {
     const r = await m.invia(new CreaWorktreeCommand(id, 'prova', ''));
     expect(eseguiti).toEqual(['npm ci']);
     expect(r.ok && r.value).toMatchObject({ copiati: 1, ramo: 'ade/prova' });
-    expect(r.ok && r.value.avvisoPreparazione).toContain('npm ERR');
+    expect(r.ok && r.value.avvisoPreparazione?.description).toContain('npm ERR');
   });
   it('Un worktree può partire dal ramo aggiornato dal remoto; se il remoto non risponde parte dal locale, con un avviso', async () => {
     const { f, m, id } = await preparato();
@@ -83,7 +83,7 @@ describe('Impostazioni del progetto', () => {
     remotoOk = false;
     const no = await m.invia(new CreaWorktreeCommand(id, 'due', '', '', true, undefined, true));
     expect(partenza).toBe('main');
-    expect(no.ok && no.value.avvisoRemoto).toContain('rete assente');
+    expect(no.ok && no.value.avvisoRemoto?.testo).toContain('rete assente');
   });
   it('Per un worktree si può saltare la copia e cambiare o togliere il comando, e scegliere da dove parte', async () => {
     const { f, m, id } = await preparato();
@@ -124,7 +124,7 @@ describe('Impostazioni del progetto', () => {
     const no = await m.invia(new RimuoviWorktreeCommand(id, wt));
     expect(!no.ok && no.error.code).toBe('VER_005');
     const si = await m.invia(new RimuoviWorktreeCommand(id, wt, true, true));
-    expect(si.ok && si.value.motivoRamo).toContain('ramo occupato');
+    expect(si.ok && si.value.motivoRamo?.message).toContain('ramo occupato');
     expect(forzature).toEqual([true]);
   });
 });

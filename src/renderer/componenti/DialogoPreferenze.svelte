@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** La pagina aperta l'ultima volta: le impostazioni si riaprono lì. */
-  let ultimaPagina: 'aspetto' | 'comportamento' | 'agenti' | 'claude' | 'notifiche' = 'aspetto';
+  let ultimaPagina: 'aspetto' | 'comportamento' | 'agenti' | 'claude' | 'notifiche' | 'lingua' = 'aspetto';
 </script>
 
 <script lang="ts">
@@ -9,22 +9,25 @@
   import TesseraAgente from './TesseraAgente.svelte';
   import AnteprimaTerminale from './AnteprimaTerminale.svelte';
   import OpzioniAmbiente from './OpzioniAmbiente.svelte';
-  import { caratteriInstallati, TEMI, TERMINALE_PREDEFINITO } from '../temiTerminale';
+  import { caratteriInstallati, TEMI, TERMINALE_PREDEFINITO, type Tema } from '../temiTerminale';
   import type { TerminaleDto } from '../../presentation/contracts/api';
   import { untrack } from 'svelte';
   import { impostaPreferenza, ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
+  import { LINGUE_DISPONIBILI, nomeLingua } from '../../presentation/contracts/lingue/lingue';
 
   const chiudi = () => (ui.dialogo = null);
 
   // Le sezioni, come nelle impostazioni degli IDE JetBrains: albero a sinistra con ricerca, una pagina per volta a destra.
-  type IdPagina = 'aspetto' | 'comportamento' | 'agenti' | 'claude' | 'notifiche';
-  const PAGINE: { id: IdPagina; gruppo: string | null; titolo: string; parole: string }[] = [
-    { id: 'aspetto', gruppo: 'Terminale', titolo: 'Colori e caratteri', parole: 'tema colori carattere font dimensione peso interlinea spaziatura anteprima' },
-    { id: 'comportamento', gruppo: 'Terminale', titolo: 'Comportamento', parole: 'cursore lampeggia contrasto storico righe scrollback copia selezione appunti grassetto brillanti' },
-    { id: 'agenti', gruppo: 'Agenti', titolo: 'Programmi', parole: 'percorso path claude code codex powershell shell programma eseguibile' },
-    { id: 'claude', gruppo: 'Agenti', titolo: 'Opzioni di Claude Code', parole: "variabili ambiente env sperimentali modello subagent limiti token opzioni claude" },
-    { id: 'notifiche', gruppo: null, titolo: 'Notifiche', parole: 'notifica windows avviso aspetta primo piano' },
-  ];
+  type IdPagina = 'aspetto' | 'comportamento' | 'agenti' | 'claude' | 'notifiche' | 'lingua';
+  const PAGINE = $derived<{ id: IdPagina; gruppo: string | null; titolo: string; parole: string }[]>([
+    { id: 'aspetto', gruppo: t('impostazioni:gruppi.terminale'), titolo: t('impostazioni:pagine.aspetto.titolo'), parole: t('impostazioni:pagine.aspetto.parole') },
+    { id: 'comportamento', gruppo: t('impostazioni:gruppi.terminale'), titolo: t('impostazioni:pagine.comportamento.titolo'), parole: t('impostazioni:pagine.comportamento.parole') },
+    { id: 'agenti', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.agenti.titolo'), parole: t('impostazioni:pagine.agenti.parole') },
+    { id: 'claude', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.claude.titolo'), parole: t('impostazioni:pagine.claude.parole') },
+    { id: 'notifiche', gruppo: null, titolo: t('impostazioni:pagine.notifiche.titolo'), parole: t('impostazioni:pagine.notifiche.parole') },
+    { id: 'lingua', gruppo: null, titolo: t('lingua.titolo'), parole: t('lingua.parole') },
+  ]);
   let pagina = $state<IdPagina>(ultimaPagina);
   $effect(() => { ultimaPagina = pagina; });
   let cerca = $state('');
@@ -74,6 +77,7 @@
   $effect(() => { const t = ui.preferenze?.terminale; if (t) untrack(() => (bozza = { ...t })); });
   const installati = caratteriInstallati();
   const ID_TEMI = Object.keys(TEMI) as TerminaleDto['tema'][];
+  const nomeTema = (x: Tema) => (x.variante ? t(`impostazioni:aspetto.variante.${x.variante}`, { nome: x.nome }) : x.nome);
   async function salvaT<K extends keyof TerminaleDto>(k: K, v: TerminaleDto[K]) {
     bozza = { ...bozza, [k]: v };
     await imposta(`terminale.${k}`, typeof v === 'boolean' ? (v ? 'si' : 'no') : String(v));
@@ -87,25 +91,25 @@
     errori = { ...errori, [chiave]: e ?? '' };
   }
   async function sfoglia(id: 'claude' | 'codex' | 'shell', nome: string) {
-    const f = await window.ade.sistema.scegliProgramma(`Dov'è ${nome}?`);
+    const f = await window.ade.sistema.scegliProgramma(t('impostazioni:agenti.dove', { nome }));
     if (f) await imposta(`percorso.${id}`, f);
   }
 </script>
 
-<Dialogo titolo="Impostazioni" {chiudi} impostazioni {trattieni}>
+<Dialogo titolo={t('impostazioni:titolo')} {chiudi} impostazioni {trattieni}>
   <div class="impostazioni">
-    <nav class="lato" aria-label="Sezioni delle impostazioni">
-      <input class="cerca" type="search" placeholder="Cerca nelle impostazioni" aria-label="Cerca nelle impostazioni" bind:value={cerca} />
-      <div class="albero-impostazioni" role="tree" aria-label="Sezioni" tabindex="-1" onkeydown={tastiAlbero}>
+    <nav class="lato" aria-label={t('impostazioni:sezioni')}>
+      <input class="cerca" type="search" placeholder={t('impostazioni:cerca')} aria-label={t('impostazioni:cerca')} bind:value={cerca} />
+      <div class="albero-impostazioni" role="tree" aria-label={t('impostazioni:albero')} tabindex="-1" onkeydown={tastiAlbero}>
         {#each gruppi as [gruppo, voci] (gruppo ?? '')}
           {#if gruppo}<div class="gruppo" role="presentation">{gruppo}</div>{/if}
           {#each voci as v (v.id)}
             <button role="treeitem" aria-selected={pagina === v.id} class:figlio={!!gruppo} class:sel={pagina === v.id} data-pagina={v.id} tabindex={pagina === v.id ? 0 : -1} onclick={() => (pagina = v.id)}>
-              {v.titolo}{#if v.id === 'claude' && claudeModificato}<span class="pallino" title="Modifiche non applicate" aria-label="modifiche non applicate">●</span>{/if}
+              {v.titolo}{#if v.id === 'claude' && claudeModificato}<span class="pallino" title={t('impostazioni:nonApplicate')} aria-label={t('impostazioni:nonApplicate')}>●</span>{/if}
             </button>
           {/each}
         {:else}
-          <p class="vuoto">Nessuna impostazione per «{cerca}».</p>
+          <p class="vuoto">{t('impostazioni:nessunRisultato', { testo: cerca })}</p>
         {/each}
       </div>
     </nav>
@@ -113,112 +117,121 @@
     <section class="pagina" aria-labelledby="titolo-pagina">
       <header class="testa">
         <h3 id="titolo-pagina">{#if attuale.gruppo}<span class="briciola">{attuale.gruppo}</span><span class="sep" aria-hidden="true">›</span>{/if}{attuale.titolo}</h3>
-        {#if (pagina === 'aspetto' || pagina === 'comportamento') && p}<button class="link" onclick={() => void predefiniti()} title="Riporta tutte le impostazioni del terminale ai valori di AI Lab">Ripristina i predefiniti</button>{/if}
+        {#if (pagina === 'aspetto' || pagina === 'comportamento') && p}<button class="link" onclick={() => void predefiniti()} title={t('impostazioni:predefinitiAiuto')}>{t('impostazioni:predefiniti')}</button>{/if}
       </header>
       <div class="contenuto">
         {#if !p}
-          <p class="secondario">Leggo le impostazioni…</p>
+          <p class="secondario">{t('impostazioni:lettura')}</p>
         {:else if pagina === 'aspetto'}
           <AnteprimaTerminale profilo={bozza} />
-          <div class="separatore"><span>Tema</span></div>
-          <div class="temi" role="radiogroup" aria-label="Tema colori">
+          <div class="separatore"><span>{t('impostazioni:aspetto.tema')}</span></div>
+          <div class="temi" role="radiogroup" aria-label={t('impostazioni:aspetto.temaColori')}>
             {#each ID_TEMI as id (id)}
-              {@const t = TEMI[id]}
-              <button class="tema" role="radio" aria-checked={bozza.tema === id} title={t.nome} onclick={() => void salvaT('tema', id)} style:background={t.sfondo} style:color={t.testo}>
-                <span class="nome-tema">{t.nome}</span>
-                <span class="campioni">{#each t.ansi.slice(1, 7) as c, i (i)}<i style:background={c}></i>{/each}</span>
+              {@const tema = TEMI[id]}
+              <button class="tema" role="radio" aria-checked={bozza.tema === id} title={nomeTema(tema)} onclick={() => void salvaT('tema', id)} style:background={tema.sfondo} style:color={tema.testo}>
+                <span class="nome-tema">{nomeTema(tema)}</span>
+                <span class="campioni">{#each tema.ansi.slice(1, 7) as c, i (i)}<i style:background={c}></i>{/each}</span>
               </button>
             {/each}
           </div>
-          <div class="separatore"><span>Carattere</span></div>
+          <div class="separatore"><span>{t('impostazioni:aspetto.carattere')}</span></div>
           <div class="campi">
-            <label for="pr-carattere">Famiglia</label>
+            <label for="pr-carattere">{t('impostazioni:aspetto.famiglia')}</label>
             <div><input id="pr-carattere" class="lungo" list="pr-caratteri" bind:value={bozza.carattere} placeholder="JetBrains Mono, Consolas" onchange={() => void salvaT('carattere', bozza.carattere)} />
               <datalist id="pr-caratteri">{#each installati as c (c)}<option value={c}></option>{/each}</datalist>
-              {#if errori['terminale.carattere']}<p class="errore" role="alert">{errori['terminale.carattere']}</p>{:else}<p class="aiuto">Vuoto: quello di AI Lab. L'elenco propone i caratteri a spaziatura fissa installati.</p>{/if}</div>
+              {#if errori['terminale.carattere']}<p class="errore" role="alert">{errori['terminale.carattere']}</p>{:else}<p class="aiuto">{t('impostazioni:aspetto.famigliaAiuto')}</p>{/if}</div>
 
-            <label for="pr-dimensione">Dimensione</label>
+            <label for="pr-dimensione">{t('impostazioni:aspetto.dimensione')}</label>
             <div class="cursore-num"><input id="pr-dimensione" type="range" min="9" max="24" step="1" bind:value={bozza.dimensione} onchange={() => void salvaT('dimensione', Number(bozza.dimensione))} /><span class="valore">{bozza.dimensione} pt</span></div>
 
-            <span class="etichetta">Peso</span>
-            <div class="segmenti" role="radiogroup" aria-label="Peso del carattere">
-              {#each [['leggero', 'Leggero'], ['normale', 'Normale'], ['medio', 'Medio']] as [v, n] (v)}<button role="radio" aria-checked={bozza.peso === v} onclick={() => void salvaT('peso', v as TerminaleDto['peso'])}>{n}</button>{/each}
+            <span class="etichetta">{t('impostazioni:aspetto.peso')}</span>
+            <div class="segmenti" role="radiogroup" aria-label={t('impostazioni:aspetto.pesoEtichetta')}>
+              {#each [['leggero', t('impostazioni:aspetto.pesi.leggero')], ['normale', t('impostazioni:aspetto.pesi.normale')], ['medio', t('impostazioni:aspetto.pesi.medio')]] as [v, n] (v)}<button role="radio" aria-checked={bozza.peso === v} onclick={() => void salvaT('peso', v as TerminaleDto['peso'])}>{n}</button>{/each}
             </div>
 
-            <label for="pr-interlinea">Interlinea</label>
+            <label for="pr-interlinea">{t('impostazioni:aspetto.interlinea')}</label>
             <div class="cursore-num"><input id="pr-interlinea" type="range" min="1" max="2" step="0.05" bind:value={bozza.interlinea} onchange={() => void salvaT('interlinea', Number(bozza.interlinea))} /><span class="valore">{Number(bozza.interlinea).toFixed(2)}×</span></div>
 
-            <label for="pr-spaziatura">Spaziatura</label>
+            <label for="pr-spaziatura">{t('impostazioni:aspetto.spaziatura')}</label>
             <div class="cursore-num"><input id="pr-spaziatura" type="range" min="0" max="5" step="1" bind:value={bozza.spaziatura} onchange={() => void salvaT('spaziatura', Number(bozza.spaziatura))} /><span class="valore">{bozza.spaziatura} px</span></div>
           </div>
         {:else if pagina === 'comportamento'}
-          <div class="separatore"><span>Cursore</span></div>
+          <div class="separatore"><span>{t('impostazioni:comportamento.cursore')}</span></div>
           <div class="campi">
-            <span class="etichetta">Forma</span>
+            <span class="etichetta">{t('impostazioni:comportamento.forma')}</span>
             <div class="riga-opz">
-              <div class="segmenti" role="radiogroup" aria-label="Forma del cursore">
-                {#each [['blocco', 'Blocco'], ['barra', 'Barra'], ['sottolineato', 'Sottolineato']] as [v, n] (v)}<button role="radio" aria-checked={bozza.cursore === v} onclick={() => void salvaT('cursore', v as TerminaleDto['cursore'])}>{n}</button>{/each}
+              <div class="segmenti" role="radiogroup" aria-label={t('impostazioni:comportamento.formaEtichetta')}>
+                {#each [['blocco', t('impostazioni:comportamento.forme.blocco')], ['barra', t('impostazioni:comportamento.forme.barra')], ['sottolineato', t('impostazioni:comportamento.forme.sottolineato')]] as [v, n] (v)}<button role="radio" aria-checked={bozza.cursore === v} onclick={() => void salvaT('cursore', v as TerminaleDto['cursore'])}>{n}</button>{/each}
               </div>
-              <label class="scelta"><input type="checkbox" checked={bozza.lampeggio} onchange={(e) => void salvaT('lampeggio', e.currentTarget.checked)} /> <span>Lampeggia</span></label>
+              <label class="scelta"><input type="checkbox" checked={bozza.lampeggio} onchange={(e) => void salvaT('lampeggio', e.currentTarget.checked)} /> <span>{t('impostazioni:comportamento.lampeggia')}</span></label>
             </div>
           </div>
-          <div class="separatore"><span>Leggibilità</span></div>
+          <div class="separatore"><span>{t('impostazioni:comportamento.leggibilita')}</span></div>
           <div class="campi">
-            <label for="pr-contrasto">Contrasto minimo</label>
-            <div><div class="cursore-num"><input id="pr-contrasto" type="range" min="1" max="7" step="0.5" bind:value={bozza.contrasto} onchange={() => void salvaT('contrasto', Number(bozza.contrasto))} /><span class="valore">{Number(bozza.contrasto) === 1 ? 'spento' : bozza.contrasto + ':1'}</span></div>
-              <p class="aiuto">Schiarisce o scurisce il testo che si legge male sullo sfondo.</p></div>
+            <label for="pr-contrasto">{t('impostazioni:comportamento.contrasto')}</label>
+            <div><div class="cursore-num"><input id="pr-contrasto" type="range" min="1" max="7" step="0.5" bind:value={bozza.contrasto} onchange={() => void salvaT('contrasto', Number(bozza.contrasto))} /><span class="valore">{Number(bozza.contrasto) === 1 ? t('impostazioni:comportamento.contrastoSpento') : bozza.contrasto + ':1'}</span></div>
+              <p class="aiuto">{t('impostazioni:comportamento.contrastoAiuto')}</p></div>
             <span class="etichetta"></span>
-            <label class="scelta"><input type="checkbox" checked={bozza.grassettoBrillante} onchange={(e) => void salvaT('grassettoBrillante', e.currentTarget.checked)} /> <span>Il grassetto usa i colori brillanti</span></label>
+            <label class="scelta"><input type="checkbox" checked={bozza.grassettoBrillante} onchange={(e) => void salvaT('grassettoBrillante', e.currentTarget.checked)} /> <span>{t('impostazioni:comportamento.grassettoBrillante')}</span></label>
           </div>
-          <div class="separatore"><span>Testo</span></div>
+          <div class="separatore"><span>{t('impostazioni:comportamento.testo')}</span></div>
           <div class="campi">
-            <label for="pr-storico">Storico</label>
-            <div><div class="cursore-num"><input id="pr-storico" type="number" min="1000" max="100000" step="1000" bind:value={bozza.storico} onchange={() => void salvaT('storico', Number(bozza.storico))} /><span class="valore">righe</span></div>
-              {#if errori['terminale.storico']}<p class="errore" role="alert">{errori['terminale.storico']}</p>{:else}<p class="aiuto">Quante righe passate si possono rileggere scorrendo.</p>{/if}</div>
+            <label for="pr-storico">{t('impostazioni:comportamento.storico')}</label>
+            <div><div class="cursore-num"><input id="pr-storico" type="number" min="1000" max="100000" step="1000" bind:value={bozza.storico} onchange={() => void salvaT('storico', Number(bozza.storico))} /><span class="valore">{t('impostazioni:comportamento.righe')}</span></div>
+              {#if errori['terminale.storico']}<p class="errore" role="alert">{errori['terminale.storico']}</p>{:else}<p class="aiuto">{t('impostazioni:comportamento.storicoAiuto')}</p>{/if}</div>
             <span class="etichetta"></span>
-            <label class="scelta"><input type="checkbox" checked={bozza.copiaSelezione} onchange={(e) => void salvaT('copiaSelezione', e.currentTarget.checked)} /> <span>Copia negli appunti il testo selezionato</span></label>
+            <label class="scelta"><input type="checkbox" checked={bozza.copiaSelezione} onchange={(e) => void salvaT('copiaSelezione', e.currentTarget.checked)} /> <span>{t('impostazioni:comportamento.copiaSelezione')}</span></label>
           </div>
         {:else if pagina === 'agenti'}
-          <p class="aiuto alto">Di solito AI Lab trova i programmi nel PATH. Se un agente sta altrove, indica dove.</p>
-          <div class="tabella" role="table" aria-label="Programmi degli agenti">
+          <p class="aiuto alto">{t('impostazioni:agenti.aiuto')}</p>
+          <div class="tabella" role="table" aria-label={t('impostazioni:agenti.etichetta')}>
             {#each AGENTI as a (a.id)}
               {@const scelto = p.percorsi[a.id]}
               {@const trovato = ui.agenti?.[a.id] ?? null}
               <div class="agente" role="row">
                 <span role="cell" class="nome-agente"><TesseraAgente id={a.id} /><span class="forte">{a.nome}</span></span>
                 <span role="cell" class="testo">
-                  <span class="mono tronca" class:secondario={!scelto} title={scelto ?? trovato ?? ''}>{scelto ? scelto : trovato ? trovato : `${a.programma} non trovato nel PATH`}</span>
-                  <span class="piccolo secondario">{scelto ? 'percorso scelto' : trovato ? 'dal PATH' : ''}</span>
+                  <span class="mono tronca" class:secondario={!scelto} title={scelto ?? trovato ?? ''}>{scelto ? scelto : trovato ? trovato : t('impostazioni:agenti.nonTrovato', { programma: a.programma })}</span>
+                  <span class="piccolo secondario">{scelto ? t('impostazioni:agenti.percorsoScelto') : trovato ? t('impostazioni:agenti.dalPath') : ''}</span>
                   {#if errori[`percorso.${a.id}`]}<span class="errore" role="alert">{errori[`percorso.${a.id}`]}</span>{/if}
                 </span>
                 <span role="cell" class="azioni-agente">
-                  {#if scelto}<button class="btn" onclick={() => void imposta(`percorso.${a.id}`, '')}>Usa il PATH</button>{/if}
-                  <button class="btn" onclick={() => void sfoglia(a.id, a.nome)}>Sfoglia…</button>
+                  {#if scelto}<button class="btn" onclick={() => void imposta(`percorso.${a.id}`, '')}>{t('impostazioni:agenti.usaPath')}</button>{/if}
+                  <button class="btn" onclick={() => void sfoglia(a.id, a.nome)}>{t('impostazioni:agenti.sfoglia')}</button>
                 </span>
               </div>
             {/each}
           </div>
         {:else if pagina === 'claude'}
-          {#if avvisoClaude}<div class="banda" role="alert">Applica o scarta le modifiche prima di chiudere le impostazioni.</div>{/if}
+          {#if avvisoClaude}<div class="banda" role="alert">{t('impostazioni:claude.avviso')}</div>{/if}
         {:else if pagina === 'notifiche'}
-          <label class="scelta"><input type="checkbox" checked={p.notifiche} onchange={(e) => void imposta('notifiche', e.currentTarget.checked ? 'si' : 'no')} /> <span>Notifica di Windows quando una sessione ti aspetta e AI Lab non è in primo piano</span></label>
+          <label class="scelta"><input type="checkbox" checked={p.notifiche} onchange={(e) => void imposta('notifiche', e.currentTarget.checked ? 'si' : 'no')} /> <span>{t('impostazioni:notifiche.tiAspetta')}</span></label>
+        {:else if pagina === 'lingua'}
+          <div class="campi">
+            <label for="pr-lingua">{t('lingua.etichetta')}</label>
+            <div><select id="pr-lingua" value={p.lingua} onchange={(e) => void imposta('lingua', e.currentTarget.value)}>
+                <option value="sistema">{t('lingua.sistema', { lingua: nomeLingua(p.linguaEffettiva) })}</option>
+                {#each LINGUE_DISPONIBILI as l (l)}<option value={l}>{nomeLingua(l)}</option>{/each}
+              </select>
+              {#if errori['lingua']}<p class="errore" role="alert">{errori['lingua']}</p>{:else}<p class="aiuto">{t('lingua.aiuto')}</p>{/if}</div>
+          </div>
         {/if}
         <!-- Le opzioni di Claude restano montate: cambiando pagina le modifiche non applicate non si perdono. -->
         <div class:nascosta={pagina !== 'claude'}>
-          <p class="aiuto alto">Valgono per tutte le sessioni; progetti e sessioni possono cambiarle dal loro menu «Opzioni di Claude…».</p>
+          <p class="aiuto alto">{t('impostazioni:claude.aiuto')}</p>
           <OpzioniAmbiente livello={{ tipo: 'ailab' }} incorporato bind:modificato={claudeModificato} bind:salva={salvaClaude} bind:scarta={scartaClaude} bind:applicate={applicateClaude} />
         </div>
       </div>
     </section>
   </div>
   <footer class="piede">
-    <span class="secondario piccolo" role="status">{claudeModificato ? 'Opzioni di Claude Code: modifiche da applicare.' : applicateClaude ? 'Opzioni di Claude Code applicate: valgono dal prossimo avvio delle sessioni.' : pagina === 'claude' ? 'Queste opzioni si applicano con «Applica».' : 'Le modifiche si salvano da sole.'}</span>
+    <span class="secondario piccolo" role="status">{claudeModificato ? t('impostazioni:piede.daApplicare') : applicateClaude ? t('impostazioni:piede.applicate') : pagina === 'claude' ? t('impostazioni:piede.conApplica') : t('impostazioni:piede.automatico')}</span>
     <span class="spazio"></span>
     {#if pagina === 'claude' || claudeModificato}
-      <button class="btn" disabled={!claudeModificato} onclick={() => scartaClaude?.()}>Scarta</button>
-      <button class="btn primario" disabled={!claudeModificato || applicando} onclick={() => void applica()}>{applicando ? 'Applico…' : 'Applica'}</button>
+      <button class="btn" disabled={!claudeModificato} onclick={() => scartaClaude?.()}>{t('impostazioni:piede.scarta')}</button>
+      <button class="btn primario" disabled={!claudeModificato || applicando} onclick={() => void applica()}>{applicando ? t('impostazioni:piede.applico') : t('impostazioni:piede.applica')}</button>
     {/if}
-    <button class="btn" onclick={() => { if (!trattieni()) chiudi(); }}>Chiudi</button>
+    <button class="btn" onclick={() => { if (!trattieni()) chiudi(); }}>{t('impostazioni:piede.chiudi')}</button>
   </footer>
 </Dialogo>
 

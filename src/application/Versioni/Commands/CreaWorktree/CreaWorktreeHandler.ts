@@ -1,4 +1,5 @@
 import { normalizzaComando } from '../../../../domain/Progetti/Policies/Impostazioni';
+import { testoCodificato, type TestoCodificato } from '../../../../domain/Shared/TestoCodificato';
 import { cartellaWorktree, eRamoValido, normalizzaNomeWorktree } from '../../../../domain/Versioni/Policies/Worktree';
 import { definisciHandler, type RequestHandler } from '../../../Common/Cqrs/Request';
 import { Result } from '../../../Common/Results/Result';
@@ -25,11 +26,14 @@ export class CreaWorktreeHandler implements RequestHandler<CreaWorktreeCommand, 
     const percorso = cartellaWorktree(progetto.cartella, nome);
     const locale = partiDa || (await this.p.lettoreGit.ramoBase(progetto.cartella));
     // Il remoto è un di più: se non risponde si parte dal ramo locale e lo si dice, senza bloccare.
-    let base = locale, avvisoRemoto: string | undefined;
+    let base = locale, avvisoRemoto: TestoCodificato | undefined;
     if (c.daRemoto && locale) {
       const aggiornato = await this.p.scrittoreGit.aggiornaDalRemoto(progetto.cartella, locale);
       if (aggiornato.ok) base = `origin/${locale}`;
-      else avvisoRemoto = `Non sono riuscito ad aggiornare «${locale}» dal remoto: il worktree parte dal ramo locale.${aggiornato.error.description ? '\n' + aggiornato.error.description : ''}`;
+      else {
+        const dettaglio = aggiornato.error.description ? '\n' + aggiornato.error.description : '';
+        avvisoRemoto = testoCodificato('worktree.remotoNonAggiornato', `Non sono riuscito ad aggiornare «${locale}» dal remoto: il worktree parte dal ramo locale.${dettaglio}`, { ramo: locale, dettaglio });
+      }
     }
     const esito = await this.p.scrittoreGit.aggiungiWorktree(progetto.cartella, percorso, ramo, base);
     if (!esito.ok) return Result.failure(esito.error);
@@ -38,7 +42,7 @@ export class CreaWorktreeHandler implements RequestHandler<CreaWorktreeCommand, 
     const preparato = comando ? await this.p.preparatoreWorktree.esegui(percorso, comando) : Result.success(undefined);
     this.p.log.info('worktree creato', { progetto: progetto.id, percorso, ramo, base, copiati, preparato: preparato.ok });
     const avvisi = avvisoRemoto ? { avvisoRemoto } : {};
-    if (!preparato.ok) return Result.success({ percorso, ramo, copiati, ...avvisi, avvisoPreparazione: preparato.error.description ? `${preparato.error.message}\n${preparato.error.description}` : preparato.error.message });
+    if (!preparato.ok) return Result.success({ percorso, ramo, copiati, ...avvisi, avvisoPreparazione: preparato.error });
     return Result.success({ percorso, ramo, copiati, ...avvisi });
   }
 }

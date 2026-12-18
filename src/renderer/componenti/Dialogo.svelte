@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icona from './Icona.svelte';
+  import { t } from '../i18n.svelte';
   let { titolo, chiudi, children, largo = false, impostazioni = false, trattieni }: {
     titolo: string; chiudi: () => void; children: Snippet; largo?: boolean;
     /** Finestra grande a pannelli, come le impostazioni degli IDE: il corpo non ha margini. */
@@ -14,7 +15,7 @@
 </script>
 
 <dialog bind:this={d} class:largo class:impostazioni onclose={chiudi} oncancel={(e) => { if (trattieni?.()) e.preventDefault(); }} aria-label={titolo}>
-  <header><h2>{titolo}</h2><button class="x" aria-label="Chiudi" title="Chiudi (Esc)" onclick={prova}><Icona nome="chiudi" /></button></header>
+  <header><h2>{titolo}</h2><button class="x" aria-label={t('dialoghi:chiudi')} title={t('dialoghi:chiudiEsc')} onclick={prova}><Icona nome="chiudi" /></button></header>
   <div class="corpo">{@render children()}</div>
 </dialog>
 

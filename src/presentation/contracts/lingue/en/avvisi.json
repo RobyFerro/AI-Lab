@@ -1,0 +1,29 @@
+{
+  "attesa": {
+    "fiduciaCartella": "Claude Code is asking whether to trust the folder: answer in the terminal."
+  },
+  "report": {
+    "shell": "A shell has no agent: there’s nothing to report.",
+    "codex": "For Codex the log isn’t verified on this PC yet: data not available.",
+    "senzaRegistro": "The conversation has no log yet: it will appear after the first message."
+  },
+  "worktree": {
+    "remotoNonAggiornato": "Couldn’t update “{{ramo}}” from the remote: the worktree starts from the local branch.{{dettaglio}}"
+  },
+  "progetto": {
+    "gitNonCreato": "Folder created, but not the Git repository: {{dettaglio}}",
+    "senzaPrimoCommit": "Repository created without the first commit: Git doesn’t know who you are yet (user.name and user.email). You can create worktrees after the first commit."
+  },
+  "harness": {
+    "jsonNonValido": "Invalid JSON: {{dettaglio}}",
+    "righe_one": "{{count}} line",
+    "righe_other": "{{count}} lines",
+    "permesso": {
+      "allow": "allowed without asking",
+      "ask": "always asks",
+      "deny": "denied"
+    },
+    "nonInstallato": "enabled but not installed on this PC",
+    "daConfigToml": "from config.toml"
+  }
+}

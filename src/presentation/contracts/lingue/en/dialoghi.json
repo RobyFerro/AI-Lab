@@ -1,0 +1,91 @@
+{
+  "annulla": "Cancel",
+  "chiudi": "Close",
+  "chiudiEsc": "Close (Esc)",
+  "elimina": "Delete",
+  "fermaEdElimina": "Stop and delete",
+  "sfoglia": "Browse…",
+  "eliminaSessione": {
+    "titolo": "Delete “{{nome}}”?",
+    "inEsecuzione": "The session is running: it will be stopped, and the current turn may be left half-done.",
+    "esce": "The session is removed from AI Lab and will not come back.",
+    "shell": "Nothing changes on disk.",
+    "agente": "The agent’s conversation stays saved on disk. Files and worktrees are not touched.",
+    "agenteClaude": "The agent’s conversation stays saved on disk and can still be resumed from a terminal with “{{comando}}”. Files and worktrees are not touched."
+  },
+  "eliminaSessioni": {
+    "titolo_one": "Delete {{count}} session?",
+    "titolo_other": "Delete {{count}} sessions?",
+    "inEsecuzione_one": "One is running: it will be stopped, and the current turn may be left half-done.",
+    "inEsecuzione_other": "{{count}} are running: they will be stopped, and the current turn may be left half-done.",
+    "testo": "The sessions are removed from AI Lab and will not come back. The agents’ conversations stay saved on disk; files and worktrees are not touched.",
+    "voceInEsecuzione": "— running",
+    "altre_one": "and {{count}} more",
+    "altre_other": "and {{count}} more",
+    "esitoParziale": "Deleted {{fatte}}; not deleted {{falliti}}:",
+    "esitoNullo": "Not deleted {{falliti}}:",
+    "erroreVoce": "“{{nome}}”: {{errore}}",
+    "elimino": "Deleting…"
+  },
+  "interrompi": {
+    "titolo": "Stop “{{nome}}”?",
+    "shell": "The shell closes immediately, along with any running command.",
+    "agente": "The agent stops immediately: the current turn may be left half-done, with file changes already written. The conversation stays saved and you can resume it.",
+    "pulsante": "Stop"
+  },
+  "nonRiprendibile": {
+    "titolo": "Cannot resume",
+    "testo": "The conversation of “{{nome}}” is no longer among those kept by the agent. The session stays saved: you can start it from scratch.",
+    "avvia": "Start from scratch"
+  },
+  "chiusura": {
+    "titolo": "Close AI Lab?",
+    "nonSalvato": "“{{file}}” has unsaved changes: they will be lost on close.",
+    "nonSalvati": "{{n}} files have unsaved changes: they will be lost on close.",
+    "aperte_one": "One session is still open. On close, the agents stop immediately; when AI Lab reopens, the sessions pick up where they were.",
+    "aperte_other": "{{count}} sessions are still open. On close, the agents stop immediately; when AI Lab reopens, the sessions pick up where they were.",
+    "resto_one": "and {{count}} more that is not working",
+    "resto_other": "and {{count}} more that are not working",
+    "chiudiEInterrompi": "Close and stop",
+    "chiudiSenzaSalvare": "Close without saving"
+  },
+  "togliProgetto": {
+    "titolo": "Remove “{{nome}}” from the list?",
+    "testo": "AI Lab forgets the project. Nothing changes on disk: the folder, worktrees and agent conversations stay where they are, and you can add it again at any time.",
+    "testoSessioni_one": "AI Lab forgets the project and its saved session. Nothing changes on disk: the folder, worktrees and agent conversations stay where they are, and you can add it again at any time.",
+    "testoSessioni_other": "AI Lab forgets the project and its {{count}} saved sessions. Nothing changes on disk: the folder, worktrees and agent conversations stay where they are, and you can add it again at any time.",
+    "pulsante": "Remove from list"
+  },
+  "progetto": {
+    "titolo": "Add a project",
+    "modi": "Where the project starts from",
+    "esistente": "Existing folder",
+    "nuova": "New folder",
+    "dentro": "Inside",
+    "cartella": "Folder",
+    "nome": "Name",
+    "segnapostoCartella": "new-project",
+    "segnapostoNome": "the folder name",
+    "conGit": "Create a Git repository (main branch, with an empty first commit so worktrees can be created right away)",
+    "anteprima": "Will be created:",
+    "creato": "Project created. {{avviso}}",
+    "creo": "Creating…",
+    "crea": "Create project",
+    "trovato": "Found in the folder",
+    "git": "Git repository",
+    "gitRamo": "Git repository, base branch {{ramo}}",
+    "worktree_one": "{{count}} existing worktree: it joins the project",
+    "worktree_other": "{{count}} existing worktrees: they join the project",
+    "nessunGit": "No Git repository",
+    "claude": "For Claude Code: {{elenco}}",
+    "claudeNulla": "For Claude Code: nothing. It would start with personal settings only",
+    "codex": "For Codex: {{file}}",
+    "codexNulla": "For Codex: nothing. It would start with personal settings only",
+    "skill_one": "{{count}} skill",
+    "skill_other": "{{count}} skills",
+    "agenti_one": "{{count}} agent",
+    "agenti_other": "{{count}} agents",
+    "senzaGit": "A folder without Git can be added anyway: it has no worktrees until it becomes a repository.",
+    "aggiungi": "Add project"
+  }
+}

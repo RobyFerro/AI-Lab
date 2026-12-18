@@ -1,16 +1,17 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
   const chiudi = () => (ui.dialogo = null);
-  const GRUPPI: [string, [string, string][]][] = [
-    ['Generali', [['Ctrl+Shift+P', 'Cerca sessioni, progetti e comandi'], ['Ctrl+Shift+O', 'Aggiungi un progetto'], ['Ctrl+Shift+N', 'Nuova sessione'], ['Ctrl+Shift+A', 'Vai alla sessione che aspetta da più tempo'], ['Ctrl+Alt+S', 'Impostazioni di AI Lab'], ['Alt', 'Menu principale']]],
-    ['Pannelli', [['F6 / Maiusc+F6', 'Pannello successivo / precedente'], ['Alt+1', 'Mostra o nascondi i progetti'], ['Alt+2', 'File della sessione'], ['Alt+4', 'Report della sessione'], ['Alt+9', 'Cronologia Git'], ['Alt+3', 'Git del progetto'], ['Alt+0', 'Casa del progetto']]],
-    ['File', [['Ctrl+S', 'Salva il file che stai modificando']]],
-    ['Casa del progetto', [['Alt+5 … Alt+8', 'Riepilogo, Harness, Worktree, Attività, Impostazioni']]],
-  ];
+  const GRUPPI: [string, [string, string][]][] = $derived([
+    [t('app:scorciatoie.generali'), [['Ctrl+Shift+P', t('app:scorciatoie.cerca')], ['Ctrl+Shift+O', t('app:scorciatoie.aggiungiProgetto')], ['Ctrl+Shift+N', t('app:scorciatoie.nuovaSessione')], ['Ctrl+Shift+A', t('app:scorciatoie.vaiAttesa')], ['Ctrl+Alt+S', t('app:scorciatoie.impostazioni')], ['Alt', t('app:scorciatoie.menu')]]],
+    [t('app:scorciatoie.pannelli'), [[t('app:scorciatoie.tastiPannello'), t('app:scorciatoie.pannello')], ['Alt+1', t('app:scorciatoie.progetti')], ['Alt+2', t('app:scorciatoie.fileSessione')], ['Alt+4', t('app:scorciatoie.report')], ['Alt+9', t('app:scorciatoie.cronologia')], ['Alt+3', t('app:scorciatoie.git')], ['Alt+0', t('app:scorciatoie.casaProgetto')]]],
+    [t('app:scorciatoie.file'), [['Ctrl+S', t('app:scorciatoie.salva')]]],
+    [t('app:scorciatoie.casa'), [['Alt+5 … Alt+8', t('app:scorciatoie.sezioni')]]],
+  ]);
 </script>
 
-<Dialogo titolo="Scorciatoie da tastiera" {chiudi}>
+<Dialogo titolo={t('app:scorciatoie.titolo')} {chiudi}>
   {#each GRUPPI as [titolo, righe] (titolo)}
     <h3>{titolo}</h3>
     <dl>{#each righe as [tasto, cosa] (tasto)}<dt><kbd>{tasto}</kbd></dt><dd>{cosa}</dd>{/each}</dl>

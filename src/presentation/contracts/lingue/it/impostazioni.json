@@ -1,0 +1,165 @@
+{
+  "titolo": "Impostazioni",
+  "sezioni": "Sezioni delle impostazioni",
+  "cerca": "Cerca nelle impostazioni",
+  "albero": "Sezioni",
+  "nonApplicate": "Modifiche non applicate",
+  "nessunRisultato": "Nessuna impostazione per «{{testo}}».",
+  "predefiniti": "Ripristina i predefiniti",
+  "predefinitiAiuto": "Riporta tutte le impostazioni del terminale ai valori di AI Lab",
+  "lettura": "Leggo le impostazioni…",
+  "gruppi": {
+    "terminale": "Terminale",
+    "agenti": "Agenti"
+  },
+  "pagine": {
+    "aspetto": {
+      "titolo": "Colori e caratteri",
+      "parole": "tema colori carattere font dimensione peso interlinea spaziatura anteprima"
+    },
+    "comportamento": {
+      "titolo": "Comportamento",
+      "parole": "cursore lampeggia contrasto storico righe scrollback copia selezione appunti grassetto brillanti"
+    },
+    "agenti": {
+      "titolo": "Programmi",
+      "parole": "percorso path claude code codex powershell shell programma eseguibile"
+    },
+    "claude": {
+      "titolo": "Opzioni di Claude Code",
+      "parole": "variabili ambiente env sperimentali modello subagent limiti token opzioni claude"
+    },
+    "notifiche": {
+      "titolo": "Notifiche",
+      "parole": "notifica windows avviso aspetta primo piano"
+    }
+  },
+  "aspetto": {
+    "tema": "Tema",
+    "temaColori": "Tema colori",
+    "variante": {
+      "scuro": "{{nome}} scuro",
+      "chiaro": "{{nome}} chiaro"
+    },
+    "carattere": "Carattere",
+    "famiglia": "Famiglia",
+    "famigliaAiuto": "Vuoto: quello di AI Lab. L'elenco propone i caratteri a spaziatura fissa installati.",
+    "dimensione": "Dimensione",
+    "peso": "Peso",
+    "pesoEtichetta": "Peso del carattere",
+    "pesi": {
+      "leggero": "Leggero",
+      "normale": "Normale",
+      "medio": "Medio"
+    },
+    "interlinea": "Interlinea",
+    "spaziatura": "Spaziatura"
+  },
+  "comportamento": {
+    "cursore": "Cursore",
+    "forma": "Forma",
+    "formaEtichetta": "Forma del cursore",
+    "forme": {
+      "blocco": "Blocco",
+      "barra": "Barra",
+      "sottolineato": "Sottolineato"
+    },
+    "lampeggia": "Lampeggia",
+    "leggibilita": "Leggibilità",
+    "contrasto": "Contrasto minimo",
+    "contrastoSpento": "spento",
+    "contrastoAiuto": "Schiarisce o scurisce il testo che si legge male sullo sfondo.",
+    "grassettoBrillante": "Il grassetto usa i colori brillanti",
+    "testo": "Testo",
+    "storico": "Storico",
+    "righe": "righe",
+    "storicoAiuto": "Quante righe passate si possono rileggere scorrendo.",
+    "copiaSelezione": "Copia negli appunti il testo selezionato"
+  },
+  "agenti": {
+    "aiuto": "Di solito AI Lab trova i programmi nel PATH. Se un agente sta altrove, indica dove.",
+    "etichetta": "Programmi degli agenti",
+    "nonTrovato": "{{programma}} non trovato nel PATH",
+    "percorsoScelto": "percorso scelto",
+    "dalPath": "dal PATH",
+    "usaPath": "Usa il PATH",
+    "sfoglia": "Sfoglia…",
+    "dove": "Dov'è {{nome}}?"
+  },
+  "claude": {
+    "avviso": "Applica o scarta le modifiche prima di chiudere le impostazioni.",
+    "aiuto": "Valgono per tutte le sessioni; progetti e sessioni possono cambiarle dal loro menu «Opzioni di Claude…»."
+  },
+  "notifiche": {
+    "tiAspetta": "Notifica di Windows quando una sessione ti aspetta e AI Lab non è in primo piano"
+  },
+  "piede": {
+    "daApplicare": "Opzioni di Claude Code: modifiche da applicare.",
+    "applicate": "Opzioni di Claude Code applicate: valgono dal prossimo avvio delle sessioni.",
+    "conApplica": "Queste opzioni si applicano con «Applica».",
+    "automatico": "Le modifiche si salvano da sole.",
+    "scarta": "Scarta",
+    "applico": "Applico…",
+    "applica": "Applica",
+    "chiudi": "Chiudi"
+  },
+  "ambiente": {
+    "titoloDialogo": "Opzioni di Claude · {{nome}}",
+    "tolta": "tolta",
+    "acceso": "acceso",
+    "spento": "spento",
+    "ereditatoProgetto": "{{valore}} (dal progetto)",
+    "ereditatoAilab": "{{valore}} (da AI Lab)",
+    "predefinito": "predefinito: {{valore}}",
+    "predefinitoClaude": "predefinito di Claude Code",
+    "doppia": "«{{nome}}» compare due volte.",
+    "nota": {
+      "ailab": "Variabili d'ambiente passate a Claude Code all'avvio. Ciò che lasci su «Eredita» arriva dal predefinito di Claude Code. Le sessioni già avviate le prendono al prossimo avvio. Le credenziali non si salvano qui: AI Lab le terrebbe in chiaro.",
+      "progetto": "Variabili d'ambiente passate a Claude Code all'avvio. Ciò che lasci su «Eredita» arriva da AI Lab. Le sessioni già avviate le prendono al prossimo avvio. Le credenziali non si salvano qui: AI Lab le terrebbe in chiaro.",
+      "sessione": "Variabili d'ambiente passate a Claude Code all'avvio. Ciò che lasci su «Eredita» arriva dal progetto o da AI Lab. Le sessioni già avviate le prendono al prossimo avvio. Le credenziali non si salvano qui: AI Lab le terrebbe in chiaro."
+    },
+    "lettura": "Lettura…",
+    "cerca": "Cerca un'opzione",
+    "nessunaImpostata": "Nessuna impostata qui",
+    "impostate_one": "Una impostata qui",
+    "impostate_other": "{{count}} impostate qui",
+    "eredita": "Eredita: {{valore}}",
+    "accesoOpzione": "Acceso",
+    "spentoOpzione": "Spento",
+    "altre": {
+      "titolo": "Altre variabili",
+      "nota": {
+        "ailab": "Qualunque altra variabile di Claude Code (elenco completo nella documentazione, pagina {{pagina}}). Valore vuoto: la variabile viene tolta anche se arriva dal predefinito di Claude Code.",
+        "progetto": "Qualunque altra variabile di Claude Code (elenco completo nella documentazione, pagina {{pagina}}). Valore vuoto: la variabile viene tolta anche se arriva da AI Lab.",
+        "sessione": "Qualunque altra variabile di Claude Code (elenco completo nella documentazione, pagina {{pagina}}). Valore vuoto: la variabile viene tolta anche se arriva dal progetto o da AI Lab."
+      },
+      "segnapostoNome": "NOME_VARIABILE",
+      "nome": "Nome della variabile",
+      "ora": "ora: {{valore}}",
+      "valore": "valore",
+      "valoreDi": "Valore di {{nome}}",
+      "valoreQuesta": "Valore di questa variabile",
+      "togliRiga": "Togli la riga {{nome}}",
+      "togli": "Togli",
+      "aggiungi": "Aggiungi una variabile"
+    },
+    "ereditaTutto": "Eredita tutto",
+    "salvo": "Salvo…",
+    "salva": "Salva",
+    "annulla": "Annulla"
+  },
+  "anteprima": {
+    "etichetta": "Anteprima del terminale",
+    "utente": "tu",
+    "cartella": "negozio",
+    "ramo": "Sul branch {{ramo}} — {{commit}}",
+    "daInviare_one": "{{count}} commit da inviare",
+    "daInviare_other": "{{count}} commit da inviare",
+    "modificato": "modificato:   {{file}}",
+    "nuovoFile": "nuovo file:   {{file}}",
+    "grassetto": "Grassetto",
+    "rossoGrassetto": "rosso grassetto",
+    "corsivo": "corsivo",
+    "sottolineato": "sottolineato"
+  }
+}

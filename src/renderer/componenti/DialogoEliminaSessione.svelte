@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { eViva, eliminaVoce, ui, voce } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   let { idSessione }: { idSessione: string } = $props();
   const s = $derived(voce(idSessione));
@@ -10,6 +11,13 @@
   let errore = $state('');
   let lavoro = $state(false);
   $effect(() => annulla?.focus());
+  const testo = $derived([
+    viva ? t('dialoghi:eliminaSessione.inEsecuzione') : '',
+    t('dialoghi:eliminaSessione.esce'),
+    s?.agente === 'shell' ? t('dialoghi:eliminaSessione.shell')
+      : s?.agente === 'claude' ? t('dialoghi:eliminaSessione.agenteClaude', { comando: 'claude --resume' })
+      : t('dialoghi:eliminaSessione.agente'),
+  ].filter(Boolean).join(' '));
 
   async function conferma() {
     const v = s;
@@ -22,17 +30,12 @@
   }
 </script>
 
-<Dialogo titolo="Eliminare «{s?.nome ?? ''}»?" {chiudi}>
-  <p>
-    {#if viva}La sessione è in esecuzione: verrà fermata, e il turno in corso può restare a metà.{/if}
-    La sessione esce da AI Lab e non ricompare.
-    {#if s?.agente === 'shell'}Sul disco non cambia nulla.
-    {:else}La conversazione dell’agente resta salvata sul disco{#if s?.agente === 'claude'}{' e si può ancora riprendere da un terminale con «claude --resume»'}{/if}. File e worktree non vengono toccati.{/if}
-  </p>
+<Dialogo titolo={t('dialoghi:eliminaSessione.titolo', { nome: s?.nome ?? '' })} {chiudi}>
+  <p>{testo}</p>
   {#if errore}<p class="errore" role="alert">{errore}</p>{/if}
   <div class="azioni">
-    <button class="btn pericolo" disabled={lavoro} onclick={conferma}>{viva ? 'Ferma ed elimina' : 'Elimina'}</button>
-    <button class="btn" bind:this={annulla} onclick={chiudi}>Annulla</button>
+    <button class="btn pericolo" disabled={lavoro} onclick={conferma}>{viva ? t('dialoghi:fermaEdElimina') : t('dialoghi:elimina')}</button>
+    <button class="btn" bind:this={annulla} onclick={chiudi}>{t('dialoghi:annulla')}</button>
   </div>
 </Dialogo>
 

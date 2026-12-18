@@ -1,8 +1,14 @@
 import type { Sessione } from '../../domain/Sessioni/Aggregates/Sessione';
 import type { Result } from '../Common/Results/Result';
 
+/**
+ * Il motivo d'attesa di Claude Code che chiede se fidarsi della cartella. È un codice, non un testo: resta nella sessione
+ * (anche salvata) e la presentation lo traduce. Gli altri motivi arrivano dall'agente e si mostrano come sono.
+ */
+export const ATTESA_FIDUCIA_CARTELLA = 'ailab:fiducia-cartella';
+
 export interface EsitoAvvio {
-  /** L'agente parte fermo su una domanda all'utente; il testo dice quale. */
+  /** L'agente parte fermo su una domanda all'utente: ATTESA_FIDUCIA_CARTELLA o il testo dell'agente. */
   readonly inAttesa?: string;
 }
 

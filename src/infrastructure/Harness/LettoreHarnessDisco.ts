@@ -5,9 +5,13 @@ import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import type { ILettoreHarness, LetturaHarness } from '../../application/Harness/ILettoreHarness';
 import type { AmbitoHarness, CategoriaHarness, VoceHarness } from '../../domain/Harness/Voce';
+import { testoCodificato, type TestoCodificato } from '../../domain/Shared/TestoCodificato';
 import { leggiFrontmatter } from './Frontmatter';
 
-type Illeggibile = { percorso: string; motivo: string };
+type Illeggibile = { percorso: string; motivo: TestoCodificato };
+
+/** Una descrizione scritta da AI Lab: il testo di riferimento e il codice per tradurlo. */
+const scritta = (t: TestoCodificato) => ({ descrizione: t.testo, descrizioneCodificata: t });
 
 const leggi = (f: string) => { try { return readFileSync(f, 'utf8'); } catch { return undefined; } };
 const cartelle = (d: string) => { try { return readdirSync(d, { withFileTypes: true }).filter((x) => x.isDirectory()).map((x) => x.name); } catch { return []; } };
@@ -26,7 +30,7 @@ const modificato = (f: string) => { try { return statSync(f).mtime.toISOString()
 function json(f: string, illeggibili: Illeggibile[]): Record<string, unknown> | undefined {
   const t = leggi(f);
   if (t === undefined) return undefined;
-  try { return JSON.parse(t) as Record<string, unknown>; } catch (e) { illeggibili.push({ percorso: f, motivo: 'JSON non valido: ' + (e instanceof Error ? e.message : String(e)) }); return undefined; }
+  try { return JSON.parse(t) as Record<string, unknown>; } catch (e) { const dettaglio = e instanceof Error ? e.message : String(e); illeggibili.push({ percorso: f, motivo: testoCodificato('harness.jsonNonValido', 'JSON non valido: ' + dettaglio, { dettaglio }) }); return undefined; }
 }
 
 /** Le cartelle sopra quella del progetto, fino alla radice del disco (esclusa la home, che è «personale»). */
@@ -66,7 +70,7 @@ export class LettoreHarnessDisco implements ILettoreHarness {
   private istruzione(f: string, ambito: AmbitoHarness, voci: VoceHarness[]) {
     const t = leggi(f);
     if (t === undefined) return;
-    voci.push({ categoria: 'istruzioni', ambito, nome: basename(f), descrizione: `${t.split(/\r?\n/).length} righe`, percorso: f, caratteriAllAvvio: t.length, modificato: modificato(f) });
+    voci.push({ categoria: 'istruzioni', ambito, nome: basename(f), ...scritta(testoCodificato('harness.righe', `${t.split(/\r?\n/).length} righe`, { count: t.split(/\r?\n/).length })), percorso: f, caratteriAllAvvio: t.length, modificato: modificato(f) });
   }
 
   private markdown(categoria: CategoriaHarness, f: string, ambito: AmbitoHarness, voci: VoceHarness[], nomeDaCartella: boolean, plugin?: string) {
@@ -97,7 +101,7 @@ export class LettoreHarnessDisco implements ILettoreHarness {
     const permessi = (s.permissions ?? {}) as Record<string, unknown>;
     for (const tipo of ['allow', 'ask', 'deny'] as const) {
       const elenco = Array.isArray(permessi[tipo]) ? (permessi[tipo] as unknown[]) : [];
-      for (const regola of elenco) voci.push({ categoria: 'permessi', ambito, nome: String(regola), descrizione: tipo === 'allow' ? 'consentito senza chiedere' : tipo === 'ask' ? 'chiede sempre' : 'vietato', percorso: f, caratteriAllAvvio: 0 });
+      for (const regola of elenco) voci.push({ categoria: 'permessi', ambito, nome: String(regola), ...scritta(tipo === 'allow' ? testoCodificato('harness.permesso.allow', 'consentito senza chiedere') : tipo === 'ask' ? testoCodificato('harness.permesso.ask', 'chiede sempre') : testoCodificato('harness.permesso.deny', 'vietato')), percorso: f, caratteriAllAvvio: 0 });
     }
     const mcp = (s.mcpServers ?? {}) as Record<string, unknown>;
     for (const nome of Object.keys(mcp)) voci.push({ categoria: 'mcp', ambito, nome, descrizione: tipoMcp(mcp[nome]), percorso: f, caratteriAllAvvio: 0 });
@@ -132,7 +136,7 @@ export class LettoreHarnessDisco implements ILettoreHarness {
       if (!attivo) continue;
       const dove = installati[plugin]?.[0]?.installPath;
       const manifesto = dove ? (json(join(dove, '.claude-plugin', 'plugin.json'), []) ?? json(join(dove, 'plugin.json'), [])) : undefined;
-      voci.push({ categoria: 'plugin', ambito: 'personale', nome: plugin, descrizione: String(manifesto?.description ?? (dove ? '' : 'attivo ma non installato su questo PC')).slice(0, 300), percorso: dove ?? join(personale, 'settings.json'), caratteriAllAvvio: 0 });
+      voci.push({ categoria: 'plugin', ambito: 'personale', nome: plugin, ...(manifesto?.description === undefined && !dove ? scritta(testoCodificato('harness.nonInstallato', 'attivo ma non installato su questo PC')) : { descrizione: String(manifesto?.description ?? '').slice(0, 300) }), percorso: dove ?? join(personale, 'settings.json'), caratteriAllAvvio: 0 });
       if (dove) {
         this.contenuti(dove, 'plugin', voci, plugin);
         const mcp = json(join(dove, '.mcp.json'), []);
@@ -154,7 +158,7 @@ export class LettoreHarnessDisco implements ILettoreHarness {
     for (const s of cartelle(join(personale, 'skills')).filter((x) => !x.startsWith('.'))) { const f = join(personale, 'skills', s, 'SKILL.md'); if (existsSync(f)) this.markdown('skill', f, 'personale', voci, true); }
     for (const f of files(join(personale, 'prompts'), '.md')) this.markdown('comandi', f, 'personale', voci, false);
     const toml = leggi(join(personale, 'config.toml'));
-    if (toml) for (const m of toml.matchAll(/^\[mcp_servers\.([^\]]+)\]/gm)) voci.push({ categoria: 'mcp', ambito: 'personale', nome: m[1]!.replace(/^"|"$/g, ''), descrizione: 'da config.toml', percorso: join(personale, 'config.toml'), caratteriAllAvvio: 0 });
+    if (toml) for (const m of toml.matchAll(/^\[mcp_servers\.([^\]]+)\]/gm)) voci.push({ categoria: 'mcp', ambito: 'personale', nome: m[1]!.replace(/^"|"$/g, ''), ...scritta(testoCodificato('harness.daConfigToml', 'da config.toml')), percorso: join(personale, 'config.toml'), caratteriAllAvvio: 0 });
     return { voci, illeggibili };
   }
 }

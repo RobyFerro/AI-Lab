@@ -3,7 +3,7 @@ import { percorsoScelto, preferenzeDa, validaPreferenza, TEMI_TERMINALE } from '
 
 describe('Preferenze', () => {
   it('Senza niente di salvato valgono i predefiniti', () => {
-    expect(preferenzeDa({})).toEqual({ percorsi: { claude: '', codex: '', shell: '' }, notifiche: true, terminale: { carattere: '', dimensione: 13, peso: 'normale', interlinea: 1, spaziatura: 0, cursore: 'blocco', lampeggio: true, tema: 'ailab-scuro', storico: 10000, copiaSelezione: false, grassettoBrillante: true, contrasto: 1 } });
+    expect(preferenzeDa({})).toEqual({ percorsi: { claude: '', codex: '', shell: '' }, notifiche: true, lingua: 'sistema', terminale: { carattere: '', dimensione: 13, peso: 'normale', interlinea: 1, spaziatura: 0, cursore: 'blocco', lampeggio: true, tema: 'ailab-scuro', storico: 10000, copiaSelezione: false, grassettoBrillante: true, contrasto: 1 } });
   });
   it('Un percorso deve essere completo e portare a un programma; vuoto torna al PATH', () => {
     expect(validaPreferenza('percorso.codex', ' C:\\Strumenti\\codex.cmd ')).toEqual({ ok: true, valore: 'C:\\Strumenti\\codex.cmd' });

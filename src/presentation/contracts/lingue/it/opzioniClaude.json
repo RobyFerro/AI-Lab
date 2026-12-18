@@ -1,0 +1,185 @@
+{
+  "gruppi": {
+    "sperimentali": "Sperimentali",
+    "modello": "Modello e ragionamento",
+    "contesto": "Contesto",
+    "subagent": "Subagent e workflow",
+    "strumenti": "Strumenti",
+    "spegnere": "Funzioni da spegnere",
+    "rete": "Rete"
+  },
+  "opzioni": {
+    "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": {
+      "etichetta": "Agent teams",
+      "descrizione": "Squadre di agenti che lavorano insieme.",
+      "predefinito": "spento"
+    },
+    "CLAUDE_CODE_EXPERIMENTAL_CODE_MODE": {
+      "etichetta": "Code Mode",
+      "descrizione": "Le sessioni partono in Code Mode."
+    },
+    "CLAUDE_CODE_NO_FLICKER": {
+      "etichetta": "Rendering a schermo intero",
+      "descrizione": "Interfaccia a schermo intero nel terminale (anteprima di ricerca)."
+    },
+    "CLAUDE_CODE_ENABLE_PROMPT_SUGGESTION": {
+      "etichetta": "Suggerimenti di prompt",
+      "descrizione": "Propone il prossimo messaggio da scrivere."
+    },
+    "CLAUDE_CODE_FORK_SUBAGENT": {
+      "etichetta": "Subagent in modalità fork",
+      "descrizione": "I subagent partono dalla conversazione corrente.",
+      "predefinito": "acceso"
+    },
+    "CLAUDE_CODE_EFFORT_LEVEL": {
+      "etichetta": "Effort",
+      "descrizione": "Quanto ragiona il modello; «auto» lascia decidere a Claude Code."
+    },
+    "CLAUDE_CODE_SUBAGENT_MODEL": {
+      "etichetta": "Modello dei subagent",
+      "descrizione": "Alias (opus, sonnet, haiku…), nome del modello, o «inherit» per quello della sessione."
+    },
+    "CLAUDE_CODE_SUBAGENT_EFFORT": {
+      "etichetta": "Effort dei subagent",
+      "descrizione": "Effort predefinito di subagent e agenti dei workflow."
+    },
+    "MAX_THINKING_TOKENS": {
+      "etichetta": "Budget di ragionamento",
+      "descrizione": "Token di ragionamento; 0 lo spegne."
+    },
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": {
+      "etichetta": "Token di uscita per risposta",
+      "descrizione": "Tetto per richiesta, limitato a quello del modello.",
+      "predefinito": "quello del modello"
+    },
+    "CLAUDE_CODE_DISABLE_THINKING": {
+      "etichetta": "Spegni il ragionamento",
+      "descrizione": "Non chiede ragionamento al modello."
+    },
+    "CLAUDE_CODE_DISABLE_1M_CONTEXT": {
+      "etichetta": "Niente contesto da 1M",
+      "descrizione": "Non usa la finestra di contesto da un milione di token."
+    },
+    "CLAUDE_CODE_DISABLE_FAST_MODE": {
+      "etichetta": "Niente fast mode",
+      "descrizione": "Toglie la modalità veloce."
+    },
+    "DISABLE_AUTO_COMPACT": {
+      "etichetta": "Niente compattazione automatica",
+      "descrizione": "La conversazione non si compatta da sola."
+    },
+    "CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": {
+      "etichetta": "Soglia di compattazione (%)",
+      "descrizione": "Percentuale della finestra a cui scatta la compattazione."
+    },
+    "CLAUDE_CODE_AUTO_COMPACT_WINDOW": {
+      "etichetta": "Finestra di compattazione",
+      "descrizione": "Token della finestra usata per la compattazione automatica."
+    },
+    "CLAUDE_CODE_MAX_CONCURRENT_SUBAGENTS": {
+      "etichetta": "Subagent in parallelo",
+      "descrizione": "Quanti subagent lavorano insieme nella sessione.",
+      "predefinito": "almeno 20"
+    },
+    "CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH": {
+      "etichetta": "Livelli di subagent",
+      "descrizione": "Quanti livelli di subagent dentro subagent; 1 vieta l'annidamento."
+    },
+    "CLAUDE_CODE_WORKFLOW_MAX_CONCURRENT_AGENTS": {
+      "etichetta": "Agenti in parallelo nei workflow",
+      "descrizione": "Quanti agenti di un workflow lavorano insieme."
+    },
+    "CLAUDE_CODE_DISABLE_WORKFLOWS": {
+      "etichetta": "Niente workflow",
+      "descrizione": "Toglie i workflow."
+    },
+    "CLAUDE_CODE_DISABLE_EXPLORE_PLAN_AGENTS": {
+      "etichetta": "Niente agenti Explore e Plan",
+      "descrizione": "Toglie i subagent integrati Explore e Plan."
+    },
+    "CLAUDE_CODE_DISABLE_AGENT_VIEW": {
+      "etichetta": "Niente agenti in background",
+      "descrizione": "Toglie gli agenti in background e la loro vista."
+    },
+    "BASH_DEFAULT_TIMEOUT_MS": {
+      "etichetta": "Tempo massimo di un comando (ms)",
+      "descrizione": "Per i comandi Bash e PowerShell quando il modello non ne indica uno."
+    },
+    "BASH_MAX_TIMEOUT_MS": {
+      "etichetta": "Tempo massimo concedibile (ms)",
+      "descrizione": "Il tempo più lungo che il modello può chiedere per un comando."
+    },
+    "BASH_MAX_OUTPUT_LENGTH": {
+      "etichetta": "Uscita dei comandi riletta (caratteri)",
+      "descrizione": "Quanta uscita di un comando torna al modello."
+    },
+    "MCP_TIMEOUT": {
+      "etichetta": "Avvio dei server MCP (ms)",
+      "descrizione": "Quanto aspettare che un server MCP parta."
+    },
+    "MCP_TOOL_TIMEOUT": {
+      "etichetta": "Esecuzione di uno strumento MCP (ms)",
+      "descrizione": "Quanto può durare uno strumento MCP."
+    },
+    "MAX_MCP_OUTPUT_TOKENS": {
+      "etichetta": "Risposta di uno strumento MCP (token)",
+      "descrizione": "Token massimi di una risposta MCP."
+    },
+    "ENABLE_TOOL_SEARCH": {
+      "etichetta": "Ricerca degli strumenti MCP",
+      "descrizione": "true, false, auto o auto:N (soglia in percentuale del contesto)."
+    },
+    "CLAUDE_CODE_USE_POWERSHELL_TOOL": {
+      "etichetta": "Strumento PowerShell",
+      "descrizione": "Accende o spegne lo strumento PowerShell."
+    },
+    "CLAUDE_CODE_DISABLE_AUTO_MEMORY": {
+      "etichetta": "Niente memoria automatica",
+      "descrizione": "Claude non salva e non rilegge la memoria automatica."
+    },
+    "CLAUDE_CODE_DISABLE_CLAUDE_MDS": {
+      "etichetta": "Ignora i CLAUDE.md",
+      "descrizione": "Non carica nessun CLAUDE.md."
+    },
+    "CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING": {
+      "etichetta": "Niente checkpoint dei file",
+      "descrizione": "Toglie i checkpoint e /rewind del codice."
+    },
+    "CLAUDE_CODE_DISABLE_BACKGROUND_TASKS": {
+      "etichetta": "Niente comandi in background",
+      "descrizione": "I comandi non passano in background."
+    },
+    "CLAUDE_CODE_DISABLE_CRON": {
+      "etichetta": "Niente attività pianificate",
+      "descrizione": "Toglie le attività pianificate e /loop."
+    },
+    "DISABLE_AUTOUPDATER": {
+      "etichetta": "Niente aggiornamento automatico",
+      "descrizione": "Claude Code non si aggiorna da solo."
+    },
+    "CLAUDE_CODE_DISABLE_TERMINAL_TITLE": {
+      "etichetta": "Niente titolo del terminale",
+      "descrizione": "Claude Code non cambia il titolo del terminale."
+    },
+    "CLAUDE_CODE_DISABLE_FEEDBACK_SURVEY": {
+      "etichetta": "Niente sondaggi",
+      "descrizione": "Toglie i sondaggi sulla qualità."
+    },
+    "DISABLE_TELEMETRY": {
+      "etichetta": "Niente telemetria",
+      "descrizione": "Spegne la telemetria (vale anche il valore 0: per riaccenderla si toglie)."
+    },
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": {
+      "etichetta": "Niente traffico non essenziale",
+      "descrizione": "Spegne il traffico non essenziale (vale anche 0: per riaccenderlo si toglie)."
+    },
+    "API_TIMEOUT_MS": {
+      "etichetta": "Attesa di una risposta (ms)",
+      "descrizione": "Per ogni tentativo; 0 toglie il limite."
+    },
+    "CLAUDE_CODE_MAX_RETRIES": {
+      "etichetta": "Tentativi sulle richieste fallite",
+      "descrizione": "Quante volte ritenta una richiesta all'API."
+    }
+  }
+}

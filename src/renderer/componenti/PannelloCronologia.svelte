@@ -6,6 +6,7 @@
   import { quando } from '../formati';
   import { ui } from '../stato.svelte';
   import { untrack } from 'svelte';
+  import { t } from '../i18n.svelte';
 
   /** copia: nella pagina Git del progetto la cronologia è quella di una copia di lavoro, senza sessione. */
   let { copia, intero = false }: { copia?: { idProgetto: string; percorso: string }; intero?: boolean } = $props();
@@ -27,7 +28,7 @@
   const x = (j: number) => 8 + j * 12;
   const largGrafo = $derived(Math.min(16 + Math.max(1, ...(dati?.commit ?? []).map((c) => c.grafo.larghezza)) * 12, 220));
   const elenco = $derived(dati ? (soloSessione ? dati.commit.filter((c) => c.sessione?.id === s?.id) : dati.commit) : []);
-  const ORIGINE = { ade: 'dal pannello Commit di AI Lab', registro: "da git commit nel registro dell'agente" } as const;
+  const origine = (o: 'ade' | 'registro') => t(`git:cronologia.origine.${o}`);
   const autoreSessione = (c: CommitLogDto) => (c.sessione ? ui.sessioni.find((x) => x.id === c.sessione!.id) : undefined);
 
   async function carica(k: string, b: BersaglioDto) {
@@ -45,23 +46,23 @@
   }
 </script>
 
-<section data-pannello class="cronologia" class:incorporata={!!copia} class:intera={intero} aria-label="Cronologia Git" style:height={intero ? null : `${copia ? misure.gitCronologia : misure.cronologia}px`}>
+<section data-pannello class="cronologia" class:incorporata={!!copia} class:intera={intero} aria-label={t('git:cronologia.etichetta')} style:height={intero ? null : `${copia ? misure.gitCronologia : misure.cronologia}px`}>
   <header>
-    <h2>{copia ? 'Cronologia' : 'Cronologia Git'}</h2>
+    <h2>{copia ? t('git:cronologia.titoloCopia') : t('git:cronologia.titolo')}</h2>
     {#if dati}<span class="secondario piccolo">{progetto?.nome} · {dati.ramo}</span>{/if}
     <span class="spazio"></span>
-    <button class="filtro" class:sel={tutti} aria-pressed={tutti} title="Mostra i commit di tutti i rami, locali e remoti, e dei tag" onclick={() => (tutti = !tutti)}>Tutti i rami</button>
-    {#if s}<button class="filtro" class:sel={soloSessione} aria-pressed={soloSessione} onclick={() => (soloSessione = !soloSessione)}>Solo i commit di questa sessione</button>{/if}
-    {#if !copia}<button class="icona" aria-label="Nascondi la cronologia" title="Nascondi (Alt+9)" onclick={() => (ui.cronologia = false)}><Icona nome="nascondi" /></button>{/if}
+    <button class="filtro" class:sel={tutti} aria-pressed={tutti} title={t('git:cronologia.tuttiRamiSpiegazione')} onclick={() => (tutti = !tutti)}>{t('git:cronologia.tuttiRami')}</button>
+    {#if s}<button class="filtro" class:sel={soloSessione} aria-pressed={soloSessione} onclick={() => (soloSessione = !soloSessione)}>{t('git:cronologia.soloSessione')}</button>{/if}
+    {#if !copia}<button class="icona" aria-label={t('git:cronologia.nascondi')} title={t('git:cronologia.nascondiSpiegazione')} onclick={() => (ui.cronologia = false)}><Icona nome="nascondi" /></button>{/if}
   </header>
   {#if !bersaglio}
-    <p class="secondario vuoto">Scegli una sessione per vedere la cronologia della sua copia di lavoro.</p>
+    <p class="secondario vuoto">{t('git:cronologia.scegliSessione')}</p>
   {:else if !dati}
-    <p class="secondario vuoto">{motivo || 'Lettura…'}</p>
+    <p class="secondario vuoto">{motivo || t('git:lettura')}</p>
   {:else}
     <div class="due">
-      <div class="elenco" role="listbox" aria-label="Commit">
-        {#if elenco.length === 0}<p class="secondario vuoto">{soloSessione ? "Nessun commit attribuito a questa sessione. AI Lab li riconosce quando li fai dal pannello Commit o, per Claude Code, quando l'agente lancia git commit." : 'Nessun commit.'}</p>{/if}
+      <div class="elenco" role="listbox" aria-label={t('git:cronologia.elenco')}>
+        {#if elenco.length === 0}<p class="secondario vuoto">{soloSessione ? t('git:cronologia.nessunoDellaSessione') : t('git:cronologia.nessuno')}</p>{/if}
         {#each elenco as c (c.hash)}
           {@const di = autoreSessione(c)}
           <button class="commit" class:sel={scelto?.hash === c.hash} role="option" aria-selected={scelto?.hash === c.hash} onclick={() => scegli(c)}>
@@ -75,8 +76,8 @@
             <span class="titolo tronca">{c.titolo}</span>
             {#if c.riferimenti[0]}<span class="rif" class:remoto={c.riferimenti[0].includes('/')} title={c.riferimenti.join(', ')}>{c.riferimenti[0].replace(/^tag: /, '')}</span>{/if}
             {#if c.riferimenti.length > 1}<span class="secondario piccolo" title={c.riferimenti.join(', ')}>+{c.riferimenti.length - 1}</span>{/if}
-            {#if c.nonInviato}<span class="secondario" title="Non ancora inviato al remoto">↑</span>{/if}
-            {#if di && c.sessione}<span class="di" title="Fatto da «{di.nome}» ({ORIGINE[c.sessione.origine]})"><TesseraAgente id={di.agente} /></span>{/if}
+            {#if c.nonInviato}<span class="secondario" title={t('git:cronologia.nonInviato')}>↑</span>{/if}
+            {#if di && c.sessione}<span class="di" title={t('git:cronologia.fattoDaCon', { nome: di.nome, origine: origine(c.sessione.origine) })}><TesseraAgente id={di.agente} /></span>{/if}
             <span class="autore tronca secondario">{c.autore}</span>
             <span class="data secondario">{quando(c.data, ui.adesso)}</span>
             <span class="hash secondario">{c.hashCorto}</span>
@@ -87,13 +88,13 @@
         {#if scelto}
           <p class="forte">{scelto.titolo}</p>
           <p class="secondario piccolo">{scelto.hashCorto} · {scelto.autore} · {quando(scelto.data, ui.adesso)}</p>
-          {#if scelto.sessione}{@const di = autoreSessione(scelto)}<p class="piccolo">Fatto da «{di?.nome ?? 'sessione tolta dall\'elenco'}» <span class="secondario">({ORIGINE[scelto.sessione.origine]})</span></p>{/if}
-          {#if scelto.nonInviato}<span class="rif">Non ancora inviato al remoto</span>{/if}
+          {#if scelto.sessione}{@const di = autoreSessione(scelto)}<p class="piccolo">{di ? t('git:cronologia.fattoDa', { nome: di.nome }) : t('git:cronologia.fattoDaTolta')} <span class="secondario">({origine(scelto.sessione.origine)})</span></p>{/if}
+          {#if scelto.nonInviato}<span class="rif">{t('git:cronologia.nonInviato')}</span>{/if}
           <ul>
             {#each file as f (f.percorso)}<li><span class="tronca mono">{f.percorso}</span><span class="mono">{#if f.aggiunte != null}<span class="piu">+{f.aggiunte}</span> <span class="meno">-{f.rimozioni}</span>{/if}</span></li>{/each}
           </ul>
         {:else}
-          <p class="secondario">Scegli un commit per vederne i file.</p>
+          <p class="secondario">{t('git:cronologia.scegliCommit')}</p>
         {/if}
       </div>
     </div>

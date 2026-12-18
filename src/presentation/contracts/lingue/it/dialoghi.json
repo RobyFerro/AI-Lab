@@ -1,0 +1,91 @@
+{
+  "annulla": "Annulla",
+  "chiudi": "Chiudi",
+  "chiudiEsc": "Chiudi (Esc)",
+  "elimina": "Elimina",
+  "fermaEdElimina": "Ferma ed elimina",
+  "sfoglia": "Sfoglia…",
+  "eliminaSessione": {
+    "titolo": "Eliminare «{{nome}}»?",
+    "inEsecuzione": "La sessione è in esecuzione: verrà fermata, e il turno in corso può restare a metà.",
+    "esce": "La sessione esce da AI Lab e non ricompare.",
+    "shell": "Sul disco non cambia nulla.",
+    "agente": "La conversazione dell’agente resta salvata sul disco. File e worktree non vengono toccati.",
+    "agenteClaude": "La conversazione dell’agente resta salvata sul disco e si può ancora riprendere da un terminale con «{{comando}}». File e worktree non vengono toccati."
+  },
+  "eliminaSessioni": {
+    "titolo_one": "Eliminare {{count}} sessione?",
+    "titolo_other": "Eliminare {{count}} sessioni?",
+    "inEsecuzione_one": "Una è in esecuzione: verrà fermata, e il turno in corso può restare a metà.",
+    "inEsecuzione_other": "{{count}} sono in esecuzione: verranno fermate, e il turno in corso può restare a metà.",
+    "testo": "Le sessioni escono da AI Lab e non ricompaiono. Le conversazioni degli agenti restano salvate sul disco; file e worktree non vengono toccati.",
+    "voceInEsecuzione": "— in esecuzione",
+    "altre_one": "e un’altra",
+    "altre_other": "e altre {{count}}",
+    "esitoParziale": "Eliminate {{fatte}}; non eliminate {{falliti}}:",
+    "esitoNullo": "Non eliminate {{falliti}}:",
+    "erroreVoce": "«{{nome}}»: {{errore}}",
+    "elimino": "Elimino…"
+  },
+  "interrompi": {
+    "titolo": "Interrompere «{{nome}}»?",
+    "shell": "La shell si chiude subito, e con lei ogni comando in corso.",
+    "agente": "L’agente si ferma subito: il turno in corso può restare a metà, con modifiche ai file già scritte. La conversazione resta salvata e la puoi riprendere.",
+    "pulsante": "Interrompi"
+  },
+  "nonRiprendibile": {
+    "titolo": "Impossibile riprendere",
+    "testo": "La conversazione di «{{nome}}» non è più tra quelle conservate dall’agente. La sessione resta salvata: puoi avviarla da capo.",
+    "avvia": "Avvia da capo"
+  },
+  "chiusura": {
+    "titolo": "Chiudere AI Lab?",
+    "nonSalvato": "«{{file}}» ha modifiche non salvate: chiudendo vanno perse.",
+    "nonSalvati": "{{n}} file hanno modifiche non salvate: chiudendo vanno perse.",
+    "aperte_one": "Una sessione è ancora aperta. Chiudendo, gli agenti si fermano subito; alla riapertura di AI Lab le sessioni ripartono da dove erano.",
+    "aperte_other": "{{count}} sessioni sono ancora aperte. Chiudendo, gli agenti si fermano subito; alla riapertura di AI Lab le sessioni ripartono da dove erano.",
+    "resto_one": "e un’altra che non sta lavorando",
+    "resto_other": "e altre {{count}} che non stanno lavorando",
+    "chiudiEInterrompi": "Chiudi e interrompi",
+    "chiudiSenzaSalvare": "Chiudi senza salvare"
+  },
+  "togliProgetto": {
+    "titolo": "Togliere «{{nome}}» dall’elenco?",
+    "testo": "AI Lab dimentica il progetto. Sul disco non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.",
+    "testoSessioni_one": "AI Lab dimentica il progetto e la sua sessione salvata. Sul disco non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.",
+    "testoSessioni_other": "AI Lab dimentica il progetto e le sue {{count}} sessioni salvate. Sul disco non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.",
+    "pulsante": "Togli dall’elenco"
+  },
+  "progetto": {
+    "titolo": "Aggiungi un progetto",
+    "modi": "Da dove parte il progetto",
+    "esistente": "Cartella esistente",
+    "nuova": "Nuova cartella",
+    "dentro": "Dentro",
+    "cartella": "Cartella",
+    "nome": "Nome",
+    "segnapostoCartella": "nuovo-progetto",
+    "segnapostoNome": "il nome della cartella",
+    "conGit": "Crea un repository Git (ramo main, con un primo commit vuoto per poter fare subito i worktree)",
+    "anteprima": "Verrà creata",
+    "creato": "Progetto creato. {{avviso}}",
+    "creo": "Creo…",
+    "crea": "Crea il progetto",
+    "trovato": "Trovato nella cartella",
+    "git": "Repository Git",
+    "gitRamo": "Repository Git, ramo di base {{ramo}}",
+    "worktree_one": "{{count}} worktree già presente: entra nel progetto",
+    "worktree_other": "{{count}} worktree già presenti: entrano nel progetto",
+    "nessunGit": "Nessun repository Git",
+    "claude": "Per Claude Code: {{elenco}}",
+    "claudeNulla": "Per Claude Code: nulla. Partirebbe con le sole impostazioni personali",
+    "codex": "Per Codex: {{file}}",
+    "codexNulla": "Per Codex: nulla. Partirebbe con le sole impostazioni personali",
+    "skill_one": "{{count}} skill",
+    "skill_other": "{{count}} skill",
+    "agenti_one": "{{count}} agente",
+    "agenti_other": "{{count}} agenti",
+    "senzaGit": "Una cartella senza Git si può aggiungere lo stesso: resta senza worktree finché non diventa un repository.",
+    "aggiungi": "Aggiungi il progetto"
+  }
+}

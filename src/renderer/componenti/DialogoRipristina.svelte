@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   const d = $derived(ui.dialogo?.tipo === 'ripristina' ? ui.dialogo : null);
   const chiudi = () => (ui.dialogo = null);
@@ -10,17 +11,17 @@
 </script>
 
 {#if d}
-  <Dialogo titolo={d.file.length === 1 ? 'Ripristinare il file?' : `Ripristinare ${d.file.length} file?`} {chiudi}>
-    <p>Le modifiche non ancora salvate in un commit andranno perse e non si possono recuperare.{#if nuovi}{' '}{nuovi === 1 ? 'Il file non versionato viene cancellato.' : `I ${nuovi} file non versionati vengono cancellati.`}{/if}</p>
+  <Dialogo titolo={t('git:dialogoRipristina.titolo', { count: d.file.length })} {chiudi}>
+    <p>{t('git:dialogoRipristina.testo')}{#if nuovi}{' '}{t('git:dialogoRipristina.nuovi', { count: nuovi })}{/if}</p>
     <div class="elenco">
       {#each d.file.slice(0, 8) as f (f.percorso)}
-        <div class="riga"><span class="tronca" title={f.percorso}>{f.percorso}</span>{#if f.nuovo}<span class="secondario piccolo">nuovo</span>{:else if f.aggiunte != null}<span class="conta"><span class="piu">+{f.aggiunte}</span> <span class="meno">-{f.rimozioni ?? 0}</span></span>{/if}</div>
+        <div class="riga"><span class="tronca" title={f.percorso}>{f.percorso}</span>{#if f.nuovo}<span class="secondario piccolo">{t('git:nuovo')}</span>{:else if f.aggiunte != null}<span class="conta"><span class="piu">+{f.aggiunte}</span> <span class="meno">-{f.rimozioni ?? 0}</span></span>{/if}</div>
       {/each}
-      {#if d.file.length > 8}<p class="secondario piccolo">e altri {d.file.length - 8}</p>{/if}
+      {#if d.file.length > 8}<p class="secondario piccolo">{t('git:eAltri', { n: d.file.length - 8 })}</p>{/if}
     </div>
     <div class="azioni">
-      <button class="btn pericolo" onclick={() => { const c = d.conferma; chiudi(); c(); }}>Ripristina</button>
-      <button class="btn" bind:this={annulla} onclick={chiudi}>Annulla</button>
+      <button class="btn pericolo" onclick={() => { const c = d.conferma; chiudi(); c(); }}>{t('git:dialogoRipristina.conferma')}</button>
+      <button class="btn" bind:this={annulla} onclick={chiudi}>{t('git:annulla')}</button>
     </div>
   </Dialogo>
 {/if}

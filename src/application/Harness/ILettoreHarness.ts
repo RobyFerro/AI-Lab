@@ -1,9 +1,10 @@
 import type { VoceHarness } from '../../domain/Harness/Voce';
+import type { TestoCodificato } from '../../domain/Shared/TestoCodificato';
 
 export interface LetturaHarness {
   readonly voci: readonly VoceHarness[];
   /** File che esistono ma non si leggono (JSON rovinato, permessi): li si segnala invece di tacerli. */
-  readonly illeggibili: readonly { readonly percorso: string; readonly motivo: string }[];
+  readonly illeggibili: readonly { readonly percorso: string; readonly motivo: TestoCodificato }[];
 }
 
 /** Ciò che un agente trova quando parte in una cartella. Sola lettura. */

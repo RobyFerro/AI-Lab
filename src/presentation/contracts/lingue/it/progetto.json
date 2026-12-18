@@ -1,0 +1,292 @@
+{
+  "sezioni": {
+    "riepilogo": "Riepilogo",
+    "harness": "Harness",
+    "worktree": "Worktree",
+    "attivita": "Attività",
+    "impostazioni": "Impostazioni"
+  },
+  "generale": {
+    "copie_one": "{{count}} copia di lavoro",
+    "copie_other": "{{count}} copie di lavoro",
+    "sessioni_one": "{{count}} sessione",
+    "sessioni_other": "{{count}} sessioni",
+    "nuovaSessione": "Nuova sessione",
+    "nuoveSessioni": "Nuove sessioni",
+    "nessunaSessione": "Nessuna sessione in questo progetto.",
+    "token": "{{token}} token",
+    "lettura": "Lettura…",
+    "daGuardare": "Da guardare",
+    "mostraNellaCartella": "Mostra nella cartella",
+    "riprendi": "Riprendi",
+    "apri": "Apri",
+    "altri_one": "e altri {{count}}",
+    "altri_other": "e altri {{count}}",
+    "statoDa": "{{stato}} da {{tempo}}",
+    "turnoConclusoAlle": "Turno concluso alle {{ora}}"
+  },
+  "casa": {
+    "etichetta": "Progetto {{nome}}",
+    "ramoBase": "ramo di base {{ramo}}",
+    "senzaGit": "senza Git",
+    "sezioni": "Sezioni del progetto"
+  },
+  "attivita": {
+    "descrizione": "Quanto hanno lavorato gli agenti su questo progetto, letto dai loro registri.",
+    "lettura": "Lettura dei registri…",
+    "oggi": "Oggi",
+    "oggiBreve": "oggi",
+    "unaRigaPerSessione": "una riga per sessione",
+    "colonne": {
+      "sessione": "Sessione",
+      "turni": "Turni",
+      "tempo": "Tempo",
+      "token": "Token",
+      "daCache": "Da cache"
+    },
+    "totaleOggi": "Totale di oggi",
+    "ultimi7Giorni": "Ultimi 7 giorni",
+    "grafico": "Token per giorno negli ultimi 7 giorni: {{valori}}",
+    "colonnaGiorno": "{{giorno}}: {{token}} token",
+    "perAgente": "Per agente, oggi",
+    "conversazioniDaRiprendere": "Conversazioni da riprendere",
+    "daRiprendere": "Da riprendere {{quando}}",
+    "nota": "Per Claude Code i numeri vengono dai suoi registri. Per Codex AI Lab conosce solo lo stato; una shell non riporta nulla."
+  },
+  "git": {
+    "cartellaPrincipale": "cartella principale",
+    "nonRepository": "«{{nome}}» non è un repository Git.",
+    "letturaCopie": "Lettura delle copie di lavoro…",
+    "copiaDiLavoro": "Copia di lavoro",
+    "headStaccato": "HEAD staccato",
+    "avanti": "Commit non ancora inviati al remoto",
+    "indietro": "Commit del remoto non ancora presi",
+    "sessioniQui_one": "{{count}} sessione lavora qui",
+    "sessioniQui_other": "{{count}} sessioni lavorano qui",
+    "tornaModifiche": "Torna a modifiche e cronologia (Esc)",
+    "mostraGrafo": "Mostra il grafo dei commit a tutta pagina",
+    "riduciGrafo": "Riduci il grafo",
+    "grafoIntero": "Grafo a pagina intera",
+    "larghezzaModifiche": "Larghezza delle modifiche",
+    "altezzaCronologia": "Altezza della cronologia",
+    "scegliFile": "Scegli un file a sinistra per vederne le differenze."
+  },
+  "harness": {
+    "descrizione": "Ciò che un agente trova quando parte in questo progetto. Qui si guarda soltanto.",
+    "agente": "Agente",
+    "categorie": {
+      "istruzioni": "Istruzioni",
+      "skill": "Skill",
+      "agenti": "Agenti",
+      "comandi": "Comandi",
+      "hook": "Hook",
+      "mcp": "Server MCP",
+      "permessi": "Permessi",
+      "plugin": "Plugin"
+    },
+    "categorieEtichetta": "Categorie",
+    "ambiti": {
+      "progetto": {
+        "nome": "Del progetto",
+        "nota": "nel repository: le trova chiunque ci lavori"
+      },
+      "locale": {
+        "nome": "Locali",
+        "nota": "solo su questo PC, fuori dal versionamento"
+      },
+      "superiore": {
+        "nome": "Da cartelle superiori",
+        "nota": "valgono anche qui perché il progetto sta dentro"
+      },
+      "plugin": {
+        "nome": "Da plugin",
+        "nota": "arrivano con un plugin acceso"
+      },
+      "personale": {
+        "nome": "Personali",
+        "nota": "valgono per te in ogni progetto"
+      }
+    },
+    "nomeDoppio": "nome doppio",
+    "nomeDoppioDi": "«{{nome}}»: nome doppio",
+    "pesoCategoria": "{{categoria}} {{token}}",
+    "pesoStimato": "Peso stimato sul contesto, a ogni avvio",
+    "circaToken": "circa {{token}} token",
+    "stima": "Stima dalla lunghezza dei file · strumenti MCP non contati",
+    "illeggibile": "{{file}}: non si legge",
+    "tok": "{{token}} tok",
+    "nessunaVoce": "Nessuna voce in «{{categoria}}» per {{agente}}.",
+    "doveSta": "Dove sta",
+    "ultimaModifica": "Ultima modifica",
+    "allAvvio": "All'avvio",
+    "plugin": "Plugin",
+    "cosaContiene": "Cosa contiene",
+    "apriFile": "Apri il file",
+    "scegliVoce": "Scegli una voce per vederne il dettaglio."
+  },
+  "impostazioni": {
+    "descrizione": "Ciò che decidi tu per questo progetto: le nuove sessioni partono da qui.",
+    "salvataggio": "Salvataggio…",
+    "salvato": "Salvato",
+    "progetto": {
+      "titolo": "Progetto",
+      "nome": "Nome",
+      "cartella": "Cartella",
+      "ramoBase": "Ramo di base",
+      "nonTrovato": "non trovato",
+      "notaRamoBase": "I nuovi worktree partono da qui; «avanti» e «indietro» si misurano rispetto a lui.",
+      "senzaGit": "La cartella non è un repository: niente worktree finché non lo diventa."
+    },
+    "sessioni": {
+      "agente": "Agente predefinito",
+      "modello": "Modello",
+      "modelloPredefinito": "Predefinito dell’agente",
+      "notaModello": "Vuoto: quello che l’agente usa di solito. Passato all’avvio con {{opzione}}.",
+      "doveLavorano": "Dove lavorano",
+      "doveLavoranoEtichetta": "Dove lavorano le nuove sessioni",
+      "inWorktree": "In un worktree dedicato",
+      "inWorktreeNota": "Ogni nuova sessione ha la sua copia di lavoro e il suo ramo.",
+      "inPrincipale": "Nella cartella principale",
+      "inPrincipaleNota": "Le nuove sessioni condividono file, ramo e commit.",
+      "cartellaWorktree": "Cartella dei worktree",
+      "fileDaCopiare": "File locali da copiare",
+      "nessunFileTrovato": "Nessun file trovato",
+      "nessuno": "Nessuno",
+      "notaFileDaCopiare": "Sono quelli elencati in {{file}}: non stanno nel repository, quindi un worktree nuovo non li avrebbe.",
+      "comandoPreparazione": "Comando di preparazione",
+      "esempioComando": "es. {{comando}}",
+      "notaComando": "Eseguito in PowerShell in ogni worktree nuovo, prima di avviare l’agente."
+    },
+    "note": {
+      "titolo": "Note del progetto",
+      "nota": "Restano in AI Lab: gli agenti non le leggono. Le istruzioni per gli agenti stanno nei loro file, che vedi in Harness."
+    },
+    "claude": {
+      "titolo": "Opzioni di Claude",
+      "nota": "Variabili d'ambiente per le sessioni di Claude Code di questo progetto: cambiano quelle di AI Lab, e ogni sessione può cambiarle ancora.",
+      "pulsante": "Opzioni di Claude…"
+    },
+    "doveStanno": {
+      "titolo": "Dove stanno",
+      "testo": "In AI Lab, su questo PC. Nel repository non viene scritto nulla."
+    },
+    "togli": {
+      "titolo": "Togliere il progetto",
+      "nota": "AI Lab dimentica il progetto e le sue sessioni salvate. Cartella, worktree e conversazioni degli agenti restano dove sono.",
+      "pulsante": "Togli dall’elenco…"
+    }
+  },
+  "riepilogo": {
+    "terminataConErrore": "«{{nome}}» è terminata con errore",
+    "stessaCartella_one": "{{count}} sessione nella stessa cartella",
+    "stessaCartella_other": "{{count}} sessioni nella stessa cartella",
+    "siPuoRimuovere": "«{{nome}}» si può rimuovere",
+    "riga": {
+      "statoDa": "{{stato}} da {{tempo}} · {{agente}}",
+      "turnoConcluso": "Turno concluso alle {{ora}} · {{agente}}",
+      "daRiprendere": "Da riprendere · {{quando}} · {{agente}}",
+      "daRiprendereAlle": "Da riprendere · {{quando}} alle {{ora}} · {{agente}}"
+    },
+    "filtri": {
+      "tutte": "Tutte",
+      "tiAspettano": "Ti aspettano",
+      "alLavoro": "Al lavoro",
+      "conErrore": "Con errore"
+    },
+    "tessere": {
+      "aperte": "Sessioni aperte",
+      "di": "di {{n}}",
+      "tiAspettano": "Ti aspettano",
+      "da": "da {{tempo}}",
+      "nessuna": "nessuna",
+      "tokenOggi": "Token di oggi",
+      "piuCache": "più {{token}} letti da cache",
+      "soloLeggibili": "solo sessioni con registro leggibile",
+      "tempoAgenti": "Tempo degli agenti",
+      "sommaOggi": "somma delle sessioni di oggi"
+    },
+    "harness": {
+      "voci_one": "Claude Code {{count}} voce · Codex {{codex}}",
+      "voci_other": "Claude Code {{count}} voci · Codex {{codex}}",
+      "peso": "circa {{token}} token a ogni avvio di Claude Code"
+    },
+    "worktree": {
+      "copieRamo_one": "{{count}} copia di lavoro · ramo {{ramo}}",
+      "copieRamo_other": "{{count}} copie di lavoro · ramo {{ramo}}",
+      "senzaGit": "Senza Git: nessun worktree",
+      "condividono_one": "{{count}} sessione condivide la stessa cartella",
+      "condividono_other": "{{count}} sessioni condividono la stessa cartella",
+      "ogniCopia": "ogni copia ha le sue sessioni"
+    },
+    "nuove": {
+      "agente": "{{agente}} · nella cartella principale",
+      "nota": "scegli dove lavora quando la crei"
+    },
+    "sessioni": "Sessioni del progetto",
+    "filtra": "Filtra le sessioni",
+    "ultimeRighe": "Ultime righe del terminale",
+    "nonInEsecuzione": "Sessione non in esecuzione",
+    "contesto": "contesto {{p}}%",
+    "nessunDato": "nessun dato",
+    "rispondi": "Rispondi"
+  },
+  "worktree": {
+    "origine": {
+      "principale": "principale",
+      "ade": "creato da AI Lab",
+      "claude": "creato da Claude Code",
+      "altro": "worktree"
+    },
+    "base": {
+      "eBase": "è il ramo di base",
+      "unito": "già unito in {{base}}",
+      "pari": "pari a {{base}}",
+      "avantiIndietro_one": "{{count}} commit avanti, {{indietro}} indietro rispetto a {{base}}",
+      "avantiIndietro_other": "{{count}} commit avanti, {{indietro}} indietro rispetto a {{base}}",
+      "avanti_one": "{{count}} commit avanti rispetto a {{base}}",
+      "avanti_other": "{{count}} commit avanti rispetto a {{base}}",
+      "indietro_one": "{{count}} indietro rispetto a {{base}}",
+      "indietro_other": "{{count}} indietro rispetto a {{base}}"
+    },
+    "adesso": "adesso",
+    "daSapere": {
+      "titolo": "Da sapere",
+      "niente": "Niente da segnalare.",
+      "stessaCartella_one": "{{count}} sessione lavora in questa cartella.",
+      "stessaCartella_other": "{{count}} sessioni lavorano in questa cartella: vedono gli stessi file e lo stesso ramo, e i loro commit si mescolano.",
+      "fileComune": "«{{file}}» è modificato anche in «{{altra}}»: quando i due rami si uniranno potrebbe servire una correzione a mano.",
+      "fileComuniAltri_one": "«{{file}}» e altri {{count}} sono modificati anche in «{{altra}}»: quando i due rami si uniranno potrebbe servire una correzione a mano.",
+      "fileComuniAltri_other": "«{{file}}» e altri {{count}} sono modificati anche in «{{altra}}»: quando i due rami si uniranno potrebbe servire una correzione a mano.",
+      "principale": "È la cartella da cui nascono gli altri worktree: da qui non si rimuove.",
+      "rimovibile": "Il ramo è già in {{base}} e non ci sono modifiche: si può rimuovere."
+    },
+    "senzaGit": "«{{nome}}» non è un repository Git: le sessioni lavorano tutte nella sua cartella. Per avere copie di lavoro separate inizializza Git nella cartella, poi torna qui.",
+    "descrizione": "Copie di lavoro del repository, ognuna sul suo ramo e con le sue sessioni.",
+    "nuovo": "Nuovo worktree…",
+    "avviso_one": "«{{nome}}» ospita {{count}} sessione nella stessa cartella. Per tenerle separate, avvia le prossime in un worktree dedicato.",
+    "avviso_other": "«{{nome}}» ospita {{count}} sessioni nella stessa cartella. Per tenerle separate, avvia le prossime in un worktree dedicato.",
+    "nuovaSessioneWorktree": "Nuova sessione in un worktree",
+    "lettura": "Leggo le copie di lavoro e le loro modifiche…",
+    "sessioniAffollate_one": "{{count}} sessione, {{stessa}} nella stessa cartella",
+    "sessioniAffollate_other": "{{count}} sessioni, {{stessa}} nella stessa cartella",
+    "copieDiLavoro": "Copie di lavoro",
+    "colonne": {
+      "worktree": "Worktree",
+      "ramo": "Ramo",
+      "modifiche": "Modifiche",
+      "sessioni": "Sessioni",
+      "attivita": "Attività"
+    },
+    "file_one": "{{count}} file",
+    "file_other": "{{count}} file",
+    "nessuna": "nessuna",
+    "nessuno": "nessuno",
+    "dettaglio": "Dettaglio di {{nome}}",
+    "nuovaSessioneQui": "Nuova sessione qui",
+    "rimuovi": "Rimuovi…",
+    "commitNonIn": "Commit non ancora in {{base}}",
+    "commitNonInBase": "Commit non ancora nel ramo di base",
+    "modificheNonInCommit": "Modifiche non ancora in un commit",
+    "nuovoFile": "nuovo"
+  }
+}

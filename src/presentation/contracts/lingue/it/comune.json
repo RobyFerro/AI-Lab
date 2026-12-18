@@ -1,0 +1,40 @@
+{
+  "nomeLingua": "Italiano",
+  "notifica": {
+    "tiAspetta": {
+      "titolo": "{{nome}} ti aspetta",
+      "testo": "Rispondi nel suo terminale."
+    }
+  },
+  "sistema": {
+    "scegliCartella": "Scegli la cartella del progetto",
+    "scegliProgramma": "Scegli il programma",
+    "programmi": "Programmi"
+  },
+  "stato": {
+    "mai-avviata": "Mai avviata",
+    "al-lavoro": "Al lavoro",
+    "ti-aspetta": "Ti aspetta",
+    "turno-concluso": "Turno concluso",
+    "attiva": "Shell aperta",
+    "errore": "Terminata con errore",
+    "da-riprendere": "Da riprendere",
+    "chiusa": "Chiusa"
+  },
+  "formati": {
+    "nonDisponibile": "non disponibile",
+    "minuti": "{{m}} min",
+    "oreMinuti": "{{h}} h {{m}} min",
+    "ora": "ora",
+    "ore": "{{h}} h",
+    "giorni": "{{g}} g",
+    "ieri": "ieri"
+  },
+  "lingua": {
+    "titolo": "Lingua",
+    "parole": "lingua language interfaccia italiano inglese english sistema",
+    "etichetta": "Lingua dell’interfaccia",
+    "sistema": "Lingua del sistema ({{lingua}})",
+    "aiuto": "Con la lingua del sistema AI Lab segue Windows; se quella lingua non c’è, usa l’inglese. Il cambio vale subito."
+  }
+}

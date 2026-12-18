@@ -1,0 +1,165 @@
+{
+  "titolo": "Settings",
+  "sezioni": "Settings sections",
+  "cerca": "Search settings",
+  "albero": "Sections",
+  "nonApplicate": "Changes not applied",
+  "nessunRisultato": "No settings for “{{testo}}”.",
+  "predefiniti": "Reset to defaults",
+  "predefinitiAiuto": "Reset all terminal settings to AI Lab's defaults",
+  "lettura": "Loading settings…",
+  "gruppi": {
+    "terminale": "Terminal",
+    "agenti": "Agents"
+  },
+  "pagine": {
+    "aspetto": {
+      "titolo": "Colors and fonts",
+      "parole": "theme colors color font size weight line height spacing preview"
+    },
+    "comportamento": {
+      "titolo": "Behavior",
+      "parole": "cursor blink contrast history lines scrollback copy selection clipboard bold bright"
+    },
+    "agenti": {
+      "titolo": "Programs",
+      "parole": "path claude code codex powershell shell program executable"
+    },
+    "claude": {
+      "titolo": "Claude Code options",
+      "parole": "environment variables env experimental model subagent limits tokens options claude"
+    },
+    "notifiche": {
+      "titolo": "Notifications",
+      "parole": "notification windows alert waiting foreground"
+    }
+  },
+  "aspetto": {
+    "tema": "Theme",
+    "temaColori": "Color theme",
+    "variante": {
+      "scuro": "{{nome}} Dark",
+      "chiaro": "{{nome}} Light"
+    },
+    "carattere": "Font",
+    "famiglia": "Family",
+    "famigliaAiuto": "Empty: AI Lab's font. The list suggests the installed monospaced fonts.",
+    "dimensione": "Size",
+    "peso": "Weight",
+    "pesoEtichetta": "Font weight",
+    "pesi": {
+      "leggero": "Light",
+      "normale": "Normal",
+      "medio": "Medium"
+    },
+    "interlinea": "Line height",
+    "spaziatura": "Letter spacing"
+  },
+  "comportamento": {
+    "cursore": "Cursor",
+    "forma": "Shape",
+    "formaEtichetta": "Cursor shape",
+    "forme": {
+      "blocco": "Block",
+      "barra": "Bar",
+      "sottolineato": "Underline"
+    },
+    "lampeggia": "Blink",
+    "leggibilita": "Readability",
+    "contrasto": "Minimum contrast",
+    "contrastoSpento": "off",
+    "contrastoAiuto": "Lightens or darkens text that is hard to read against the background.",
+    "grassettoBrillante": "Draw bold text in bright colors",
+    "testo": "Text",
+    "storico": "Scrollback",
+    "righe": "lines",
+    "storicoAiuto": "How many past lines you can scroll back to.",
+    "copiaSelezione": "Copy selected text to the clipboard"
+  },
+  "agenti": {
+    "aiuto": "AI Lab usually finds the programs in the PATH. If an agent is somewhere else, point to it.",
+    "etichetta": "Agent programs",
+    "nonTrovato": "{{programma}} not found in PATH",
+    "percorsoScelto": "chosen path",
+    "dalPath": "from PATH",
+    "usaPath": "Use PATH",
+    "sfoglia": "Browse…",
+    "dove": "Where is {{nome}}?"
+  },
+  "claude": {
+    "avviso": "Apply or discard your changes before closing the settings.",
+    "aiuto": "They apply to all sessions; projects and sessions can override them from their “Claude options…” menu."
+  },
+  "notifiche": {
+    "tiAspetta": "Windows notification when a session is waiting for you and AI Lab is not in the foreground"
+  },
+  "piede": {
+    "daApplicare": "Claude Code options: changes to apply.",
+    "applicate": "Claude Code options applied: they take effect the next time sessions start.",
+    "conApplica": "These options take effect with “Apply”.",
+    "automatico": "Changes are saved automatically.",
+    "scarta": "Discard",
+    "applico": "Applying…",
+    "applica": "Apply",
+    "chiudi": "Close"
+  },
+  "ambiente": {
+    "titoloDialogo": "Claude options · {{nome}}",
+    "tolta": "removed",
+    "acceso": "on",
+    "spento": "off",
+    "ereditatoProgetto": "{{valore}} (from the project)",
+    "ereditatoAilab": "{{valore}} (from AI Lab)",
+    "predefinito": "default: {{valore}}",
+    "predefinitoClaude": "Claude Code default",
+    "doppia": "“{{nome}}” appears twice.",
+    "nota": {
+      "ailab": "Environment variables passed to Claude Code at startup. Whatever you leave on “Inherit” comes from Claude Code's default. Sessions already running pick them up the next time they start. Credentials are not saved here: AI Lab would store them in plain text.",
+      "progetto": "Environment variables passed to Claude Code at startup. Whatever you leave on “Inherit” comes from AI Lab. Sessions already running pick them up the next time they start. Credentials are not saved here: AI Lab would store them in plain text.",
+      "sessione": "Environment variables passed to Claude Code at startup. Whatever you leave on “Inherit” comes from the project or AI Lab. Sessions already running pick them up the next time they start. Credentials are not saved here: AI Lab would store them in plain text."
+    },
+    "lettura": "Loading…",
+    "cerca": "Search options",
+    "nessunaImpostata": "None set here",
+    "impostate_one": "One set here",
+    "impostate_other": "{{count}} set here",
+    "eredita": "Inherit: {{valore}}",
+    "accesoOpzione": "On",
+    "spentoOpzione": "Off",
+    "altre": {
+      "titolo": "Other variables",
+      "nota": {
+        "ailab": "Any other Claude Code variable (full list in the documentation, {{pagina}} page). Empty value: the variable is removed even if it comes from Claude Code's default.",
+        "progetto": "Any other Claude Code variable (full list in the documentation, {{pagina}} page). Empty value: the variable is removed even if it comes from AI Lab.",
+        "sessione": "Any other Claude Code variable (full list in the documentation, {{pagina}} page). Empty value: the variable is removed even if it comes from the project or AI Lab."
+      },
+      "segnapostoNome": "VARIABLE_NAME",
+      "nome": "Variable name",
+      "ora": "now: {{valore}}",
+      "valore": "value",
+      "valoreDi": "Value of {{nome}}",
+      "valoreQuesta": "Value of this variable",
+      "togliRiga": "Remove the {{nome}} row",
+      "togli": "Remove",
+      "aggiungi": "Add a variable"
+    },
+    "ereditaTutto": "Inherit all",
+    "salvo": "Saving…",
+    "salva": "Save",
+    "annulla": "Cancel"
+  },
+  "anteprima": {
+    "etichetta": "Terminal preview",
+    "utente": "you",
+    "cartella": "shop",
+    "ramo": "On branch {{ramo}} — {{commit}}",
+    "daInviare_one": "{{count}} commit to push",
+    "daInviare_other": "{{count}} commits to push",
+    "modificato": "modified:   {{file}}",
+    "nuovoFile": "new file:   {{file}}",
+    "grassetto": "Bold",
+    "rossoGrassetto": "bold red",
+    "corsivo": "italic",
+    "sottolineato": "underlined"
+  }
+}

@@ -1,6 +1,8 @@
 import { percorsoScelto, preferenzeDa, type Preferenze } from '../../domain/Preferenze/Policies/Preferenze';
 import type { Porte } from '../Porte';
 
+export type { Preferenze };
+
 /** Le preferenze effettive, lette dove servono (avvio, rilevamento, notifiche). */
 export function preferenzeCorrenti(p: Porte): Preferenze {
   return preferenzeDa(p.repositoryPreferenze.leggi());

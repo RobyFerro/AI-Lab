@@ -14,23 +14,25 @@ import { FissaSessioneCommand } from '../../application/Sessioni/Commands/FissaS
 import { ElencoSessioniQuery } from '../../application/Sessioni/Queries/ElencoSessioni/ElencoSessioniQuery';
 import { AgentiInstallatiQuery } from '../../application/Sessioni/Queries/AgentiInstallati/AgentiInstallatiQuery';
 import { Canali } from '../contracts/api';
+import type { SessioneVista } from '../../application/Sessioni/SessioneVista';
+import { sessioneDto } from '../risposte/Dto';
 import { aRispostaIpc } from '../risposte/RispostaIpc';
 
 export function registraIngressiSessioni(m: Mediator): void {
   ipcMain.handle(Canali.sessioniAgenti, async () => aRispostaIpc(await m.invia(new AgentiInstallatiQuery())));
   ipcMain.handle(Canali.sessioniModelli, async () => aRispostaIpc(await m.invia(new ModelliNotiQuery())));
-  ipcMain.handle(Canali.sessioniElenco, async () => aRispostaIpc(await m.invia(new ElencoSessioniQuery())));
+  ipcMain.handle(Canali.sessioniElenco, async () => aRispostaIpc(await m.invia(new ElencoSessioniQuery()), (l: SessioneVista[]) => l.map(sessioneDto)));
   ipcMain.handle(Canali.sessioniCrea, async (_e, idProgetto: string, nome: string, agente: string, cartella: string, modello: unknown, argomenti: string) =>
-    aRispostaIpc(await m.invia(new CreaSessioneCommand(String(idProgetto), String(nome ?? ''), String(agente), String(cartella ?? ''), typeof modello === 'string' ? modello : undefined, String(argomenti ?? '')))));
+    aRispostaIpc(await m.invia(new CreaSessioneCommand(String(idProgetto), String(nome ?? ''), String(agente), String(cartella ?? ''), typeof modello === 'string' ? modello : undefined, String(argomenti ?? ''))), sessioneDto));
   ipcMain.handle(Canali.sessioniAvvia, async (_e, id: string, colonne: number, righe: number, daCapo: unknown) =>
-    aRispostaIpc(await m.invia(new AvviaSessioneCommand(String(id), Number(colonne) || 80, Number(righe) || 24, daCapo === true))));
+    aRispostaIpc(await m.invia(new AvviaSessioneCommand(String(id), Number(colonne) || 80, Number(righe) || 24, daCapo === true)), sessioneDto));
   ipcMain.handle(Canali.sessioniInterrompi, async (_e, id: string) =>
     aRispostaIpc(await m.invia(new InterrompiSessioneCommand(String(id)))));
   ipcMain.handle(Canali.sessioniTogli, async (_e, id: string) => aRispostaIpc(await m.invia(new TogliSessioneCommand(String(id)))));
-  ipcMain.handle(Canali.sessioniArchivia, async (_e, id: unknown, archiviata: unknown) => aRispostaIpc(await m.invia(new ArchiviaSessioneCommand(String(id), archiviata === true))));
-  ipcMain.handle(Canali.sessioniFissa, async (_e, id: unknown, fissata: unknown) => aRispostaIpc(await m.invia(new FissaSessioneCommand(String(id), fissata === true))));
-  ipcMain.handle(Canali.sessioniRinomina, async (_e, id: unknown, nome: unknown) => aRispostaIpc(await m.invia(new RinominaSessioneCommand(String(id), String(nome ?? '')))));
+  ipcMain.handle(Canali.sessioniArchivia, async (_e, id: unknown, archiviata: unknown) => aRispostaIpc(await m.invia(new ArchiviaSessioneCommand(String(id), archiviata === true)), sessioneDto));
+  ipcMain.handle(Canali.sessioniFissa, async (_e, id: unknown, fissata: unknown) => aRispostaIpc(await m.invia(new FissaSessioneCommand(String(id), fissata === true)), sessioneDto));
+  ipcMain.handle(Canali.sessioniRinomina, async (_e, id: unknown, nome: unknown) => aRispostaIpc(await m.invia(new RinominaSessioneCommand(String(id), String(nome ?? ''))), sessioneDto));
   ipcMain.handle(Canali.sessioniConversazioniEsterne, async (_e, idProgetto: unknown) => aRispostaIpc(await m.invia(new ConversazioniEsterneQuery(String(idProgetto ?? '')))));
-  ipcMain.handle(Canali.sessioniRiprendiConversazione, async (_e, idProgetto: unknown, idConversazione: unknown, nome: unknown) => aRispostaIpc(await m.invia(new RiprendiConversazioneCommand(String(idProgetto ?? ''), String(idConversazione ?? ''), String(nome ?? '')))));
+  ipcMain.handle(Canali.sessioniRiprendiConversazione, async (_e, idProgetto: unknown, idConversazione: unknown, nome: unknown) => aRispostaIpc(await m.invia(new RiprendiConversazioneCommand(String(idProgetto ?? ''), String(idConversazione ?? ''), String(nome ?? ''))), sessioneDto));
   ipcMain.handle(Canali.sessioniNascondiConversazione, async (_e, idProgetto: unknown, idConversazione: unknown) => aRispostaIpc(await m.invia(new NascondiConversazioneCommand(String(idProgetto ?? ''), String(idConversazione ?? '')))));
 }

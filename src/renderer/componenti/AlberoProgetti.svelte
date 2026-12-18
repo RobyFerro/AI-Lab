@@ -7,6 +7,7 @@
   import { tick } from 'svelte';
   import { misure } from '../misure.svelte';
   import { quando, trascorso } from '../formati';
+  import { t } from '../i18n.svelte';
 
   const attiva = $derived(ui.sessioni.find((s) => s.id === ui.attiva));
   // Il progetto «in mano»: quello di cui guardi la casa, poi quello della sessione attiva.
@@ -45,7 +46,7 @@
     const fissate = filtro.valore === 'archiviate' ? [] : sessioniDi(idProgetto).filter((s) => s.fissata && !s.archiviata).sort((a, b) => a.nome.localeCompare(b.nome));
     const resto = righeNormali(idProgetto);
     if (fissate.length === 0) return resto;
-    return [{ tipo: 'copia', chiave: 'fissate', nome: 'Fissate', ramo: '', percorso: '', fissate: true }, ...fissate.map((s): Riga => ({ tipo: 'sessione', s })), ...resto.filter((r) => r.tipo !== 'vuoto')];
+    return [{ tipo: 'copia', chiave: 'fissate', nome: t('sessioni:albero.fissate'), ramo: '', percorso: '', fissate: true }, ...fissate.map((s): Riga => ({ tipo: 'sessione', s })), ...resto.filter((r) => r.tipo !== 'vuoto')];
   }
 
   function righeNormali(idProgetto: string): Riga[] {
@@ -73,11 +74,11 @@
       const sue = sessioni.filter((s) => dove.get(s.id) === c);
       // Col filtro attivo anche la cartella principale senza sessioni da mostrare sparisce.
       if (sue.length === 0 && (!c.principale || filtro.valore !== 'tutte')) continue;
-      out.push({ tipo: 'copia', chiave: c.percorso, nome: c.principale ? 'cartella principale' : c.nome, ramo: c.ramo, percorso: c.percorso });
+      out.push({ tipo: 'copia', chiave: c.percorso, nome: c.principale ? t('sessioni:albero.principale') : c.nome, ramo: c.ramo, percorso: c.percorso });
       out.push(...conLimite(idProgetto + '|' + c.percorso, sue));
     }
     if (orfane.length) {
-      out.push({ tipo: 'copia', chiave: 'mancante', nome: 'cartella mancante', ramo: '', percorso: '' });
+      out.push({ tipo: 'copia', chiave: 'mancante', nome: t('sessioni:albero.mancante'), ramo: '', percorso: '' });
       out.push(...conLimite(idProgetto + '|mancante', orfane));
     }
     return out;
@@ -86,8 +87,9 @@
   // Menu col tasto destro (o Maiusc+F10 / tasto Menu) su una sessione.
   // Menu col tasto destro anche sul progetto.
   type Bersaglio = { tipo: 'sessione'; s: VoceSessione } | { tipo: 'progetto'; p: ProgettoDto } | { tipo: 'filtro' } | { tipo: 'gruppo' };
-  const FILTRI: { id: FiltroSessioni; nome: string }[] = [{ id: 'tutte', nome: 'Tutte le sessioni' }, { id: 'attive', nome: 'Solo le attive' }, { id: 'aspettano', nome: 'Solo quelle che ti aspettano' }, { id: 'archiviate', nome: 'Archiviate' }];
-  const nomeFiltro = $derived(FILTRI.find((f) => f.id === filtro.valore)!.nome);
+  const FILTRI: FiltroSessioni[] = ['tutte', 'attive', 'aspettano', 'archiviate'];
+  const nomeFiltroDi = (f: FiltroSessioni) => t(`sessioni:albero.filtri.${f}`);
+  const nomeFiltro = $derived(nomeFiltroDi(filtro.valore));
   let menu = $state<{ b: Bersaglio; x: number; y: number; ritorno: HTMLElement } | null>(null);
   let menuEl = $state<HTMLDivElement>();
   async function apriMenu(e: MouseEvent | KeyboardEvent, b: Bersaglio) {
@@ -196,30 +198,30 @@
   function comprimiTutti() { for (const p of ui.progetti) ui.espansi[p.id] = false; }
 </script>
 
-<aside data-pannello class="pannello" aria-label="Progetti e sessioni" style:width="{misure.albero}px">
+<aside data-pannello class="pannello" aria-label={t('sessioni:albero.aria')} style:width="{misure.albero}px">
   <header>
-    <h2>Progetti</h2>
+    <h2>{t('sessioni:albero.titolo')}</h2>
     <span class="spazio"></span>
-    <button class="icona" aria-label="Aggiungi un progetto" title="Aggiungi un progetto (Ctrl+Shift+O)" onclick={() => (ui.dialogo = { tipo: 'progetto' })}><Icona nome="aggiungiProgetto" /></button>
-    <button class="icona" aria-label="Nuova sessione" title="Nuova sessione (Ctrl+Shift+N)" disabled={!progettoCorrente} onclick={() => progettoCorrente && (ui.dialogo = { tipo: 'sessione', idProgetto: progettoCorrente })}><Icona nome="piu" /></button>
-    <button class="icona" class:filtrato={filtro.valore !== 'tutte'} aria-label="Filtra le sessioni: {nomeFiltro}" title="Filtra le sessioni — {nomeFiltro}" aria-haspopup="menu" onclick={(e) => apriMenu(e, { tipo: 'filtro' })}><Icona nome="filtro" /></button>
-    <button class="icona" aria-label="Comprimi tutti i progetti" title="Comprimi tutti i progetti" onclick={comprimiTutti}><Icona nome="comprimi" /></button>
+    <button class="icona" aria-label={t('sessioni:albero.aggiungiProgetto')} title={t('sessioni:albero.aggiungiProgettoTitolo')} onclick={() => (ui.dialogo = { tipo: 'progetto' })}><Icona nome="aggiungiProgetto" /></button>
+    <button class="icona" aria-label={t('sessioni:albero.nuovaSessione')} title={t('sessioni:albero.nuovaSessioneTitolo')} disabled={!progettoCorrente} onclick={() => progettoCorrente && (ui.dialogo = { tipo: 'sessione', idProgetto: progettoCorrente })}><Icona nome="piu" /></button>
+    <button class="icona" class:filtrato={filtro.valore !== 'tutte'} aria-label={t('sessioni:albero.filtraAria', { filtro: nomeFiltro })} title={t('sessioni:albero.filtraTitolo', { filtro: nomeFiltro })} aria-haspopup="menu" onclick={(e) => apriMenu(e, { tipo: 'filtro' })}><Icona nome="filtro" /></button>
+    <button class="icona" aria-label={t('sessioni:albero.comprimiTutti')} title={t('sessioni:albero.comprimiTutti')} onclick={comprimiTutti}><Icona nome="comprimi" /></button>
   </header>
 
   {#if ui.progetti.length === 0}
-    <p class="vuoto secondario">Nessun progetto.</p>
+    <p class="vuoto secondario">{t('sessioni:albero.nessunProgetto')}</p>
   {:else}
     {#if scelte.length}
-      <div class="barra-scelte" role="toolbar" aria-label="Azioni sulle sessioni selezionate">
-        <span class="conta-scelte">{scelte.length} {scelte.length === 1 ? 'selezionata' : 'selezionate'}</span>
+      <div class="barra-scelte" role="toolbar" aria-label={t('sessioni:albero.barraScelte')}>
+        <span class="conta-scelte">{t('sessioni:albero.selezionate', { count: scelte.length })}</span>
         <span class="spazio"></span>
-        <button class="btn-piccolo" disabled={lavoroGruppo} onclick={() => void archiviaScelte(!tutteArchiviate)}>{tutteArchiviate ? 'Togli dall’archivio' : 'Archivia'}</button>
-        <button class="btn-piccolo rosso" disabled={lavoroGruppo} onclick={eliminaScelte}>Elimina…</button>
-        <button class="icona piccola" aria-label="Annulla la selezione" title="Annulla la selezione (Esc)" onclick={() => (scelte = [])}><Icona nome="chiudi" dim={14} /></button>
+        <button class="btn-piccolo" disabled={lavoroGruppo} onclick={() => void archiviaScelte(!tutteArchiviate)}>{tutteArchiviate ? t('sessioni:albero.togliArchivio') : t('sessioni:albero.archivia')}</button>
+        <button class="btn-piccolo rosso" disabled={lavoroGruppo} onclick={eliminaScelte}>{t('sessioni:albero.elimina')}</button>
+        <button class="icona piccola" aria-label={t('sessioni:albero.annullaSelezione')} title={t('sessioni:albero.annullaSelezioneEsc')} onclick={() => (scelte = [])}><Icona nome="chiudi" dim={14} /></button>
       </div>
     {/if}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="albero" role="tree" aria-label="Progetti e sessioni salvate" aria-multiselectable="true" onkeydown={tastiAlbero}>
+    <div class="albero" role="tree" aria-label={t('sessioni:albero.alberoAria')} aria-multiselectable="true" onkeydown={tastiAlbero}>
       {#each ui.progetti as p (p.id)}
         {@const tutteP = sessioniDi(p.id)}
         {@const n = tutteP.filter((s) => passaFiltro(s)).length}
@@ -227,40 +229,40 @@
         <!-- Un gruppo per progetto: le righe agganciate in cima (progetto, worktree) restano dentro il loro progetto. -->
         <div class="gruppo" role="none">
         <div class="riga progetto" class:aperto={ui.vista.tipo === 'progetto' && ui.vista.id === p.id} role="treeitem" aria-expanded={ui.espansi[p.id]} aria-selected="false" tabindex="-1" oncontextmenu={(e) => apriMenu(e, { tipo: 'progetto', p })}>
-          <button class="freccia" aria-label={ui.espansi[p.id] ? `Comprimi ${p.nome}` : `Espandi ${p.nome}`} onclick={() => (ui.espansi[p.id] = !ui.espansi[p.id])}>
+          <button class="freccia" aria-label={ui.espansi[p.id] ? t('sessioni:albero.comprimi', { nome: p.nome }) : t('sessioni:albero.espandi', { nome: p.nome })} onclick={() => (ui.espansi[p.id] = !ui.espansi[p.id])}>
             <span style:transform={ui.espansi[p.id] ? '' : 'rotate(-90deg)'} style="display:flex"><Icona nome="freccia" /></span>
           </button>
-          <button class="apri-progetto" class:corrente aria-current={ui.vista.tipo === 'progetto' && ui.vista.id === p.id} title="Casa del progetto — {p.cartella} (Alt+0)" onclick={() => apriProgetto(p.id)} onkeydown={(e) => { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) void apriMenu(e, { tipo: 'progetto', p }); }}>
+          <button class="apri-progetto" class:corrente aria-current={ui.vista.tipo === 'progetto' && ui.vista.id === p.id} title={t('sessioni:albero.casa', { cartella: p.cartella })} onclick={() => apriProgetto(p.id)} onkeydown={(e) => { if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) void apriMenu(e, { tipo: 'progetto', p }); }}>
             <span class="ic-progetto" aria-hidden="true"><Icona nome="strati" /></span>
             <span class="nome forte">{p.nome}</span>
           </button>
-          <button class="icona piccola nuova" aria-label="Nuova sessione in {p.nome}" title="Nuova sessione in {p.nome}" onclick={() => (ui.dialogo = { tipo: 'sessione', idProgetto: p.id })}><Icona nome="piu" dim={14} /></button>
-          <span class="conta" title={n === tutteP.length ? `${n} sessioni` : `${n} di ${tutteP.length} sessioni`}>{n}</span>
+          <button class="icona piccola nuova" aria-label={t('sessioni:albero.nuovaIn', { nome: p.nome })} title={t('sessioni:albero.nuovaIn', { nome: p.nome })} onclick={() => (ui.dialogo = { tipo: 'sessione', idProgetto: p.id })}><Icona nome="piu" dim={14} /></button>
+          <span class="conta" title={n === tutteP.length ? t('sessioni:albero.conta', { count: n }) : t('sessioni:albero.contaFiltrate', { n, count: tutteP.length })}>{n}</span>
         </div>
         {#if ui.espansi[p.id]}
           {#each righe(p.id) as r (chiaveRiga(r))}
             {#if r.tipo === 'copia'}
-              <div class="riga copia" class:fissate={r.fissate} title={r.fissate ? 'Sessioni fissate: sempre in cima e sempre visibili' : r.percorso}><Icona nome={r.fissate ? 'puntina' : 'worktree'} dim={12} /><span class="forte5">{r.nome}</span><span class="tronca">{r.ramo}</span></div>
+              <div class="riga copia" class:fissate={r.fissate} title={r.fissate ? t('sessioni:albero.fissateTitolo') : r.percorso}><Icona nome={r.fissate ? 'puntina' : 'worktree'} dim={12} /><span class="forte5">{r.nome}</span><span class="tronca">{r.ramo}</span></div>
             {:else if r.tipo === 'vuoto'}
-              <div class="riga vuota secondario">{filtro.valore === 'aspettano' ? 'Nessuna sessione ti aspetta' : filtro.valore === 'archiviate' ? 'Nessuna sessione archiviata' : 'Nessuna sessione attiva'}</div>
+              <div class="riga vuota secondario">{filtro.valore === 'aspettano' ? t('sessioni:albero.vuoto.aspettano') : filtro.valore === 'archiviate' ? t('sessioni:albero.vuoto.archiviate') : t('sessioni:albero.vuoto.attive')}</div>
             {:else if r.tipo === 'altre'}
               {@const k = r.chiave}
-              <button class="riga altre" onclick={() => (tutte[k] = true)}>Mostra altre {r.n}</button>
+              <button class="riga altre" onclick={() => (tutte[k] = true)}>{t('sessioni:albero.mostraAltre', { count: r.n })}</button>
             {:else if r.tipo === 'meno'}
               {@const k = r.chiave}
-              <button class="riga altre" onclick={() => (tutte[k] = false)}>Mostra meno</button>
+              <button class="riga altre" onclick={() => (tutte[k] = false)}>{t('sessioni:albero.mostraMeno')}</button>
             {:else if rinomina && rinomina.v.id === r.s.id}
               {@const s = r.s}
               <div class="riga sessione rinomina" role="treeitem" aria-selected={ui.attiva === s.id}>
                 <IconaStato stato={s.stato} />
-                <input bind:this={campoRinomina} bind:value={rinomina.testo} maxlength="80" aria-label="Nuovo nome di {s.nome}" aria-invalid={!!rinomina.errore} title={rinomina.errore || 'Invio per salvare, Esc per annullare'}
+                <input bind:this={campoRinomina} bind:value={rinomina.testo} maxlength="80" aria-label={t('sessioni:albero.nuovoNome', { nome: s.nome })} aria-invalid={!!rinomina.errore} title={rinomina.errore || t('sessioni:albero.rinominaAiuto')}
                   onkeydown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void confermaRinomina(); } else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); void annullaRinomina(); } }}
                   onblur={() => { if (rinomina) void confermaRinomina(); }} />
               </div>
               {#if rinomina.errore}<div class="riga errore-rinomina" role="alert">{rinomina.errore}</div>{/if}
             {:else}
               {@const s = r.s}
-              <button class="riga sessione" data-voce={s.id} class:scelta={ui.attiva === s.id} class:multipla={scelta(s.id)} role="treeitem" aria-selected={scelte.length ? scelta(s.id) : ui.attiva === s.id} title="{s.nome} — {s.cartella}{scelte.length ? '' : ' (Ctrl+clic o Maiusc+clic per selezionarne più d’una)'}" onclick={(e) => cliccaVoce(e, s)} onmousedown={(e) => { if (e.shiftKey) e.preventDefault(); }} oncontextmenu={(e) => apriMenu(e, { tipo: 'sessione', s })} onkeydown={(e) => { if (e.key === 'F2') { e.preventDefault(); void iniziaRinomina(s); } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) void apriMenu(e, { tipo: 'sessione', s }); }}>
+              <button class="riga sessione" data-voce={s.id} class:scelta={ui.attiva === s.id} class:multipla={scelta(s.id)} role="treeitem" aria-selected={scelte.length ? scelta(s.id) : ui.attiva === s.id} title={scelte.length ? t('sessioni:albero.sessioneTitolo', { nome: s.nome, cartella: s.cartella }) : t('sessioni:albero.sessioneTitoloSelezione', { nome: s.nome, cartella: s.cartella })} onclick={(e) => cliccaVoce(e, s)} onmousedown={(e) => { if (e.shiftKey) e.preventDefault(); }} oncontextmenu={(e) => apriMenu(e, { tipo: 'sessione', s })} onkeydown={(e) => { if (e.key === 'F2') { e.preventDefault(); void iniziaRinomina(s); } else if (e.key === 'ContextMenu' || (e.shiftKey && e.key === 'F10')) void apriMenu(e, { tipo: 'sessione', s }); }}>
                 {#if ui.attiva === s.id}<span class="pillola" aria-hidden="true"></span>{/if}
                 <IconaStato stato={s.stato} />
                 <span class="nome">{s.nome}</span>
@@ -280,34 +282,34 @@
   {@const b = menu.b}
   <!-- svelte-ignore a11y_no_static_element_interactions, a11y_click_events_have_key_events -->
   <div class="velo" onmousedown={() => chiudiMenu(false)} oncontextmenu={(e) => { e.preventDefault(); chiudiMenu(false); }}></div>
-  <div class="menu" role="menu" aria-label={b.tipo === 'sessione' ? `Azioni su ${b.s.nome}` : b.tipo === 'progetto' ? `Azioni su ${b.p.nome}` : b.tipo === 'gruppo' ? `Azioni su ${scelte.length} sessioni` : 'Filtra le sessioni'} tabindex="-1" bind:this={menuEl} style:left="{menu.x}px" style:top="{menu.y}px" onkeydown={tastiMenu}>
+  <div class="menu" role="menu" aria-label={b.tipo === 'sessione' ? t('sessioni:albero.menu.azioniSu', { nome: b.s.nome }) : b.tipo === 'progetto' ? t('sessioni:albero.menu.azioniSu', { nome: b.p.nome }) : b.tipo === 'gruppo' ? t('sessioni:albero.menu.azioniSuGruppo', { count: scelte.length }) : t('sessioni:albero.filtra')} tabindex="-1" bind:this={menuEl} style:left="{menu.x}px" style:top="{menu.y}px" onkeydown={tastiMenu}>
     {#if b.tipo === 'sessione'}
-      <button role="menuitem" onclick={() => voceS((x) => apriVoce(x))}>Apri</button>
-      {#if !b.s.esterna && divisione.pannelli.length < MASSIMO_PANNELLI}<button role="menuitem" onclick={() => voceS((x) => affianca(x.id))}>Apri affiancata</button>{/if}
-      <button role="menuitem" onclick={() => voceS((x) => void iniziaRinomina(x))}>Rinomina…<span class="tasto">F2</span></button>
-      {#if !b.s.esterna && b.s.agente === 'claude'}<button role="menuitem" onclick={() => voceS((x) => (ui.dialogo = { tipo: 'ambiente', livello: { tipo: 'sessione', id: x.id }, nome: x.nome }))}>Opzioni di Claude…</button>{/if}
-      <button role="menuitem" onclick={() => voceS((x) => void fissaVoce(x, !x.fissata))}>{b.s.fissata ? 'Togli dalle fissate' : 'Fissa in alto'}</button>
-      <button role="menuitem" onclick={() => voceS((x) => void archiviaVoce(x, !x.archiviata))}>{b.s.archiviata ? 'Togli dall’archivio' : 'Archivia'}</button>
-      {#if !b.s.esterna && eViva(b.s)}<button role="menuitem" onclick={() => voceS((x) => (ui.dialogo = { tipo: 'interrompi', idSessione: x.id }))}>Interrompi…</button>{/if}
+      <button role="menuitem" onclick={() => voceS((x) => apriVoce(x))}>{t('sessioni:albero.menu.apri')}</button>
+      {#if !b.s.esterna && divisione.pannelli.length < MASSIMO_PANNELLI}<button role="menuitem" onclick={() => voceS((x) => affianca(x.id))}>{t('sessioni:albero.menu.apriAffiancata')}</button>{/if}
+      <button role="menuitem" onclick={() => voceS((x) => void iniziaRinomina(x))}>{t('sessioni:albero.menu.rinomina')}<span class="tasto">F2</span></button>
+      {#if !b.s.esterna && b.s.agente === 'claude'}<button role="menuitem" onclick={() => voceS((x) => (ui.dialogo = { tipo: 'ambiente', livello: { tipo: 'sessione', id: x.id }, nome: x.nome }))}>{t('sessioni:albero.menu.opzioniClaude')}</button>{/if}
+      <button role="menuitem" onclick={() => voceS((x) => void fissaVoce(x, !x.fissata))}>{b.s.fissata ? t('sessioni:albero.menu.togliFissate') : t('sessioni:albero.menu.fissa')}</button>
+      <button role="menuitem" onclick={() => voceS((x) => void archiviaVoce(x, !x.archiviata))}>{b.s.archiviata ? t('sessioni:albero.togliArchivio') : t('sessioni:albero.archivia')}</button>
+      {#if !b.s.esterna && eViva(b.s)}<button role="menuitem" onclick={() => voceS((x) => (ui.dialogo = { tipo: 'interrompi', idSessione: x.id }))}>{t('sessioni:albero.menu.interrompi')}</button>{/if}
       <div class="sep" role="separator"></div>
-      <button role="menuitem" class="rosso" onclick={() => voceS((x) => (ui.dialogo = { tipo: 'elimina-sessione', idSessione: x.id }))}>Elimina…</button>
+      <button role="menuitem" class="rosso" onclick={() => voceS((x) => (ui.dialogo = { tipo: 'elimina-sessione', idSessione: x.id }))}>{t('sessioni:albero.elimina')}</button>
     {:else if b.tipo === 'gruppo'}
-      <div class="titolo-menu">{scelte.length} sessioni selezionate</div>
-      <button role="menuitem" onclick={() => { chiudiMenu(false); void archiviaScelte(!tutteArchiviate); }}>{tutteArchiviate ? 'Togli dall’archivio' : 'Archivia'}</button>
-      <button role="menuitem" onclick={() => { chiudiMenu(false); scelte = []; }}>Annulla la selezione<span class="tasto">Esc</span></button>
+      <div class="titolo-menu">{t('sessioni:albero.menu.gruppo', { count: scelte.length })}</div>
+      <button role="menuitem" onclick={() => { chiudiMenu(false); void archiviaScelte(!tutteArchiviate); }}>{tutteArchiviate ? t('sessioni:albero.togliArchivio') : t('sessioni:albero.archivia')}</button>
+      <button role="menuitem" onclick={() => { chiudiMenu(false); scelte = []; }}>{t('sessioni:albero.annullaSelezione')}<span class="tasto">Esc</span></button>
       <div class="sep" role="separator"></div>
-      <button role="menuitem" class="rosso" onclick={() => { chiudiMenu(false); eliminaScelte(); }}>Elimina…</button>
+      <button role="menuitem" class="rosso" onclick={() => { chiudiMenu(false); eliminaScelte(); }}>{t('sessioni:albero.elimina')}</button>
     {:else if b.tipo === 'filtro'}
-      {#each FILTRI as f (f.id)}
-        {#if f.id === 'archiviate'}<div class="sep" role="separator"></div>{/if}
-        <button role="menuitemradio" aria-checked={filtro.valore === f.id} onclick={() => { chiudiMenu(); impostaFiltro(f.id); }}><span class="spunta" aria-hidden="true">{filtro.valore === f.id ? '✓' : ''}</span>{f.nome}</button>
+      {#each FILTRI as f (f)}
+        {#if f === 'archiviate'}<div class="sep" role="separator"></div>{/if}
+        <button role="menuitemradio" aria-checked={filtro.valore === f} onclick={() => { chiudiMenu(); impostaFiltro(f); }}><span class="spunta" aria-hidden="true">{filtro.valore === f ? '✓' : ''}</span>{nomeFiltroDi(f)}</button>
       {/each}
     {:else}
-      <button role="menuitem" onclick={() => voceP((x) => apriProgetto(x.id))}>Apri il progetto</button>
-      <button role="menuitem" onclick={() => voceP((x) => (ui.dialogo = { tipo: 'sessione', idProgetto: x.id }))}>Nuova sessione…</button>
-      <button role="menuitem" onclick={() => voceP((x) => (ui.dialogo = { tipo: 'ambiente', livello: { tipo: 'progetto', id: x.id }, nome: x.nome }))}>Opzioni di Claude…</button>
+      <button role="menuitem" onclick={() => voceP((x) => apriProgetto(x.id))}>{t('sessioni:albero.menu.apriProgetto')}</button>
+      <button role="menuitem" onclick={() => voceP((x) => (ui.dialogo = { tipo: 'sessione', idProgetto: x.id }))}>{t('sessioni:albero.menu.nuovaSessione')}</button>
+      <button role="menuitem" onclick={() => voceP((x) => (ui.dialogo = { tipo: 'ambiente', livello: { tipo: 'progetto', id: x.id }, nome: x.nome }))}>{t('sessioni:albero.menu.opzioniClaude')}</button>
       <div class="sep" role="separator"></div>
-      <button role="menuitem" class="rosso" onclick={() => voceP((x) => (ui.dialogo = { tipo: 'togli-progetto', idProgetto: x.id }))}>Togli il progetto…</button>
+      <button role="menuitem" class="rosso" onclick={() => voceP((x) => (ui.dialogo = { tipo: 'togli-progetto', idProgetto: x.id }))}>{t('sessioni:albero.menu.togliProgetto')}</button>
     {/if}
   </div>
 {/if}

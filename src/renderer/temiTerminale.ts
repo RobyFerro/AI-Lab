@@ -2,7 +2,9 @@ import type { ITerminalOptions } from '@xterm/xterm';
 import type { TemaTerminaleDto, TerminaleDto } from '../presentation/contracts/api';
 
 export interface Tema {
+  /** Il nome proprio del tema; la variante («scuro», «chiaro») si traduce a parte, nei cataloghi delle lingue. */
   readonly nome: string;
+  readonly variante?: 'scuro' | 'chiaro';
   readonly sfondo: string;
   readonly testo: string;
   readonly cursore: string;
@@ -15,7 +17,8 @@ export interface Tema {
 /** I colori dei temi del terminale. I nomi ammessi li decide il dominio (TEMI_TERMINALE): un test controlla che coincidano. */
 export const TEMI: Record<TemaTerminaleDto, Tema> = {
   'ailab-scuro': {
-    nome: 'AI Lab scuro',
+    nome: 'AI Lab',
+    variante: 'scuro',
     sfondo: '#1e1f22',
     testo: '#dfe1e5',
     cursore: '#dfe1e5',
@@ -41,7 +44,8 @@ export const TEMI: Record<TemaTerminaleDto, Tema> = {
     chiaro: false
   },
   'ailab-chiaro': {
-    nome: 'AI Lab chiaro',
+    nome: 'AI Lab',
+    variante: 'chiaro',
     sfondo: '#ffffff',
     testo: '#1f2328',
     cursore: '#1f2328',
@@ -171,7 +175,8 @@ export const TEMI: Record<TemaTerminaleDto, Tema> = {
     chiaro: false
   },
   'gruvbox-scuro': {
-    nome: 'Gruvbox scuro',
+    nome: 'Gruvbox',
+    variante: 'scuro',
     sfondo: '#282828',
     testo: '#ebdbb2',
     cursore: '#ebdbb2',
@@ -223,7 +228,8 @@ export const TEMI: Record<TemaTerminaleDto, Tema> = {
     chiaro: false
   },
   'solarized-scuro': {
-    nome: 'Solarized scuro',
+    nome: 'Solarized',
+    variante: 'scuro',
     sfondo: '#002b36',
     testo: '#839496',
     cursore: '#93a1a1',
@@ -249,7 +255,8 @@ export const TEMI: Record<TemaTerminaleDto, Tema> = {
     chiaro: false
   },
   'solarized-chiaro': {
-    nome: 'Solarized chiaro',
+    nome: 'Solarized',
+    variante: 'chiaro',
     sfondo: '#fdf6e3',
     testo: '#657b83',
     cursore: '#586e75',

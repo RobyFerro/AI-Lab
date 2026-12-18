@@ -1,0 +1,292 @@
+{
+  "sezioni": {
+    "riepilogo": "Summary",
+    "harness": "Harness",
+    "worktree": "Worktrees",
+    "attivita": "Activity",
+    "impostazioni": "Settings"
+  },
+  "generale": {
+    "copie_one": "{{count}} working copy",
+    "copie_other": "{{count}} working copies",
+    "sessioni_one": "{{count}} session",
+    "sessioni_other": "{{count}} sessions",
+    "nuovaSessione": "New session",
+    "nuoveSessioni": "New sessions",
+    "nessunaSessione": "No sessions in this project.",
+    "token": "{{token}} tokens",
+    "lettura": "Loading…",
+    "daGuardare": "Needs attention",
+    "mostraNellaCartella": "Show in folder",
+    "riprendi": "Resume",
+    "apri": "Open",
+    "altri_one": "and {{count}} more",
+    "altri_other": "and {{count}} more",
+    "statoDa": "{{stato}} for {{tempo}}",
+    "turnoConclusoAlle": "Turn finished at {{ora}}"
+  },
+  "casa": {
+    "etichetta": "Project {{nome}}",
+    "ramoBase": "base branch {{ramo}}",
+    "senzaGit": "no Git",
+    "sezioni": "Project sections"
+  },
+  "attivita": {
+    "descrizione": "How much the agents have worked on this project, read from their logs.",
+    "lettura": "Reading logs…",
+    "oggi": "Today",
+    "oggiBreve": "today",
+    "unaRigaPerSessione": "one row per session",
+    "colonne": {
+      "sessione": "Session",
+      "turni": "Turns",
+      "tempo": "Time",
+      "token": "Tokens",
+      "daCache": "From cache"
+    },
+    "totaleOggi": "Today's total",
+    "ultimi7Giorni": "Last 7 days",
+    "grafico": "Tokens per day over the last 7 days: {{valori}}",
+    "colonnaGiorno": "{{giorno}}: {{token}} tokens",
+    "perAgente": "By agent, today",
+    "conversazioniDaRiprendere": "Conversations to resume",
+    "daRiprendere": "To resume {{quando}}",
+    "nota": "For Claude Code the numbers come from its logs. For Codex, AI Lab only knows the status; a shell reports nothing."
+  },
+  "git": {
+    "cartellaPrincipale": "main folder",
+    "nonRepository": "“{{nome}}” is not a Git repository.",
+    "letturaCopie": "Reading working copies…",
+    "copiaDiLavoro": "Working copy",
+    "headStaccato": "detached HEAD",
+    "avanti": "Commits not yet pushed to the remote",
+    "indietro": "Remote commits not yet pulled",
+    "sessioniQui_one": "{{count}} session works here",
+    "sessioniQui_other": "{{count}} sessions work here",
+    "tornaModifiche": "Back to changes and history (Esc)",
+    "mostraGrafo": "Show the commit graph full page",
+    "riduciGrafo": "Collapse graph",
+    "grafoIntero": "Full-page graph",
+    "larghezzaModifiche": "Changes width",
+    "altezzaCronologia": "History height",
+    "scegliFile": "Select a file on the left to see its diff."
+  },
+  "harness": {
+    "descrizione": "What an agent finds when it starts in this project. View only.",
+    "agente": "Agent",
+    "categorie": {
+      "istruzioni": "Instructions",
+      "skill": "Skills",
+      "agenti": "Agents",
+      "comandi": "Commands",
+      "hook": "Hooks",
+      "mcp": "MCP servers",
+      "permessi": "Permissions",
+      "plugin": "Plugins"
+    },
+    "categorieEtichetta": "Categories",
+    "ambiti": {
+      "progetto": {
+        "nome": "Project",
+        "nota": "in the repository: anyone working on it gets them"
+      },
+      "locale": {
+        "nome": "Local",
+        "nota": "only on this PC, outside version control"
+      },
+      "superiore": {
+        "nome": "From parent folders",
+        "nota": "they apply here too because the project is inside"
+      },
+      "plugin": {
+        "nome": "From plugins",
+        "nota": "they come with an enabled plugin"
+      },
+      "personale": {
+        "nome": "Personal",
+        "nota": "they apply to you in every project"
+      }
+    },
+    "nomeDoppio": "duplicate name",
+    "nomeDoppioDi": "“{{nome}}”: duplicate name",
+    "pesoCategoria": "{{categoria}} {{token}}",
+    "pesoStimato": "Estimated context cost, at every start",
+    "circaToken": "about {{token}} tokens",
+    "stima": "Estimated from file length · MCP tools not counted",
+    "illeggibile": "{{file}}: can't be read",
+    "tok": "{{token}} tok",
+    "nessunaVoce": "No items in “{{categoria}}” for {{agente}}.",
+    "doveSta": "Location",
+    "ultimaModifica": "Last modified",
+    "allAvvio": "At startup",
+    "plugin": "Plugin",
+    "cosaContiene": "Contents",
+    "apriFile": "Open file",
+    "scegliVoce": "Select an item to see its details."
+  },
+  "impostazioni": {
+    "descrizione": "What you decide for this project: new sessions start from here.",
+    "salvataggio": "Saving…",
+    "salvato": "Saved",
+    "progetto": {
+      "titolo": "Project",
+      "nome": "Name",
+      "cartella": "Folder",
+      "ramoBase": "Base branch",
+      "nonTrovato": "not found",
+      "notaRamoBase": "New worktrees start from here; “ahead” and “behind” are measured against it.",
+      "senzaGit": "The folder is not a repository: no worktrees until it becomes one."
+    },
+    "sessioni": {
+      "agente": "Default agent",
+      "modello": "Model",
+      "modelloPredefinito": "Agent default",
+      "notaModello": "Empty: the one the agent normally uses. Passed at startup with {{opzione}}.",
+      "doveLavorano": "Where they work",
+      "doveLavoranoEtichetta": "Where new sessions work",
+      "inWorktree": "In a dedicated worktree",
+      "inWorktreeNota": "Each new session gets its own working copy and branch.",
+      "inPrincipale": "In the main folder",
+      "inPrincipaleNota": "New sessions share files, branch and commits.",
+      "cartellaWorktree": "Worktree folder",
+      "fileDaCopiare": "Local files to copy",
+      "nessunFileTrovato": "No files found",
+      "nessuno": "None",
+      "notaFileDaCopiare": "These are the files listed in {{file}}: they are not in the repository, so a new worktree would not have them.",
+      "comandoPreparazione": "Setup command",
+      "esempioComando": "e.g. {{comando}}",
+      "notaComando": "Run in PowerShell in every new worktree, before the agent starts."
+    },
+    "note": {
+      "titolo": "Project notes",
+      "nota": "They stay in AI Lab: agents don't read them. Instructions for agents live in their own files, which you can see in Harness."
+    },
+    "claude": {
+      "titolo": "Claude options",
+      "nota": "Environment variables for this project's Claude Code sessions: they override AI Lab's, and each session can override them again.",
+      "pulsante": "Claude options…"
+    },
+    "doveStanno": {
+      "titolo": "Where they are stored",
+      "testo": "In AI Lab, on this PC. Nothing is written to the repository."
+    },
+    "togli": {
+      "titolo": "Remove the project",
+      "nota": "AI Lab forgets the project and its saved sessions. The folder, worktrees and agent conversations stay where they are.",
+      "pulsante": "Remove from list…"
+    }
+  },
+  "riepilogo": {
+    "terminataConErrore": "“{{nome}}” ended with an error",
+    "stessaCartella_one": "{{count}} session in the same folder",
+    "stessaCartella_other": "{{count}} sessions in the same folder",
+    "siPuoRimuovere": "“{{nome}}” can be removed",
+    "riga": {
+      "statoDa": "{{stato}} for {{tempo}} · {{agente}}",
+      "turnoConcluso": "Turn finished at {{ora}} · {{agente}}",
+      "daRiprendere": "To resume · {{quando}} · {{agente}}",
+      "daRiprendereAlle": "To resume · {{quando}} at {{ora}} · {{agente}}"
+    },
+    "filtri": {
+      "tutte": "All",
+      "tiAspettano": "Waiting for you",
+      "alLavoro": "Working",
+      "conErrore": "With errors"
+    },
+    "tessere": {
+      "aperte": "Open sessions",
+      "di": "of {{n}}",
+      "tiAspettano": "Waiting for you",
+      "da": "for {{tempo}}",
+      "nessuna": "none",
+      "tokenOggi": "Tokens today",
+      "piuCache": "plus {{token}} read from cache",
+      "soloLeggibili": "only sessions with a readable log",
+      "tempoAgenti": "Agent time",
+      "sommaOggi": "sum of today's sessions"
+    },
+    "harness": {
+      "voci_one": "Claude Code {{count}} item · Codex {{codex}}",
+      "voci_other": "Claude Code {{count}} items · Codex {{codex}}",
+      "peso": "about {{token}} tokens at every Claude Code start"
+    },
+    "worktree": {
+      "copieRamo_one": "{{count}} working copy · branch {{ramo}}",
+      "copieRamo_other": "{{count}} working copies · branch {{ramo}}",
+      "senzaGit": "No Git: no worktrees",
+      "condividono_one": "{{count}} session shares the same folder",
+      "condividono_other": "{{count}} sessions share the same folder",
+      "ogniCopia": "each copy has its own sessions"
+    },
+    "nuove": {
+      "agente": "{{agente}} · in the main folder",
+      "nota": "choose where it works when you create it"
+    },
+    "sessioni": "Project sessions",
+    "filtra": "Filter sessions",
+    "ultimeRighe": "Last lines of the terminal",
+    "nonInEsecuzione": "Session not running",
+    "contesto": "context {{p}}%",
+    "nessunDato": "no data",
+    "rispondi": "Reply"
+  },
+  "worktree": {
+    "origine": {
+      "principale": "main",
+      "ade": "created by AI Lab",
+      "claude": "created by Claude Code",
+      "altro": "worktree"
+    },
+    "base": {
+      "eBase": "is the base branch",
+      "unito": "already merged into {{base}}",
+      "pari": "even with {{base}}",
+      "avantiIndietro_one": "{{count}} commit ahead, {{indietro}} behind {{base}}",
+      "avantiIndietro_other": "{{count}} commits ahead, {{indietro}} behind {{base}}",
+      "avanti_one": "{{count}} commit ahead of {{base}}",
+      "avanti_other": "{{count}} commits ahead of {{base}}",
+      "indietro_one": "{{count}} behind {{base}}",
+      "indietro_other": "{{count}} behind {{base}}"
+    },
+    "adesso": "now",
+    "daSapere": {
+      "titolo": "Good to know",
+      "niente": "Nothing to report.",
+      "stessaCartella_one": "{{count}} session works in this folder.",
+      "stessaCartella_other": "{{count}} sessions work in this folder: they see the same files and the same branch, and their commits get mixed.",
+      "fileComune": "“{{file}}” is also modified in “{{altra}}”: when the two branches are merged it may need a manual fix.",
+      "fileComuniAltri_one": "“{{file}}” and {{count}} other file are also modified in “{{altra}}”: when the two branches are merged they may need a manual fix.",
+      "fileComuniAltri_other": "“{{file}}” and {{count}} other files are also modified in “{{altra}}”: when the two branches are merged they may need a manual fix.",
+      "principale": "This is the folder the other worktrees come from: it can't be removed from here.",
+      "rimovibile": "The branch is already in {{base}} and there are no changes: it can be removed."
+    },
+    "senzaGit": "“{{nome}}” is not a Git repository: all sessions work in its folder. To have separate working copies, initialize Git in the folder, then come back here.",
+    "descrizione": "Working copies of the repository, each on its own branch and with its own sessions.",
+    "nuovo": "New worktree…",
+    "avviso_one": "“{{nome}}” hosts {{count}} session in the same folder. To keep them separate, start the next ones in a dedicated worktree.",
+    "avviso_other": "“{{nome}}” hosts {{count}} sessions in the same folder. To keep them separate, start the next ones in a dedicated worktree.",
+    "nuovaSessioneWorktree": "New session in a worktree",
+    "lettura": "Reading working copies and their changes…",
+    "sessioniAffollate_one": "{{count}} session, {{stessa}} in the same folder",
+    "sessioniAffollate_other": "{{count}} sessions, {{stessa}} in the same folder",
+    "copieDiLavoro": "Working copies",
+    "colonne": {
+      "worktree": "Worktree",
+      "ramo": "Branch",
+      "modifiche": "Changes",
+      "sessioni": "Sessions",
+      "attivita": "Activity"
+    },
+    "file_one": "{{count}} file",
+    "file_other": "{{count}} files",
+    "nessuna": "none",
+    "nessuno": "none",
+    "dettaglio": "Details of {{nome}}",
+    "nuovaSessioneQui": "New session here",
+    "rimuovi": "Remove…",
+    "commitNonIn": "Commits not yet in {{base}}",
+    "commitNonInBase": "Commits not yet in the base branch",
+    "modificheNonInCommit": "Uncommitted changes",
+    "nuovoFile": "new"
+  }
+}

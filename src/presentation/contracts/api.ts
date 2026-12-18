@@ -36,8 +36,16 @@ export interface PreferenzeDto {
   /** Vuoto: il programma si cerca nel PATH. */
   readonly percorsi: { readonly claude: string; readonly codex: string; readonly shell: string };
   readonly notifiche: boolean;
+  /** Cosa ha scelto l'utente. */
+  readonly lingua: SceltaLinguaDto;
+  /** La lingua in uso: la scelta, o per «sistema» quella di Windows (inglese se non è conosciuta). */
+  readonly linguaEffettiva: LinguaDto;
   readonly terminale: TerminaleDto;
 }
+
+/** Codice ISO 639 di una lingua dell'interfaccia: una delle cartelle in contracts/lingue. */
+export type LinguaDto = string;
+export type SceltaLinguaDto = 'sistema' | LinguaDto;
 
 export type TemaTerminaleDto = 'ailab-scuro' | 'ailab-chiaro' | 'dracula' | 'one-dark' | 'tokyo-night' | 'nord' | 'gruvbox-scuro' | 'monokai' | 'solarized-scuro' | 'solarized-chiaro';
 /** Il profilo del terminale (come in iTerm2). */
@@ -56,7 +64,7 @@ export interface TerminaleDto {
   readonly contrasto: number;
 }
 
-export type ChiavePreferenzaDto = 'percorso.claude' | 'percorso.codex' | 'percorso.shell' | 'notifiche' | `terminale.${keyof TerminaleDto}`;
+export type ChiavePreferenzaDto = 'percorso.claude' | 'percorso.codex' | 'percorso.shell' | 'notifiche' | 'lingua' | `terminale.${keyof TerminaleDto}`;
 
 export interface ImpostazioniDto {
   readonly progetto: ProgettoDto;
@@ -444,6 +452,8 @@ export interface AdeApi {
     imposta(chiave: ChiavePreferenzaDto, valore: string): Promise<RispostaIpc<PreferenzeDto>>;
   };
   sistema: {
+    /** La lingua in uso all'apertura della finestra (poi la porta PreferenzeDto.linguaEffettiva). */
+    readonly linguaIniziale: LinguaDto;
     scegliCartella(): Promise<string | null>;
     /** Finestra di Windows per scegliere un programma (.exe, .cmd, .bat). */
     scegliProgramma(titolo: string): Promise<string | null>;

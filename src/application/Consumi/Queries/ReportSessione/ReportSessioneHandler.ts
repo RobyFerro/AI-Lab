@@ -1,4 +1,5 @@
 import { finestraDiContesto, nomeModello } from '../../../../domain/Consumi/Policies/Finestra';
+import { testoCodificato } from '../../../../domain/Shared/TestoCodificato';
 import { definisciHandler, type RequestHandler } from '../../../Common/Cqrs/Request';
 import { Result } from '../../../Common/Results/Result';
 import type { Porte } from '../../../Porte';
@@ -17,12 +18,12 @@ export class ReportSessioneHandler implements RequestHandler<ReportSessioneQuery
     if (!s) return Result.failure(SessioniErrors.SessioneNonTrovata(q.idSessione));
     const d = s.istantanea;
     const commitDi = () => this.p.repositoryAttribuzioni.perSessioni([s.id]).length;
-    if (d.agente === 'shell') return Result.success({ ...VUOTO, commit: commitDi(), disponibile: false, motivo: 'Una shell non ha un agente: non c\'è nulla da riportare.' });
+    if (d.agente === 'shell') return Result.success({ ...VUOTO, commit: commitDi(), disponibile: false, motivo: testoCodificato('report.shell', 'Una shell non ha un agente: non c\'è nulla da riportare.') });
     const c = await this.p.lettoreConsumi.leggi(d.agente, d.idConversazione, q.giorno);
     if (!c) {
       const motivo = d.agente === 'codex'
-        ? 'Per Codex il registro non è ancora verificato su questo PC: dati non disponibili.'
-        : 'La conversazione non ha ancora un registro: comparirà dopo il primo messaggio.';
+        ? testoCodificato('report.codex', 'Per Codex il registro non è ancora verificato su questo PC: dati non disponibili.')
+        : testoCodificato('report.senzaRegistro', 'La conversazione non ha ancora un registro: comparirà dopo il primo messaggio.');
       return Result.success({ ...VUOTO, commit: commitDi(), disponibile: false, motivo });
     }
     ricordaCommitDelRegistro(this.p, s, c);

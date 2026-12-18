@@ -15,7 +15,7 @@ The screenshots show the real app on sample projects; the terminal output follow
 Requirements:
 
 - 64-bit Windows.
-- Claude Code on the `PATH`. If it is installed elsewhere, set its path under Impostazioni › Agenti › Programmi (Settings › Agents › Programs).
+- Claude Code on the `PATH`. If it is installed elsewhere, set its path under Settings › Agents › Programs.
 - Node.js on the `PATH`. Claude Code reports its state to AI Lab through hooks that run a script with `node`: without it, a Claude Code session does not start.
 - Git on the `PATH`.
 - Codex is optional.
@@ -28,7 +28,7 @@ AI Lab stores projects, sessions and preferences in `%APPDATA%\ade`.
 
 A session runs `claude`, `codex` or `powershell.exe` in a terminal, in the project folder or in one of its worktrees. Up to four sessions can be shown side by side (`Ctrl+\`).
 
-The state of a Claude Code session comes from its hooks (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification`, `Stop`). AI Lab adds them at startup through a file passed to `--settings`, which lives outside the repository and leaves `~/.claude/settings.json` untouched. A session stopped on a permission prompt or a question is marked "Ti aspetta" (waiting for you); if the window is not in the foreground a Windows notification is shown, and clicking it opens that session.
+The state of a Claude Code session comes from its hooks (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `PostToolUse`, `Notification`, `Stop`). AI Lab adds them at startup through a file passed to `--settings`, which lives outside the repository and leaves `~/.claude/settings.json` untouched. A session stopped on a permission prompt or a question is marked "Waiting for you"; if the window is not in the foreground a Windows notification is shown, and clicking it opens that session.
 
 Closing AI Lab ends the processes. On the next launch the tabs come back and the sessions that were running are restarted; Claude Code sessions resume their conversation with `--resume`. The tree also lists Claude Code conversations started from another terminal in the project's folders, and they can be resumed from there.
 
@@ -48,7 +48,7 @@ The Commit panel separates the session's changes from those of the whole folder.
 
 ### Project
 
-A project page has six sections: Riepilogo (summary), Harness, Git, Worktree, Attività (activity) and Impostazioni (settings). Harness lists, read-only, what an agent loads in that folder and estimates the tokens it adds to the context at each start. For Claude Code that is instructions, skills, agents, commands, hooks, MCP servers, permissions and plugins; for Codex, `AGENTS.md`, skills, prompts and MCP servers.
+A project page has six sections: Summary, Harness, Git, Worktrees, Activity and Settings. Harness lists, read-only, what an agent loads in that folder and estimates the tokens it adds to the context at each start. For Claude Code that is instructions, skills, agents, commands, hooks, MCP servers, permissions and plugins; for Codex, `AGENTS.md`, skills, prompts and MCP servers.
 
 ![The Harness section of a project: its skills and the content of one of them.](.github/readme/progetto.jpg)
 
@@ -58,6 +58,10 @@ A new worktree is created in `<repository>.worktrees\<name>`, on the branch `ade
 
 ![The Worktree section: four working copies with branch, changes and sessions.](.github/readme/worktree.jpg)
 
+### Language
+
+The interface is available in English and Italian. By default it follows the Windows display language, falling back to English; Settings › Language overrides it, and the change applies without a restart. Texts live in `src/presentation/contracts/lingue/<language>/<area>.json` (i18next JSON v4): a new language is a new folder with the same files, and `tests/lingue` checks that every language has the same keys and parameters as Italian.
+
 ### Browser
 
 A browser panel opens next to the terminal (`Ctrl+Shift+B`), with its own profile, separate from the system browser. AI Lab passes it to Claude Code as the MCP server `ailab-browser` (with `--mcp-config`, in addition to the servers already configured): the agent can open tabs, read the page, click, fill in forms, take screenshots, run JavaScript and read console and network. Only `http` and `https` addresses are opened.
@@ -66,8 +70,7 @@ A browser panel opens next to the terminal (`Ctrl+Shift+B`), with its own profil
 
 - There is no auto-update: a new version installs over the previous one.
 - State, report and session changes exist only for Claude Code. For a Codex session AI Lab only knows whether the process is alive. A PowerShell session is a terminal with no report.
-- Files an agent changes through a shell command are not counted among the session's changes: they appear under "Tutta la cartella" (whole folder).
-- The interface is in Italian only.
+- Files an agent changes through a shell command are not counted among the session's changes: they appear under "Whole folder".
 
 ## Development
 

@@ -20,7 +20,8 @@
     "lib": [
       "ES2023",
       "DOM"
-    ]
+    ],
+    "resolveJsonModule": true
   },
   "references": [
     {
@@ -31,6 +32,7 @@
     }
   ],
   "include": [
-    "**/*.ts"
+    "**/*.ts",
+    "contracts/lingue/*/*.json"
   ]
 }

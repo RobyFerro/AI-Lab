@@ -1,17 +1,18 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   const d = $derived(ui.dialogo?.tipo === 'non-riprendibile' ? ui.dialogo : null);
   const chiudi = () => (ui.dialogo = null);
 </script>
 
 {#if d}
-  <Dialogo titolo="Impossibile riprendere" {chiudi}>
-    <p>La conversazione di «{d.nome}» non è più tra quelle conservate dall'agente. La sessione resta salvata: puoi avviarla da capo.</p>
+  <Dialogo titolo={t('dialoghi:nonRiprendibile.titolo')} {chiudi}>
+    <p>{t('dialoghi:nonRiprendibile.testo', { nome: d.nome })}</p>
     <div class="azioni">
-      <button class="btn primario" onclick={() => { const c = d.conferma; chiudi(); c(); }}>Avvia da capo</button>
-      <button class="btn" onclick={chiudi}>Annulla</button>
+      <button class="btn primario" onclick={() => { const c = d.conferma; chiudi(); c(); }}>{t('dialoghi:nonRiprendibile.avvia')}</button>
+      <button class="btn" onclick={chiudi}>{t('dialoghi:annulla')}</button>
     </div>
   </Dialogo>
 {/if}

@@ -1,0 +1,29 @@
+{
+  "attesa": {
+    "fiduciaCartella": "Claude Code chiede se fidarsi della cartella: rispondi nel terminale."
+  },
+  "report": {
+    "shell": "Una shell non ha un agente: non c'è nulla da riportare.",
+    "codex": "Per Codex il registro non è ancora verificato su questo PC: dati non disponibili.",
+    "senzaRegistro": "La conversazione non ha ancora un registro: comparirà dopo il primo messaggio."
+  },
+  "worktree": {
+    "remotoNonAggiornato": "Non sono riuscito ad aggiornare «{{ramo}}» dal remoto: il worktree parte dal ramo locale.{{dettaglio}}"
+  },
+  "progetto": {
+    "gitNonCreato": "Cartella creata, ma il repository Git no: {{dettaglio}}",
+    "senzaPrimoCommit": "Repository creato senza il primo commit: git non sa ancora chi sei (user.name e user.email). I worktree si potranno creare dopo il primo commit."
+  },
+  "harness": {
+    "jsonNonValido": "JSON non valido: {{dettaglio}}",
+    "righe_one": "{{count}} righe",
+    "righe_other": "{{count}} righe",
+    "permesso": {
+      "allow": "consentito senza chiedere",
+      "ask": "chiede sempre",
+      "deny": "vietato"
+    },
+    "nonInstallato": "attivo ma non installato su questo PC",
+    "daConfigToml": "da config.toml"
+  }
+}

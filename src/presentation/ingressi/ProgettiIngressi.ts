@@ -10,6 +10,7 @@ import { EsaminaCartellaQuery } from '../../application/Progetti/Queries/Esamina
 import { ElencoProgettiQuery } from '../../application/Progetti/Queries/ElencoProgetti/ElencoProgettiQuery';
 import { ImpostazioniProgettoQuery } from '../../application/Progetti/Queries/ImpostazioniProgetto/ImpostazioniProgettoQuery';
 import { Canali } from '../contracts/api';
+import { progettoCreatoDto } from '../risposte/Dto';
 import { aRispostaIpc } from '../risposte/RispostaIpc';
 
 const testo = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -17,7 +18,7 @@ const testo = (v: unknown) => (typeof v === 'string' ? v : '');
 export function registraIngressiProgetti(m: Mediator): void {
   ipcMain.handle(Canali.progettiElenco, async () => aRispostaIpc(await m.invia(new ElencoProgettiQuery())));
   ipcMain.handle(Canali.progettiCrea, async (_e, dove: unknown, nomeCartella: unknown, nome: unknown, conGit: unknown) =>
-    aRispostaIpc(await m.invia(new CreaProgettoCommand(String(dove ?? ''), String(nomeCartella ?? ''), String(nome ?? ''), conGit === true))));
+    aRispostaIpc(await m.invia(new CreaProgettoCommand(String(dove ?? ''), String(nomeCartella ?? ''), String(nome ?? ''), conGit === true)), progettoCreatoDto));
   ipcMain.handle(Canali.progettiAggiungi, async (_e, cartella: string, nome: string) =>
     aRispostaIpc(await m.invia(new AggiungiProgettoCommand(String(cartella ?? ''), String(nome ?? '')))));
   ipcMain.handle(Canali.progettiEsamina, async (_e, cartella: string) => aRispostaIpc(await m.invia(new EsaminaCartellaQuery(String(cartella ?? '')))));

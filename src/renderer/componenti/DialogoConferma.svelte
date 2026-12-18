@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   let { titolo, testo, pulsante, conferma }: { titolo: string; testo: string; pulsante: string; conferma: () => void } = $props();
   const chiudi = () => (ui.dialogo = null);
@@ -14,7 +15,7 @@
   <p>{testo}</p>
   <div class="azioni">
     <button class="btn primario" onclick={ok}>{pulsante}</button>
-    <button class="btn" bind:this={annulla} onclick={chiudi}>Annulla</button>
+    <button class="btn" bind:this={annulla} onclick={chiudi}>{t('dialoghi:annulla')}</button>
   </div>
 </Dialogo>
 

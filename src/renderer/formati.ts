@@ -1,28 +1,27 @@
-// Numeri e tempi scritti come nel prototipo: separatori italiani, «k» e «M» per i token.
-const it = (n: number, d: number) => {
-  const [a, b] = n.toFixed(d).split('.');
-  return a!.replace(/\B(?=(\d{3})+(?!\d))/g, '.') + (b ? ',' + b : '');
-};
+import { locale, t } from './i18n.svelte';
+
+// Numeri e tempi nella lingua in uso: separatori da Intl, «k» e «M» per i token.
+const numero = (n: number, d: number) => new Intl.NumberFormat(locale(), { minimumFractionDigits: 0, maximumFractionDigits: d }).format(Number(n.toFixed(d)));
 
 export function token(n: number | null | undefined): string {
-  if (n == null) return 'non disponibile';
-  if (n >= 1e6) return it(n / 1e6, 2) + ' M';
-  if (n >= 1000) return it(n / 1000, 1) + ' k';
+  if (n == null) return t('formati.nonDisponibile');
+  if (n >= 1e6) return numero(n / 1e6, 2) + ' M';
+  if (n >= 1000) return numero(n / 1000, 1) + ' k';
   return String(n);
 }
 
 export function minuti(m: number): string {
-  if (m < 1) return '0 min';
-  return m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+  if (m < 1) return t('formati.minuti', { m: 0 });
+  return m >= 60 ? t('formati.oreMinuti', { h: Math.floor(m / 60), m: m % 60 }) : t('formati.minuti', { m });
 }
 
 /** Tempo trascorso, compatto per l'albero: «2 min», «1 h». */
 export function trascorso(iso: string, adesso: number): string {
   const m = Math.max(0, Math.floor((adesso - Date.parse(iso)) / 60000));
-  if (m < 1) return 'ora';
-  if (m < 60) return `${m} min`;
+  if (m < 1) return t('formati.ora');
+  if (m < 60) return t('formati.minuti', { m });
   const h = Math.floor(m / 60);
-  return h < 24 ? `${h} h` : `${Math.floor(h / 24)} g`;
+  return h < 24 ? t('formati.ore', { h }) : t('formati.giorni', { g: Math.floor(h / 24) });
 }
 
 /** Quando: l'ora se è oggi, «ieri», altrimenti giorno e mese. */
@@ -32,13 +31,13 @@ export function quando(iso: string, adesso: number): string {
   const g = (x: Date) => x.getFullYear() * 10000 + x.getMonth() * 100 + x.getDate();
   if (g(d) === g(oggi)) return orario(iso);
   const ieri = new Date(adesso - 86400000);
-  if (g(d) === g(ieri)) return 'ieri';
-  return d.toLocaleDateString('it-IT', { day: 'numeric', month: 'short' });
+  if (g(d) === g(ieri)) return t('formati.ieri');
+  return d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' });
 }
 
 export function orario(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 }
 
 export function giornoLocale(adesso = Date.now()): string {

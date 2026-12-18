@@ -1,0 +1,40 @@
+{
+  "nomeLingua": "English",
+  "notifica": {
+    "tiAspetta": {
+      "titolo": "{{nome}} is waiting for you",
+      "testo": "Answer in its terminal."
+    }
+  },
+  "sistema": {
+    "scegliCartella": "Choose the project folder",
+    "scegliProgramma": "Choose the program",
+    "programmi": "Programs"
+  },
+  "stato": {
+    "mai-avviata": "Never started",
+    "al-lavoro": "Working",
+    "ti-aspetta": "Waiting for you",
+    "turno-concluso": "Turn finished",
+    "attiva": "Shell open",
+    "errore": "Ended with an error",
+    "da-riprendere": "To resume",
+    "chiusa": "Closed"
+  },
+  "formati": {
+    "nonDisponibile": "not available",
+    "minuti": "{{m}} min",
+    "oreMinuti": "{{h}} h {{m}} min",
+    "ora": "<1 min",
+    "ore": "{{h}} h",
+    "giorni": "{{g}} d",
+    "ieri": "yesterday"
+  },
+  "lingua": {
+    "titolo": "Language",
+    "parole": "language lingua interface english italian italiano system",
+    "etichetta": "Interface language",
+    "sistema": "System language ({{lingua}})",
+    "aiuto": "With the system language AI Lab follows Windows; if that language is not available, it uses English. The change applies immediately."
+  }
+}

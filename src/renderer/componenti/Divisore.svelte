@@ -1,5 +1,6 @@
 <script lang="ts">
   import { imposta, misure, MISURE, predefinita, type NomeMisura } from '../misure.svelte';
+  import { t } from '../i18n.svelte';
 
   /**
    * Il bordo trascinabile fra due pannelli. verticale: una linea in piedi che sposta in orizzontale.
@@ -37,7 +38,7 @@
 <!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions -->
 <div class="divisore" class:verticale class:trascina role="separator" tabindex="0" aria-orientation={verticale ? 'vertical' : 'horizontal'}
   aria-label={etichetta} aria-valuenow={misure[nome]} aria-valuemin={MISURE[nome].min} aria-valuemax={MISURE[nome].max}
-  title="{etichetta} — trascina per ridimensionare, doppio clic per la misura predefinita"
+  title={t('sessioni:divisore.titolo', { etichetta })}
   onpointerdown={giu} ondblclick={() => predefinita(nome)} onkeydown={tasti}></div>
 
 {#if trascina}<div class="cattura" class:verticale></div>{/if}

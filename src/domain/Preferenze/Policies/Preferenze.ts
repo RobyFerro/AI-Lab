@@ -1,3 +1,6 @@
+import { testoCodificato, type TestoCodificato } from '../../Shared/TestoCodificato';
+import { eSceltaLingua, type SceltaLingua } from './Lingua';
+
 /** Le preferenze di AI Lab (valgono per tutta l'app, non per un progetto). Salvate come testo per chiave. */
 export type AgenteConPercorso = 'claude' | 'codex' | 'shell';
 
@@ -53,9 +56,9 @@ export const REGOLE_TERMINALE = {
 type ChiaveRegola = keyof typeof REGOLE_TERMINALE;
 const CHIAVI_TERMINALE = ['carattere', ...(Object.keys(REGOLE_TERMINALE) as ChiaveRegola[])] as const;
 
-export type ChiavePreferenza = `percorso.${AgenteConPercorso}` | 'notifiche' | `terminale.${keyof Terminale}`;
+export type ChiavePreferenza = `percorso.${AgenteConPercorso}` | 'notifiche' | 'lingua' | `terminale.${keyof Terminale}`;
 
-export const CHIAVI: readonly ChiavePreferenza[] = ['percorso.claude', 'percorso.codex', 'percorso.shell', 'notifiche', ...CHIAVI_TERMINALE.map((k) => `terminale.${k}` as const)];
+export const CHIAVI: readonly ChiavePreferenza[] = ['percorso.claude', 'percorso.codex', 'percorso.shell', 'notifiche', 'lingua', ...CHIAVI_TERMINALE.map((k) => `terminale.${k}` as const)];
 export const DIMENSIONE_MINIMA = REGOLE_TERMINALE.dimensione.min;
 export const DIMENSIONE_MASSIMA = REGOLE_TERMINALE.dimensione.max;
 export const DIMENSIONE_PREDEFINITA = REGOLE_TERMINALE.dimensione.predefinito;
@@ -65,6 +68,8 @@ export interface Preferenze {
   readonly percorsi: Readonly<Record<AgenteConPercorso, string>>;
   /** Notifiche di Windows quando una sessione ti aspetta e AI Lab non è in primo piano. */
   readonly notifiche: boolean;
+  /** La lingua dell'interfaccia; «sistema» segue quella di Windows. */
+  readonly lingua: SceltaLingua;
   readonly terminale: Terminale;
 }
 
@@ -72,23 +77,23 @@ export function eChiave(k: string): k is ChiavePreferenza {
   return (CHIAVI as readonly string[]).includes(k);
 }
 
-export type Validazione = { readonly ok: true; readonly valore: string } | { readonly ok: false; readonly motivo: string };
+export type Validazione = { readonly ok: true; readonly valore: string } | { readonly ok: false; readonly motivo: TestoCodificato };
 
 const PROGRAMMA = /\.(exe|cmd|bat|com)$/i;
 const ASSOLUTO = /^([a-zA-Z]:[\\/]|\\\\)/;
 // Nomi di carattere separati da virgole: niente virgolette né simboli che entrerebbero nel CSS.
 const CARATTERE = /^[\p{L}\p{N} ._-]{1,60}(,[\p{L}\p{N} ._-]{1,60}){0,3}$/u;
-const SI_NO: Validazione = { ok: false, motivo: 'vale «si» o «no».' };
+const SI_NO: Validazione = { ok: false, motivo: testoCodificato('sino', 'vale «si» o «no».') };
 
 function validaRegola(r: Numerica | Scelta | SiNo, valore: string): Validazione {
   if (r.tipo === 'sino') return valore === 'si' || valore === 'no' ? { ok: true, valore } : SI_NO;
-  if (r.tipo === 'scelta') return r.valori.includes(valore) ? { ok: true, valore } : { ok: false, motivo: `uno fra: ${r.valori.join(', ')}.` };
+  if (r.tipo === 'scelta') return r.valori.includes(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('scelta', `uno fra: ${r.valori.join(', ')}.`, { valori: r.valori.join(', ') }) };
   const n = Number(valore.replace(',', '.'));
   // Il passo si rispetta arrotondando (0,05 di interlinea), non rifiutando.
   const arrotondato = Math.round(n / r.passo) * r.passo;
   const pulito = Number(arrotondato.toFixed(2));
   // I limiti valgono sul numero scritto: arrotondando, 500 righe di storico diventerebbero 1000.
-  return Number.isFinite(n) && n >= r.min && n <= r.max && pulito >= r.min && pulito <= r.max ? { ok: true, valore: String(pulito) } : { ok: false, motivo: `un numero da ${r.min} a ${r.max}.` };
+  return Number.isFinite(n) && n >= r.min && n <= r.max && pulito >= r.min && pulito <= r.max ? { ok: true, valore: String(pulito) } : { ok: false, motivo: testoCodificato('numero', `un numero da ${r.min} a ${r.max}.`, { min: r.min, max: r.max }) };
 }
 
 /** Controlla e normalizza il valore di una preferenza. Il valore vuoto riporta al predefinito. */
@@ -96,13 +101,14 @@ export function validaPreferenza(chiave: ChiavePreferenza, grezzo: string): Vali
   const valore = grezzo.trim();
   if (chiave.startsWith('percorso.')) {
     if (valore === '') return { ok: true, valore };
-    if (valore.length > 400 || !ASSOLUTO.test(valore)) return { ok: false, motivo: 'serve il percorso completo del programma, per esempio C:\\Programmi\\agente\\agente.exe.' };
-    if (!PROGRAMMA.test(valore)) return { ok: false, motivo: 'il file deve essere un programma (.exe, .cmd, .bat o .com).' };
+    if (valore.length > 400 || !ASSOLUTO.test(valore)) return { ok: false, motivo: testoCodificato('percorso', 'serve il percorso completo del programma, per esempio C:\\Programmi\\agente\\agente.exe.') };
+    if (!PROGRAMMA.test(valore)) return { ok: false, motivo: testoCodificato('programma', 'il file deve essere un programma (.exe, .cmd, .bat o .com).') };
     return { ok: true, valore };
   }
   if (chiave === 'notifiche') return valore === 'si' || valore === 'no' ? { ok: true, valore } : SI_NO;
+  if (chiave === 'lingua') return valore === '' || eSceltaLingua(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('lingua', '«sistema» o il codice di una lingua, per esempio «en».') };
   if (valore === '') return { ok: true, valore };
-  if (chiave === 'terminale.carattere') return CARATTERE.test(valore) ? { ok: true, valore } : { ok: false, motivo: 'nomi di carattere separati da virgole, senza virgolette.' };
+  if (chiave === 'terminale.carattere') return CARATTERE.test(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('carattere', 'nomi di carattere separati da virgole, senza virgolette.') };
   const r = REGOLE_TERMINALE[chiave.slice('terminale.'.length) as ChiaveRegola];
   return validaRegola(r, valore);
 }
@@ -121,6 +127,7 @@ export function preferenzeDa(salvate: Readonly<Record<string, string>>): Prefere
   return {
     percorsi: { claude: salvate['percorso.claude'] ?? '', codex: salvate['percorso.codex'] ?? '', shell: salvate['percorso.shell'] ?? '' },
     notifiche: salvate['notifiche'] !== 'no',
+    lingua: eSceltaLingua(salvate['lingua'] ?? '') ? (salvate['lingua'] as SceltaLingua) : 'sistema',
     terminale: { carattere: salvate['terminale.carattere'] ?? '', ...t },
   };
 }

@@ -4,6 +4,7 @@
   import Icona from './Icona.svelte';
   import { apriFile, ui } from '../stato.svelte';
   import { giornoLocale } from '../formati';
+  import { t } from '../i18n.svelte';
 
   const s = $derived(ui.sessioni.find((x) => x.id === ui.attiva));
   let soloToccati = $state(true);
@@ -57,23 +58,23 @@
   {/each}
 {/snippet}
 
-<aside data-pannello class="pannello" aria-label="File della sessione" style:width="{misure.destro}px">
+<aside data-pannello class="pannello" aria-label={t('file:pannello.etichetta')} style:width="{misure.destro}px">
   <header>
-    <h2>File</h2>
+    <h2>{t('file:pannello.titolo')}</h2>
     {#if s}<span class="secondario tronca piccolo">{s.nome}</span>{/if}
     <span class="spazio"></span>
-    <button class="icona" aria-label="Nascondi i file" title="Nascondi (Alt+2)" onclick={() => (ui.destro = null)}><Icona nome="nascondi" /></button>
+    <button class="icona" aria-label={t('file:pannello.nascondi')} title={t('file:pannello.nascondiSpiegazione')} onclick={() => (ui.destro = null)}><Icona nome="nascondi" /></button>
   </header>
   {#if !s}
-    <p class="secondario vuoto">Scegli una sessione per vederne i file.</p>
+    <p class="secondario vuoto">{t('file:pannello.scegliSessione')}</p>
   {:else}
-    <label class="spunta"><input type="checkbox" bind:checked={soloToccati} /> Solo i file toccati dalla sessione</label>
+    <label class="spunta"><input type="checkbox" bind:checked={soloToccati} /> {t('file:pannello.soloToccati')}</label>
     <div class="corpo">
       {#if soloToccati}
         {#if !mod}
-          <p class="secondario vuoto">{motivo || 'Lettura…'}</p>
+          <p class="secondario vuoto">{motivo || t('file:pannello.lettura')}</p>
         {:else if toccati.length === 0}
-          <p class="secondario vuoto">{s.agente === 'claude' ? 'Nessun file modificato da questa sessione e ancora da salvare in un commit.' : 'Per questo agente AI Lab non sa quali file ha toccato: togli la spunta per vedere la cartella.'}</p>
+          <p class="secondario vuoto">{s.agente === 'claude' ? t('file:pannello.nessunoToccato') : t('file:pannello.senzaTraccia')}</p>
         {:else}
           {#each toccati as m (m.percorso)}{@render voce(m.percorso, m.stato, true, 0, cartellaDi(m.percorso))}{/each}
         {/if}

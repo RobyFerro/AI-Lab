@@ -4,6 +4,7 @@
   import IconaStato from '../IconaStato.svelte';
   import { apri, ui } from '../../stato.svelte';
   import { quando } from '../../formati';
+  import { t } from '../../i18n.svelte';
 
   let { progetto, sessioni, copie, letto = true }: { progetto: ProgettoDto; sessioni: SessioneDto[]; copie: CopiaDto[]; letto?: boolean } = $props();
   let scelta = $state<string | null>(null);
@@ -13,75 +14,74 @@
   const nome = (id: string) => sessioni.find((s) => s.id === id);
   const corto = (p: string) => p.length > 42 ? '…' + p.slice(-41) : p;
   const somma = (c: CopiaDto) => c.modifiche.reduce((a, m) => ({ piu: a.piu + (m.aggiunte ?? 0), meno: a.meno + (m.rimozioni ?? 0) }), { piu: 0, meno: 0 });
-  const ORIGINE = { principale: 'principale', ade: 'creato da AI Lab', claude: 'creato da Claude Code', altro: 'worktree' } as const;
+  const ORIGINE = $derived({ principale: t('progetto:worktree.origine.principale'), ade: t('progetto:worktree.origine.ade'), claude: t('progetto:worktree.origine.claude'), altro: t('progetto:worktree.origine.altro') });
 
   function rispettoBase(c: CopiaDto): string {
     if (!c.base) return '';
-    if (c.ramo === c.base) return 'è il ramo di base';
-    if (c.unito) return `già unito in ${c.base}`;
-    if (c.avantiBase === 0 && c.dietroBase === 0) return `pari a ${c.base}`;
-    const parti = [];
-    if (c.avantiBase) parti.push(`${c.avantiBase} ${c.avantiBase === 1 ? 'commit' : 'commit'} avanti`);
-    if (c.dietroBase) parti.push(`${c.dietroBase} indietro`);
-    return `${parti.join(', ')} rispetto a ${c.base}`;
+    if (c.ramo === c.base) return t('progetto:worktree.base.eBase');
+    if (c.unito) return t('progetto:worktree.base.unito', { base: c.base });
+    if (c.avantiBase === 0 && c.dietroBase === 0) return t('progetto:worktree.base.pari', { base: c.base });
+    if (c.avantiBase && c.dietroBase) return t('progetto:worktree.base.avantiIndietro', { count: c.avantiBase, indietro: c.dietroBase, base: c.base });
+    if (c.avantiBase) return t('progetto:worktree.base.avanti', { count: c.avantiBase, base: c.base });
+    return t('progetto:worktree.base.indietro', { count: c.dietroBase, base: c.base });
   }
 
   function attivita(c: CopiaDto): string {
     const ss = c.sessioni.map(nome).filter((s) => s !== undefined);
-    if (ss.some((s) => s.stato === 'al-lavoro' || s.stato === 'ti-aspetta')) return 'adesso';
+    if (ss.some((s) => s.stato === 'al-lavoro' || s.stato === 'ti-aspetta')) return t('progetto:worktree.adesso');
     const date = [c.ultimoCommit, ...ss.map((s) => s.statoDal)].filter((x): x is string => !!x).sort();
     return date.length ? quando(date[date.length - 1]!, ui.adesso) : '';
   }
 
   function daSapere(c: CopiaDto): string[] {
     const out: string[] = [];
-    if (c.sessioni.length >= 2) out.push(`${c.sessioni.length} sessioni lavorano in questa cartella: vedono gli stessi file e lo stesso ramo, e i loro commit si mescolano.`);
+    if (c.sessioni.length >= 2) out.push(t('progetto:worktree.daSapere.stessaCartella', { count: c.sessioni.length }));
     const toccati = new Set(c.modifiche.map((m) => m.percorso));
     for (const altra of copie) {
       if (altra === c) continue;
       const comuni = altra.modifiche.filter((m) => toccati.has(m.percorso)).map((m) => m.percorso);
-      if (comuni.length) out.push(`«${comuni[0]!.split('/').pop()}»${comuni.length > 1 ? ` e altri ${comuni.length - 1}` : ''} ${comuni.length > 1 ? 'sono modificati' : 'è modificato'} anche in «${altra.nome}»: quando i due rami si uniranno potrebbe servire una correzione a mano.`);
+      if (comuni.length) out.push(comuni.length > 1 ? t('progetto:worktree.daSapere.fileComuniAltri', { file: comuni[0]!.split('/').pop(), count: comuni.length - 1, altra: altra.nome }) : t('progetto:worktree.daSapere.fileComune', { file: comuni[0]!.split('/').pop(), altra: altra.nome }));
     }
-    if (c.principale) out.push('È la cartella da cui nascono gli altri worktree: da qui non si rimuove.');
-    else if (c.unito && c.modifiche.length === 0 && c.sessioni.length === 0) out.push(`Il ramo è già in ${c.base} e non ci sono modifiche: si può rimuovere.`);
+    if (c.principale) out.push(t('progetto:worktree.daSapere.principale'));
+    else if (c.unito && c.modifiche.length === 0 && c.sessioni.length === 0) out.push(t('progetto:worktree.daSapere.rimovibile', { base: c.base }));
     return out;
   }
 </script>
 
 {#if !progetto.haGit}
   <div class="vuoto">
-    <h2>Worktree</h2>
-    <p class="secondario">«{progetto.nome}» non è un repository Git: le sessioni lavorano tutte nella sua cartella. Per avere copie di lavoro separate inizializza Git nella cartella, poi torna qui.</p>
+    <h2>{t('progetto:sezioni.worktree')}</h2>
+    <p class="secondario">{t('progetto:worktree.senzaGit', { nome: progetto.nome })}</p>
   </div>
 {:else}
   <div class="intesta">
-    <h2>Worktree</h2>
-    <p class="secondario">Copie di lavoro del repository, ognuna sul suo ramo e con le sue sessioni.</p>
+    <h2>{t('progetto:sezioni.worktree')}</h2>
+    <p class="secondario">{t('progetto:worktree.descrizione')}</p>
     <span class="spazio"></span>
-    <button class="btn primario grande" onclick={() => (ui.dialogo = { tipo: 'worktree', idProgetto: progetto.id })}><Icona nome="piu" />Nuovo worktree…</button>
+    <button class="btn primario grande" onclick={() => (ui.dialogo = { tipo: 'worktree', idProgetto: progetto.id })}><Icona nome="piu" />{t('progetto:worktree.nuovo')}</button>
   </div>
 
   {#if principale && principale.sessioni.length >= 2}
     <div class="avviso" role="note">
       <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3.25M8 11.5v.25" stroke-linecap="round"/></svg>
-      <span>«{progetto.nome}» ospita {principale.sessioni.length} sessioni nella stessa cartella. Per tenerle separate, avvia le prossime in un worktree dedicato.</span>
-      <button class="btn piccolo" onclick={() => (ui.dialogo = { tipo: 'worktree', idProgetto: progetto.id, poiSessione: true })}>Nuova sessione in un worktree</button>
+      <span>{t('progetto:worktree.avviso', { nome: progetto.nome, count: principale.sessioni.length })}</span>
+      <button class="btn piccolo" onclick={() => (ui.dialogo = { tipo: 'worktree', idProgetto: progetto.id, poiSessione: true })}>{t('progetto:worktree.nuovaSessioneWorktree')}</button>
     </div>
   {/if}
 
-  {#if !letto && progetto.haGit}<p class="secondario riassunto" role="status">Leggo le copie di lavoro e le loro modifiche…</p>{:else}
-  <p class="secondario riassunto">{copie.length} {copie.length === 1 ? 'copia di lavoro' : 'copie di lavoro'} · {sessioni.length} {sessioni.length === 1 ? 'sessione' : 'sessioni'}{affollate.length ? `, ${affollate.reduce((n, c) => n + c.sessioni.length, 0)} nella stessa cartella` : ''}</p>
+  {#if !letto && progetto.haGit}<p class="secondario riassunto" role="status">{t('progetto:worktree.lettura')}</p>{:else}
+  <p class="secondario riassunto">{t('progetto:generale.copie', { count: copie.length })} · {affollate.length ? t('progetto:worktree.sessioniAffollate', { count: sessioni.length, stessa: affollate.reduce((n, c) => n + c.sessioni.length, 0) }) : t('progetto:generale.sessioni', { count: sessioni.length })}</p>
   {/if}
 
-  <div class="tabella" role="table" aria-label="Copie di lavoro">
-    <div class="riga testa" role="row"><span role="columnheader">Worktree</span><span role="columnheader">Ramo</span><span role="columnheader">Modifiche</span><span role="columnheader">Sessioni</span><span role="columnheader">Attività</span></div>
+  <div class="tabella" role="table" aria-label={t('progetto:worktree.copieDiLavoro')}>
+    <div class="riga testa" role="row"><span role="columnheader">{t('progetto:worktree.colonne.worktree')}</span><span role="columnheader">{t('progetto:worktree.colonne.ramo')}</span><span role="columnheader">{t('progetto:worktree.colonne.modifiche')}</span><span role="columnheader">{t('progetto:worktree.colonne.sessioni')}</span><span role="columnheader">{t('progetto:worktree.colonne.attivita')}</span></div>
     {#each copie as c (c.percorso)}
       {@const s = somma(c)}
       <button class="riga" class:sel={selezionata?.percorso === c.percorso} role="row" onclick={() => (scelta = c.percorso)}>
         <span role="cell" class="col"><span class="nome"><span class="forte">{c.nome}</span><span class="badge">{ORIGINE[c.origine]}</span></span><span class="mono secondario" title={c.percorso}>{corto(c.percorso)}</span></span>
         <span role="cell" class="col"><span class="mono">{c.ramo}</span><span class="secondario piccolo">{rispettoBase(c)}</span></span>
-        <span role="cell" class="col">{#if c.modifiche.length}<span>{c.modifiche.length} {c.modifiche.length === 1 ? 'file' : 'file'}</span><span class="piccolo"><span class="verde">+{s.piu}</span> <span class="rosso">-{s.meno}</span></span>{:else}<span>nessuna</span>{/if}</span>
-        <span role="cell" class="col">{#each c.sessioni as id (id)}{@const x = nome(id)}{#if x}<span class="sess"><IconaStato stato={x.stato} dim={14} />{x.nome}</span>{/if}{:else}<span class="secondario">nessuna</span>{/each}</span>
+        <span role="cell" class="col">{#if c.modifiche.length}<span>{t('progetto:worktree.file', { count: c.modifiche.length })}</span><span class="piccolo"><span class="verde">+{s.piu}</span> <span class="rosso">-{s.meno}</span></span>{:else}<span>{t('progetto:worktree.nessuna')}</span>{/if}</span>
+        <span role="cell" class="col">{#each c.sessioni as id (id)}{@const x = nome(id)}{#if x}<span class="sess"><IconaStato stato={x.stato} dim={14} />{x.nome}</span>{/if}{:else}<span class="secondario">{t('progetto:worktree.nessuna')}</span>{/each}</span>
         <span role="cell" class="secondario">{attivita(c)}</span>
       </button>
     {/each}
@@ -89,30 +89,30 @@
 
   {#if selezionata}
     {@const c = selezionata}
-    <section class="dettaglio" aria-label="Dettaglio di {c.nome}">
+    <section class="dettaglio" aria-label={t('progetto:worktree.dettaglio', { nome: c.nome })}>
       <div class="dtesta">
         <h3>{c.nome}</h3><span class="mono secondario">{c.percorso}</span>
         <span class="spazio"></span>
-        <button class="btn" onclick={() => (ui.dialogo = { tipo: 'sessione', idProgetto: progetto.id, cartella: c.percorso })}>Nuova sessione qui</button>
-        {#if !c.principale}<button class="btn" onclick={() => (ui.dialogo = { tipo: 'rimuovi-worktree', idProgetto: progetto.id, percorso: c.percorso })}>Rimuovi…</button>{/if}
+        <button class="btn" onclick={() => (ui.dialogo = { tipo: 'sessione', idProgetto: progetto.id, cartella: c.percorso })}>{t('progetto:worktree.nuovaSessioneQui')}</button>
+        {#if !c.principale}<button class="btn" onclick={() => (ui.dialogo = { tipo: 'rimuovi-worktree', idProgetto: progetto.id, percorso: c.percorso })}>{t('progetto:worktree.rimuovi')}</button>{/if}
       </div>
       <div class="colonne">
         <div>
-          <h4>Commit non ancora in {c.base ?? 'base'}</h4>
-          {#each c.commit.slice(0, 5) as k (k.hash)}<p class="commit"><span class="mono secondario">{k.hash}</span><span class="tronca">{k.titolo}</span></p>{:else}<p class="secondario">nessuno</p>{/each}
-          {#if c.avantiBase > 5}<p class="secondario">e altri {c.avantiBase - 5}</p>{/if}
+          <h4>{c.base ? t('progetto:worktree.commitNonIn', { base: c.base }) : t('progetto:worktree.commitNonInBase')}</h4>
+          {#each c.commit.slice(0, 5) as k (k.hash)}<p class="commit"><span class="mono secondario">{k.hash}</span><span class="tronca">{k.titolo}</span></p>{:else}<p class="secondario">{t('progetto:worktree.nessuno')}</p>{/each}
+          {#if c.avantiBase > 5}<p class="secondario">{t('progetto:generale.altri', { count: c.avantiBase - 5 })}</p>{/if}
         </div>
         <div>
-          <h4>Modifiche non ancora in un commit</h4>
+          <h4>{t('progetto:worktree.modificheNonInCommit')}</h4>
           {#each c.modifiche.slice(0, 8) as m (m.percorso)}
             {@const parti = m.percorso.split('/')}
-            <p class="file"><span class="link">{parti.pop()}</span><span class="secondario tronca">{parti.join('/')}</span><span class="piccolo">{#if m.nuovo}<span class="verde">nuovo</span>{:else}{#if m.aggiunte}<span class="verde">+{m.aggiunte}</span> {/if}{#if m.rimozioni}<span class="rosso">-{m.rimozioni}</span>{/if}{/if}</span></p>
-          {:else}<p class="secondario">nessuna</p>{/each}
-          {#if c.modifiche.length > 8}<p class="secondario">e altri {c.modifiche.length - 8}</p>{/if}
+            <p class="file"><span class="link">{parti.pop()}</span><span class="secondario tronca">{parti.join('/')}</span><span class="piccolo">{#if m.nuovo}<span class="verde">{t('progetto:worktree.nuovoFile')}</span>{:else}{#if m.aggiunte}<span class="verde">+{m.aggiunte}</span> {/if}{#if m.rimozioni}<span class="rosso">-{m.rimozioni}</span>{/if}{/if}</span></p>
+          {:else}<p class="secondario">{t('progetto:worktree.nessuna')}</p>{/each}
+          {#if c.modifiche.length > 8}<p class="secondario">{t('progetto:generale.altri', { count: c.modifiche.length - 8 })}</p>{/if}
         </div>
         <div>
-          <h4>Da sapere</h4>
-          <ul>{#each daSapere(c) as d, i (i)}<li>{d}</li>{:else}<li class="secondario">Niente da segnalare.</li>{/each}</ul>
+          <h4>{t('progetto:worktree.daSapere.titolo')}</h4>
+          <ul>{#each daSapere(c) as d, i (i)}<li>{d}</li>{:else}<li class="secondario">{t('progetto:worktree.daSapere.niente')}</li>{/each}</ul>
           {#each c.sessioni as id (id)}{@const x = nome(id)}{#if x}<button class="link-sess" onclick={() => apri(x.id)}><IconaStato stato={x.stato} dim={14} />{x.nome}</button>{/if}{/each}
         </div>
       </div>

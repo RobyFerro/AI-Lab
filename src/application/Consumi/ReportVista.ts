@@ -1,7 +1,9 @@
+import type { TestoCodificato } from '../../domain/Shared/TestoCodificato';
+
 export interface ReportVista {
   readonly disponibile: boolean;
   /** Perché non c'è (agente senza registro leggibile, conversazione non ancora iniziata). */
-  readonly motivo: string | null;
+  readonly motivo: TestoCodificato | null;
   readonly modello: string | null;
   readonly inizio: string | null;
   readonly turni: number;

@@ -2,63 +2,65 @@
   import { misure } from '../misure.svelte';
   import Icona from './Icona.svelte';
   import IconaStato from './IconaStato.svelte';
-  import { ETICHETTE, ui } from '../stato.svelte';
+  import { etichettaStato, ui } from '../stato.svelte';
   import { minuti, orario, percento, token, trascorso } from '../formati';
+  import { t, tPezzi } from '../i18n.svelte';
 
   const s = $derived(ui.sessioni.find((x) => x.id === ui.attiva));
   const r = $derived(ui.report);
   const picco = $derived(r && r.perTurno.length ? Math.max(...r.perTurno) : 0);
   const barre = $derived(r ? r.perTurno.slice(-24) : []);
   const primoTurno = $derived(r ? Math.max(1, r.perTurno.length - barre.length + 1) : 1);
+  /** Il testo di una chiave diviso nei suoi segnaposti, per dare a questi un markup proprio: l'ordine delle parole resta quello del catalogo. */
 </script>
 
-<aside data-pannello class="pannello" aria-label="Report della sessione" style:width="{misure.destro}px">
+<aside data-pannello class="pannello" aria-label={t('report:etichetta')} style:width="{misure.destro}px">
   <header>
-    <h2>Report</h2>
+    <h2>{t('report:titolo')}</h2>
     {#if s}<span class="secondario tronca piccolo">{s.nome}</span>{/if}
     <span class="spazio"></span>
-    <button class="icona" aria-label="Nascondi il report" title="Nascondi (Alt+4)" onclick={() => (ui.destro = null)}><Icona nome="nascondi" /></button>
+    <button class="icona" aria-label={t('report:nascondi')} title={t('report:nascondiSpiegazione')} onclick={() => (ui.destro = null)}><Icona nome="nascondi" /></button>
   </header>
   <div class="corpo">
     {#if !s}
-      <p class="secondario">Scegli una sessione per vederne i consumi.</p>
+      <p class="secondario">{t('report:scegliSessione')}</p>
     {:else}
-      <div class="stato"><IconaStato stato={s.stato} /><span class="forte">{ETICHETTE[s.stato]}{s.stato === 'al-lavoro' || s.stato === 'ti-aspetta' ? ` da ${trascorso(s.statoDal, ui.adesso)}` : ''}</span></div>
+      <div class="stato"><IconaStato stato={s.stato} /><span class="forte">{s.stato === 'al-lavoro' || s.stato === 'ti-aspetta' ? t('report:statoDa', { stato: etichettaStato(s.stato), tempo: trascorso(s.statoDal, ui.adesso) }) : etichettaStato(s.stato)}</span></div>
       {#if !r || !r.disponibile}
-        <p class="secondario">{r?.motivo ?? 'Lettura dei consumi…'}</p>
+        <p class="secondario">{r?.motivo ?? t('report:lettura')}</p>
       {:else}
         <p class="secondario piccolo riga-info">
-          {[r.inizio ? `Avviata alle ${orario(r.inizio)}` : null, r.durataTotale ? `${minuti(Math.round(r.durataTotale / 60000))} di lavoro` : null, `${r.turni} ${r.turni === 1 ? 'turno' : 'turni'}`, r.rispostaMedia != null ? `${Math.round(r.rispostaMedia / 1000)} s a risposta` : null].filter(Boolean).join(' · ')}
+          {[r.inizio ? t('report:info.avviata', { ora: orario(r.inizio) }) : null, r.durataTotale ? t('report:info.lavoro', { durata: minuti(Math.round(r.durataTotale / 60000)) }) : null, t('report:info.turni', { count: r.turni }), r.rispostaMedia != null ? t('report:info.risposta', { secondi: Math.round(r.rispostaMedia / 1000) }) : null].filter(Boolean).join(' · ')}
         </p>
         <div class="tessere">
-          <div class="tessera"><span class="secondario piccolo">Token in ingresso</span><span class="cifra">{token(r.ingresso)}</span></div>
-          <div class="tessera"><span class="secondario piccolo">Token in uscita</span><span class="cifra">{token(r.uscita)}</span></div>
-          <div class="tessera"><span class="secondario piccolo">Letti da cache</span><span class="cifra">{token(r.cacheLetta)}</span></div>
-          <div class="tessera"><span class="secondario piccolo">Scritti in cache</span><span class="cifra">{token(r.cacheScritta)}</span></div>
+          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.ingresso')}</span><span class="cifra">{token(r.ingresso)}</span></div>
+          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.uscita')}</span><span class="cifra">{token(r.uscita)}</span></div>
+          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.cacheLetta')}</span><span class="cifra">{token(r.cacheLetta)}</span></div>
+          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.cacheScritta')}</span><span class="cifra">{token(r.cacheScritta)}</span></div>
         </div>
-        {#if r.subagenti.numero}<p class="secondario piccolo riga-info">Compresi {r.subagenti.numero === 1 ? 'un subagent' : `${r.subagenti.numero} subagent`} (anche dei workflow): {token(r.subagenti.token)} token</p>{/if}
+        {#if r.subagenti.numero}<p class="secondario piccolo riga-info">{t('report:subagenti', { count: r.subagenti.numero, token: token(r.subagenti.token) })}</p>{/if}
 
-        <h3>Contesto</h3>
-        <div class="misura"><span>Finestra di contesto usata</span><span class="secondario">{percento(r.contesto, r.finestra)}% di {token(r.finestra)}</span></div>
-        <div class="barra" role="meter" aria-label="Finestra di contesto usata" aria-valuemin="0" aria-valuemax="100" aria-valuenow={percento(r.contesto, r.finestra)}><span style:width="{percento(r.contesto, r.finestra)}%"></span></div>
+        <h3>{t('report:contesto')}</h3>
+        <div class="misura"><span>{t('report:finestraUsata')}</span><span class="secondario">{t('report:finestraValore', { percento: percento(r.contesto, r.finestra), totale: token(r.finestra) })}</span></div>
+        <div class="barra" role="meter" aria-label={t('report:finestraUsata')} aria-valuemin="0" aria-valuemax="100" aria-valuenow={percento(r.contesto, r.finestra)}><span style:width="{percento(r.contesto, r.finestra)}%"></span></div>
 
         {#if barre.length}
-          <div class="misura titolo"><h3>Token per turno</h3><span class="secondario piccolo">picco {token(picco)}</span></div>
-          <div class="grafico" role="img" aria-label="Token per turno, {barre.length} turni, picco {token(picco)}">
-            {#each barre as v, i (i)}<span class="colonna" style:height="{Math.max(4, Math.round((v / (picco || 1)) * 100))}%" title="turno {primoTurno + i}: {token(v)}"></span>{/each}
+          <div class="misura titolo"><h3>{t('report:perTurno')}</h3><span class="secondario piccolo">{t('report:picco', { token: token(picco) })}</span></div>
+          <div class="grafico" role="img" aria-label={t('report:grafico', { count: barre.length, picco: token(picco) })}>
+            {#each barre as v, i (i)}<span class="colonna" style:height="{Math.max(4, Math.round((v / (picco || 1)) * 100))}%" title={t('report:colonna', { n: primoTurno + i, token: token(v) })}></span>{/each}
           </div>
-          <div class="misura piccolo secondario"><span>turno {primoTurno}</span><span>turno {r.perTurno.length}</span></div>
+          <div class="misura piccolo secondario"><span>{t('report:turno', { n: primoTurno })}</span><span>{t('report:turno', { n: r.perTurno.length })}</span></div>
         {/if}
 
-        {#if r.commit}<p class="piccolo"><span class="forte5">{r.commit === 1 ? '1 commit' : `${r.commit} commit`}</span> <span class="secondario">di questa sessione (aprili con «Solo i commit di questa sessione» nella Cronologia, Alt+9)</span></p>{/if}
+        {#if r.commit}<p class="piccolo">{#each tPezzi('report:commitSessione', { commit: t('report:commit', { count: r.commit }), filtro: t('git:cronologia.soloSessione') }, ['commit']) as p, i (i)}{#if p.segnaposto}<span class="forte5">{p.testo}</span>{:else if p.testo}<span class="secondario">{p.testo}</span>{/if}{/each}</p>{/if}
 
         {#if r.azioni.length}
-          <h3>Ultime azioni</h3>
+          <h3>{t('report:ultimeAzioni')}</h3>
           <ul class="azioni">
             {#each r.azioni as a, i (i)}<li><span class="mono secondario">{orario(a.ora)}</span><span class="forte5">{a.strumento}</span><span class="mono secondario tronca">{a.dettaglio}</span></li>{/each}
           </ul>
         {/if}
-        <p class="secondario piccolo nota">Limiti dell'abbonamento e costo equivalente non sono mostrati: AI Lab non ha una fonte affidabile da cui leggerli.</p>
+        <p class="secondario piccolo nota">{t('report:nota')}</p>
       {/if}
     {/if}
   </div>

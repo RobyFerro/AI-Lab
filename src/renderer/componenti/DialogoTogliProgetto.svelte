@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { carica, esito, ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   let { idProgetto }: { idProgetto: string } = $props();
   const p = $derived(ui.progetti.find((x) => x.id === idProgetto));
@@ -22,12 +23,12 @@
   }
 </script>
 
-<Dialogo titolo="Togliere «{p?.nome ?? ''}» dall’elenco?" {chiudi}>
-  <p>AI Lab dimentica il progetto{n ? (n === 1 ? ' e la sua sessione salvata' : ` e le sue ${n} sessioni salvate`) : ''}. Sul disco non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.</p>
+<Dialogo titolo={t('dialoghi:togliProgetto.titolo', { nome: p?.nome ?? '' })} {chiudi}>
+  <p>{n ? t('dialoghi:togliProgetto.testoSessioni', { count: n }) : t('dialoghi:togliProgetto.testo')}</p>
   {#if ui.avviso}<p class="errore" role="alert">{ui.avviso.messaggio}</p>{/if}
   <div class="azioni">
-    <button class="btn pericolo" onclick={conferma}>Togli dall’elenco</button>
-    <button class="btn" bind:this={annulla} onclick={chiudi}>Annulla</button>
+    <button class="btn pericolo" onclick={conferma}>{t('dialoghi:togliProgetto.pulsante')}</button>
+    <button class="btn" bind:this={annulla} onclick={chiudi}>{t('dialoghi:annulla')}</button>
   </div>
 </Dialogo>
 

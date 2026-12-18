@@ -4,9 +4,9 @@ import { spawn, type IPty } from 'node-pty';
 import type { Sessione } from '../../domain/Sessioni/Aggregates/Sessione';
 import type { EventoAgente } from '../../domain/Sessioni/Policies/CicloStato';
 import { Result } from '../../application/Common/Results/Result';
-import type { EsitoAvvio, IAvviatoreAgenti, ITerminali, OpzioniAvvio } from '../../application/Sessioni/IAvviatoreAgenti';
+import { ATTESA_FIDUCIA_CARTELLA, type EsitoAvvio, type IAvviatoreAgenti, type ITerminali, type OpzioniAvvio } from '../../application/Sessioni/IAvviatoreAgenti';
 import { chiedeFiducia } from './Agenti/FiduciaClaude';
-import { SessioniErrors } from '../../application/Sessioni/SessioniErrors';
+import { MotiviAvvio, SessioniErrors } from '../../application/Sessioni/SessioniErrors';
 import { comandoAgente } from './Agenti/ComandoAgente';
 import { impostazioniHook, SCRIPT_HOOK } from './Agenti/HookClaude';
 import { ambientePerImpostazioni, applicaAmbiente } from '../../domain/Ambiente/Policies/OpzioniClaude';
@@ -66,12 +66,12 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
     const argomentiCodex = mcp && d.agente === 'codex' ? argomentiMcpCodex(mcp) : undefined;
     const comando = comandoAgente(sessione, { riprendi: opzioni.riprendi, fileImpostazioniClaude, fileMcpClaude, argomentiCodex });
     const programma = opzioni.programma ?? trovaEseguibile(comando.programma);
-    if (!programma) return Result.failure(SessioniErrors.AvvioFallito(comando.programma, 'programma non trovato nel PATH.'));
-    if (d.agente === 'codex' && !opzioni.programma && !trovaEseguibile('codex')) return Result.failure(SessioniErrors.AvvioFallito('codex', 'Codex non è installato o non è nel PATH.'));
+    if (!programma) return Result.failure(SessioniErrors.AvvioFallito(comando.programma, MotiviAvvio.nonNelPath()));
+    if (d.agente === 'codex' && !opzioni.programma && !trovaEseguibile('codex')) return Result.failure(SessioniErrors.AvvioFallito('codex', MotiviAvvio.codexAssente()));
 
     if (d.agente === 'claude') {
       const node = trovaEseguibile('node');
-      if (!node) return Result.failure(SessioniErrors.AvvioFallito('node', 'serve Node.js nel PATH per gli hook di Claude Code.'));
+      if (!node) return Result.failure(SessioniErrors.AvvioFallito('node', MotiviAvvio.nodeAssente()));
       writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {})));
     }
 
@@ -95,7 +95,7 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
         this.processi.delete(d.id);
         this.suUscita(d.id, { tipo: 'uscita', codice: exitCode, interrotta: this.interrotte.delete(d.id) });
       });
-      const inAttesa = d.agente === 'claude' && chiedeFiducia(d.cartella) ? 'Claude Code chiede se fidarsi della cartella: rispondi nel terminale.' : undefined;
+      const inAttesa = d.agente === 'claude' && chiedeFiducia(d.cartella) ? ATTESA_FIDUCIA_CARTELLA : undefined;
       return Result.success(inAttesa ? { inAttesa } : {});
     } catch (e) {
       return Result.failure(SessioniErrors.AvvioFallito(comando.programma, e instanceof Error ? e.message : String(e)));

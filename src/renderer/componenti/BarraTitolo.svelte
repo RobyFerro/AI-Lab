@@ -3,6 +3,7 @@
   import IconaStato from './IconaStato.svelte';
   import { apri, apriProgetto, copiaDi, ui } from '../stato.svelte';
   import { trascorso } from '../formati';
+  import { t } from '../i18n.svelte';
 
   let { apriPalette }: { apriPalette: () => void } = $props();
 
@@ -17,13 +18,13 @@
   // Il menu principale: solo azioni che esistono già altrove (ognuna col suo tasto).
   const progettoPerSessione = $derived(idProgetto ?? ui.progetti[0]?.id);
   const vociMenu = $derived([
-    { titolo: 'Aggiungi un progetto…', tasto: 'Ctrl+Shift+O', esegui: () => (ui.dialogo = { tipo: 'progetto' }) },
-    { titolo: 'Nuova sessione…', tasto: 'Ctrl+Shift+N', disattiva: !progettoPerSessione, esegui: () => { if (progettoPerSessione) ui.dialogo = { tipo: 'sessione', idProgetto: progettoPerSessione }; } },
-    { titolo: 'Cerca sessioni e comandi…', tasto: 'Ctrl+Shift+P', esegui: apriPalette },
-    { titolo: 'Impostazioni di AI Lab…', tasto: 'Ctrl+Alt+S', separa: true, esegui: () => (ui.dialogo = { tipo: 'preferenze' }) },
-    { titolo: 'Scorciatoie da tastiera', esegui: () => (ui.dialogo = { tipo: 'scorciatoie' }) },
-    { titolo: 'Informazioni su AI Lab', esegui: () => (ui.dialogo = { tipo: 'informazioni' }) },
-    { titolo: 'Esci', tasto: 'Alt+F4', separa: true, esegui: () => window.ade.sistema.finestra('chiudi') },
+    { titolo: t('app:menu.aggiungiProgetto'), tasto: 'Ctrl+Shift+O', esegui: () => (ui.dialogo = { tipo: 'progetto' }) },
+    { titolo: t('app:menu.nuovaSessione'), tasto: 'Ctrl+Shift+N', disattiva: !progettoPerSessione, esegui: () => { if (progettoPerSessione) ui.dialogo = { tipo: 'sessione', idProgetto: progettoPerSessione }; } },
+    { titolo: t('app:menu.cerca'), tasto: 'Ctrl+Shift+P', esegui: apriPalette },
+    { titolo: t('app:menu.impostazioni'), tasto: 'Ctrl+Alt+S', separa: true, esegui: () => (ui.dialogo = { tipo: 'preferenze' }) },
+    { titolo: t('app:menu.scorciatoie'), esegui: () => (ui.dialogo = { tipo: 'scorciatoie' }) },
+    { titolo: t('app:menu.informazioni'), esegui: () => (ui.dialogo = { tipo: 'informazioni' }) },
+    { titolo: t('app:menu.esci'), tasto: 'Alt+F4', separa: true, esegui: () => window.ade.sistema.finestra('chiudi') },
   ] as { titolo: string; tasto?: string; separa?: boolean; disattiva?: boolean; esegui: () => void }[]);
   let menu = $state<HTMLDivElement>();
   // Aperto, il menu prende il fuoco; chiuso senza scegliere, lo rende a chi l'aveva (spesso il terminale).
@@ -39,42 +40,42 @@
     else if (e.key === 'ArrowDown') { e.preventDefault(); voci[(i + 1) % voci.length]?.focus(); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); voci[(i - 1 + voci.length) % voci.length]?.focus(); }
   }
-  const etichettaCampanella = $derived(inAttesa ? `Notifiche: ${inAttesa} ${inAttesa === 1 ? 'sessione ti aspetta' : 'sessioni ti aspettano'}` : 'Notifiche');
+  const etichettaCampanella = $derived(inAttesa ? t('app:barraTitolo.notificheAttese', { count: inAttesa }) : t('app:barraTitolo.notifiche'));
 </script>
 
 <header class="titolo">
   <div class="sx">
-    <button class="icona" aria-label="Menu principale" title="Menu principale (Alt)" aria-haspopup="menu" aria-expanded={ui.menuAperto} onclick={() => (ui.menuAperto = !ui.menuAperto)}><Icona nome="menu" /></button>
+    <button class="icona" aria-label={t('app:barraTitolo.menu')} title={t('app:barraTitolo.menuTitolo')} aria-haspopup="menu" aria-expanded={ui.menuAperto} onclick={() => (ui.menuAperto = !ui.menuAperto)}><Icona nome="menu" /></button>
     <span class="logo" aria-hidden="true">
       <svg width="18" height="18" viewBox="0 0 512 512"><defs><linearGradient id="ailab-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5B8CFF"/><stop offset="0.6" stop-color="#6A4CF5"/><stop offset="1" stop-color="#9A3FE3"/></linearGradient><linearGradient id="ailab-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7DF5DA"/><stop offset="1" stop-color="#1FC3A6"/></linearGradient><linearGradient id="ailab-o" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3D4FD6"/><stop offset="1" stop-color="#6A3BD8"/></linearGradient><clipPath id="ailab-c"><path d="M200 72 V196 L66 404 Q40 448 92 456 H420 Q472 448 446 404 L312 196 V72 Z"/></clipPath></defs><path d="M200 72 V196 L66 404 Q40 448 92 456 H420 Q472 448 446 404 L312 196 V72 Z" fill="url(#ailab-g)"/><g clip-path="url(#ailab-c)"><path d="M0 300 Q128 278 256 300 T512 300 V512 H0 Z" fill="url(#ailab-l)"/><path d="M200 72 V196 L66 404 Q60 414 58 424 L150 424 L236 196 V72 Z" fill="#FFFFFF" opacity="0.14"/></g><rect x="168" y="40" width="176" height="52" rx="26" fill="url(#ailab-o)"/></svg>
     </span>
     <span class="marchio">AI Lab</span>
     {#if progetto}
       <span class="sep" aria-hidden="true"></span>
-      <button class="voce progetto" class:premuto={inCasa} aria-pressed={inCasa} title="Casa del progetto (Alt+0)" onclick={() => progetto && apriProgetto(progetto.id)}><Icona nome="strati" /><span class="tronca">{progetto.nome}</span></button>
+      <button class="voce progetto" class:premuto={inCasa} aria-pressed={inCasa} title={t('app:barraTitolo.casa')} onclick={() => progetto && apriProgetto(progetto.id)}><Icona nome="strati" /><span class="tronca">{progetto.nome}</span></button>
       {#if dove}
-        <button class="voce secondario" title="Copia di lavoro e ramo della sessione: apri i worktree del progetto (Alt+6)" onclick={() => progetto && apriProgetto(progetto.id, 'worktree')}><Icona nome="worktree" /><span class="tronca">{dove}</span></button>
+        <button class="voce secondario" title={t('app:barraTitolo.copia')} onclick={() => progetto && apriProgetto(progetto.id, 'worktree')}><Icona nome="worktree" /><span class="tronca">{dove}</span></button>
       {/if}
     {/if}
   </div>
-  <button class="cerca" aria-label="Cerca sessioni e progetti" title="Cerca sessioni e progetti (Ctrl+Shift+P)" onclick={apriPalette}>
-    <Icona nome="cerca" /><span class="tronca">Cerca sessioni e progetti</span><kbd>Ctrl+Shift+P</kbd>
+  <button class="cerca" aria-label={t('app:barraTitolo.cerca')} title={t('app:barraTitolo.cercaTitolo')} onclick={apriPalette}>
+    <Icona nome="cerca" /><span class="tronca">{t('app:barraTitolo.cerca')}</span><kbd>Ctrl+Shift+P</kbd>
   </button>
   <div class="dx">
     <button class="icona" aria-label={etichettaCampanella} title={etichettaCampanella} aria-haspopup="dialog" aria-expanded={ui.notificheAperte} onclick={() => (ui.notificheAperte = !ui.notificheAperte)}>
       <Icona nome="campanella" />
       {#if inAttesa}<span class="pallino" aria-hidden="true">{inAttesa}</span>{/if}
     </button>
-    <button class="icona" aria-label="Impostazioni di AI Lab" title="Impostazioni di AI Lab (Ctrl+Alt+S)" onclick={() => (ui.dialogo = { tipo: 'preferenze' })}><Icona nome="ingranaggio" /></button>
+    <button class="icona" aria-label={t('app:barraTitolo.impostazioni')} title={t('app:barraTitolo.impostazioniTitolo')} onclick={() => (ui.dialogo = { tipo: 'preferenze' })}><Icona nome="ingranaggio" /></button>
   </div>
-  <button class="fin" aria-label="Riduci a icona" title="Riduci a icona" onclick={() => window.ade.sistema.finestra('minimizza')}><Icona nome="riduci" /></button>
-  <button class="fin" aria-label={ui.massimizzata ? 'Ripristina' : 'Ingrandisci'} title={ui.massimizzata ? 'Ripristina' : 'Ingrandisci'} onclick={() => window.ade.sistema.finestra('massimizza')}><Icona nome={ui.massimizzata ? 'ripristina' : 'ingrandisci'} /></button>
-  <button class="fin chiudi" aria-label="Chiudi" title="Chiudi" onclick={() => window.ade.sistema.finestra('chiudi')}><Icona nome="chiudi" /></button>
+  <button class="fin" aria-label={t('app:barraTitolo.riduci')} title={t('app:barraTitolo.riduci')} onclick={() => window.ade.sistema.finestra('minimizza')}><Icona nome="riduci" /></button>
+  <button class="fin" aria-label={ui.massimizzata ? t('app:barraTitolo.ripristina') : t('app:barraTitolo.ingrandisci')} title={ui.massimizzata ? t('app:barraTitolo.ripristina') : t('app:barraTitolo.ingrandisci')} onclick={() => window.ade.sistema.finestra('massimizza')}><Icona nome={ui.massimizzata ? 'ripristina' : 'ingrandisci'} /></button>
+  <button class="fin chiudi" aria-label={t('app:barraTitolo.chiudi')} title={t('app:barraTitolo.chiudi')} onclick={() => window.ade.sistema.finestra('chiudi')}><Icona nome="chiudi" /></button>
 </header>
 
 {#if ui.menuAperto}
   <div class="velo-menu" role="presentation" onclick={() => (ui.menuAperto = false)}></div>
-  <div class="menu" role="menu" aria-label="Menu principale" tabindex="-1" onkeydown={tastoMenu} bind:this={menu}>
+  <div class="menu" role="menu" aria-label={t('app:barraTitolo.menu')} tabindex="-1" onkeydown={tastoMenu} bind:this={menu}>
     {#each vociMenu as v, i (v.titolo)}
       {#if v.separa && i > 0}<div class="separatore" role="separator"></div>{/if}
       <button role="menuitem" class="voce-menu" disabled={v.disattiva} onclick={() => { ui.menuAperto = false; v.esegui(); }}><span>{v.titolo}</span>{#if v.tasto}<kbd>{v.tasto}</kbd>{/if}</button>
@@ -83,16 +84,16 @@
 {/if}
 
 {#if ui.notificheAperte}
-  <div class="pop" role="dialog" aria-label="Notifiche">
-    <div class="pop-testa"><h2>Notifiche</h2><span class="secondario piccolo">{daGuardare.length ? `${daGuardare.length} da guardare` : 'nessuna'}</span></div>
+  <div class="pop" role="dialog" aria-label={t('app:barraTitolo.notifiche')}>
+    <div class="pop-testa"><h2>{t('app:barraTitolo.notifiche')}</h2><span class="secondario piccolo">{daGuardare.length ? t('app:barraTitolo.daGuardare', { count: daGuardare.length }) : t('app:barraTitolo.nessuna')}</span></div>
     {#each daGuardare as s (s.id)}
       <button class="voce-pop" onclick={() => { apri(s.id); ui.notificheAperte = false; }}>
         <span class="ic"><IconaStato stato={s.stato} /></span>
-        <span class="corpo"><span class="tronca forte">{s.nome}</span><span class="secondario piccolo">{s.stato === 'ti-aspetta' ? (s.motivo ?? 'Ti aspetta: rispondi nel suo terminale.') : 'Terminata con errore.'}</span></span>
+        <span class="corpo"><span class="tronca forte">{s.nome}</span><span class="secondario piccolo">{s.stato === 'ti-aspetta' ? (s.motivo ?? t('app:barraTitolo.tiAspetta')) : t('app:barraTitolo.terminataErrore')}</span></span>
         <span class="secondario piccolo">{trascorso(s.statoDal, ui.adesso)}</span>
       </button>
     {:else}
-      <p class="secondario vuoto">Nessuna sessione ti aspetta.</p>
+      <p class="secondario vuoto">{t('app:barraTitolo.nessunaAttesa')}</p>
     {/each}
   </div>
 {/if}

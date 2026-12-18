@@ -1,0 +1,38 @@
+{
+  "etichetta": "Report della sessione",
+  "titolo": "Report",
+  "nascondi": "Nascondi il report",
+  "nascondiSpiegazione": "Nascondi (Alt+4)",
+  "scegliSessione": "Scegli una sessione per vederne i consumi.",
+  "statoDa": "{{stato}} da {{tempo}}",
+  "lettura": "Lettura dei consumi…",
+  "info": {
+    "avviata": "Avviata alle {{ora}}",
+    "lavoro": "{{durata}} di lavoro",
+    "turni_one": "{{count}} turno",
+    "turni_other": "{{count}} turni",
+    "risposta": "{{secondi}} s a risposta"
+  },
+  "tessere": {
+    "ingresso": "Token in ingresso",
+    "uscita": "Token in uscita",
+    "cacheLetta": "Letti da cache",
+    "cacheScritta": "Scritti in cache"
+  },
+  "subagenti_one": "Compreso un subagent (anche dei workflow): {{token}} token",
+  "subagenti_other": "Compresi {{count}} subagent (anche dei workflow): {{token}} token",
+  "contesto": "Contesto",
+  "finestraUsata": "Finestra di contesto usata",
+  "finestraValore": "{{percento}}% di {{totale}}",
+  "perTurno": "Token per turno",
+  "picco": "picco {{token}}",
+  "grafico_one": "Token per turno, {{count}} turno, picco {{picco}}",
+  "grafico_other": "Token per turno, {{count}} turni, picco {{picco}}",
+  "colonna": "turno {{n}}: {{token}}",
+  "turno": "turno {{n}}",
+  "commit_one": "{{count}} commit",
+  "commit_other": "{{count}} commit",
+  "commitSessione": "{{commit}} di questa sessione (aprili con «{{filtro}}» nella Cronologia, Alt+9)",
+  "ultimeAzioni": "Ultime azioni",
+  "nota": "Limiti dell'abbonamento e costo equivalente non sono mostrati: AI Lab non ha una fonte affidabile da cui leggerli."
+}

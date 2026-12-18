@@ -1,0 +1,38 @@
+{
+  "etichetta": "Session report",
+  "titolo": "Report",
+  "nascondi": "Hide report",
+  "nascondiSpiegazione": "Hide (Alt+4)",
+  "scegliSessione": "Select a session to see its usage.",
+  "statoDa": "{{stato}} for {{tempo}}",
+  "lettura": "Loading usage…",
+  "info": {
+    "avviata": "Started at {{ora}}",
+    "lavoro": "{{durata}} of work",
+    "turni_one": "{{count}} turn",
+    "turni_other": "{{count}} turns",
+    "risposta": "{{secondi}} s per response"
+  },
+  "tessere": {
+    "ingresso": "Input tokens",
+    "uscita": "Output tokens",
+    "cacheLetta": "Cache reads",
+    "cacheScritta": "Cache writes"
+  },
+  "subagenti_one": "Including one subagent (workflows too): {{token}} tokens",
+  "subagenti_other": "Including {{count}} subagents (workflows too): {{token}} tokens",
+  "contesto": "Context",
+  "finestraUsata": "Context window used",
+  "finestraValore": "{{percento}}% of {{totale}}",
+  "perTurno": "Tokens per turn",
+  "picco": "peak {{token}}",
+  "grafico_one": "Tokens per turn, {{count}} turn, peak {{picco}}",
+  "grafico_other": "Tokens per turn, {{count}} turns, peak {{picco}}",
+  "colonna": "turn {{n}}: {{token}}",
+  "turno": "turn {{n}}",
+  "commit_one": "{{count}} commit",
+  "commit_other": "{{count}} commits",
+  "commitSessione": "{{commit}} from this session (open them with “{{filtro}}” in History, Alt+9)",
+  "ultimeAzioni": "Recent actions",
+  "nota": "Subscription limits and equivalent cost aren't shown: AI Lab has no reliable source to read them from."
+}

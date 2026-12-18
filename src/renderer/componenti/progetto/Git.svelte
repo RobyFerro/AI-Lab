@@ -5,6 +5,7 @@
   import PannelloCronologia from '../PannelloCronologia.svelte';
   import VistaFile from '../VistaFile.svelte';
   import { ui, type FileAperto } from '../../stato.svelte';
+  import { t } from '../../i18n.svelte';
 
   // Git del progetto senza passare da una sessione: si sceglie la copia di lavoro (principale o worktree).
   let { progetto, copie }: { progetto: ProgettoDto; copie: CopiaDto[] } = $props();
@@ -19,42 +20,42 @@
   function mostra(percorso: string, modo: 'file' | 'differenze') {
     file = { chiave: scelta + '|' + percorso, idSessione: '', percorso, dallaRadice: true, modo };
   }
-  const nome = (c: CopiaDto) => (c.principale ? 'cartella principale' : c.nome);
+  const nome = (c: CopiaDto) => (c.principale ? t('progetto:git.cartellaPrincipale') : c.nome);
 </script>
 
 <svelte:window onkeydown={(e) => { if (e.key === 'Escape' && intero && !ui.dialogo) intero = false; }} />
 
 {#if !progetto.haGit}
-  <p class="secondario vuoto">«{progetto.nome}» non è un repository Git.</p>
+  <p class="secondario vuoto">{t('progetto:git.nonRepository', { nome: progetto.nome })}</p>
 {:else if copie.length === 0}
-  <p class="secondario vuoto">Lettura delle copie di lavoro…</p>
+  <p class="secondario vuoto">{t('progetto:git.letturaCopie')}</p>
 {:else}
   <div class="git">
     <div class="barra">
-      <label>Copia di lavoro
-        <select bind:value={scelta} aria-label="Copia di lavoro">
-          {#each copie as c (c.percorso)}<option value={c.percorso}>{nome(c)} · {c.ramo || 'HEAD staccato'}</option>{/each}
+      <label>{t('progetto:git.copiaDiLavoro')}
+        <select bind:value={scelta} aria-label={t('progetto:git.copiaDiLavoro')}>
+          {#each copie as c (c.percorso)}<option value={c.percorso}>{nome(c)} · {c.ramo || t('progetto:git.headStaccato')}</option>{/each}
         </select>
       </label>
       {#if sel}
         <span class="secondario tronca" title={sel.percorso}>{sel.percorso}</span>
-        {#if sel.avanti}<span class="secondario" title="Commit non ancora inviati al remoto">↑{sel.avanti}</span>{/if}
-        {#if sel.indietro}<span class="secondario" title="Commit del remoto non ancora presi">↓{sel.indietro}</span>{/if}
-        {#if sel.sessioni.length}<span class="secondario">· {sel.sessioni.length} {sel.sessioni.length === 1 ? 'sessione lavora qui' : 'sessioni lavorano qui'}</span>{/if}
+        {#if sel.avanti}<span class="secondario" title={t('progetto:git.avanti')}>↑{sel.avanti}</span>{/if}
+        {#if sel.indietro}<span class="secondario" title={t('progetto:git.indietro')}>↓{sel.indietro}</span>{/if}
+        {#if sel.sessioni.length}<span class="secondario">· {t('progetto:git.sessioniQui', { count: sel.sessioni.length })}</span>{/if}
       {/if}
       <span class="spazio"></span>
-      <button class="btn" aria-pressed={intero} title={intero ? 'Torna a modifiche e cronologia (Esc)' : 'Mostra il grafo dei commit a tutta pagina'} onclick={() => (intero = !intero)}>{intero ? 'Riduci il grafo' : 'Grafo a pagina intera'}</button>
+      <button class="btn" aria-pressed={intero} title={intero ? t('progetto:git.tornaModifiche') : t('progetto:git.mostraGrafo')} onclick={() => (intero = !intero)}>{intero ? t('progetto:git.riduciGrafo') : t('progetto:git.grafoIntero')}</button>
     </div>
     {#if !intero}
     <div class="sopra">
       {#key scelta}<PannelloCommit {copia} suFile={mostra} />{/key}
-      <Divisore nome="gitCommit" etichetta="Larghezza delle modifiche" />
+      <Divisore nome="gitCommit" etichetta={t('progetto:git.larghezzaModifiche')} />
       <div class="centro">
         {#if file}{#key file.chiave}<VistaFile f={file} {copia} />{/key}
-        {:else}<p class="secondario vuoto">Scegli un file a sinistra per vederne le differenze.</p>{/if}
+        {:else}<p class="secondario vuoto">{t('progetto:git.scegliFile')}</p>{/if}
       </div>
     </div>
-    <Divisore nome="gitCronologia" verticale={false} verso={-1} etichetta="Altezza della cronologia" />
+    <Divisore nome="gitCronologia" verticale={false} verso={-1} etichetta={t('progetto:git.altezzaCronologia')} />
     {/if}
     {#key scelta}<PannelloCronologia {copia} {intero} />{/key}
   </div>

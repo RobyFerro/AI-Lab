@@ -2,6 +2,7 @@
   import type { EsameCartellaDto } from '../../presentation/contracts/api';
   import Dialogo from './Dialogo.svelte';
   import { carica, esito, ui } from '../stato.svelte';
+  import { locale, t } from '../i18n.svelte';
 
   let modo = $state<'esistente' | 'nuova'>('esistente');
   let dove = $state('');
@@ -63,73 +64,72 @@
     ui.espansi[p.id] = true;
     chiudi();
   }
-  const n = (k: number, uno: string, molti: string) => (k === 1 ? `1 ${uno}` : `${k} ${molti}`);
   function perClaude(x: EsameCartellaDto['claude']): string {
-    const parti = [x.istruzioni ? 'CLAUDE.md' : '', x.skill ? n(x.skill, 'skill', 'skill') : '', x.agenti ? n(x.agenti, 'agente', 'agenti') : ''].filter(Boolean);
-    return parti.length ? parti.join(' e ').replace(/ e (?=.* e )/, ', ') : '';
+    const parti = [x.istruzioni ? 'CLAUDE.md' : '', x.skill ? t('dialoghi:progetto.skill', { count: x.skill }) : '', x.agenti ? t('dialoghi:progetto.agenti', { count: x.agenti }) : ''].filter(Boolean);
+    return parti.length ? new Intl.ListFormat(locale(), { type: 'conjunction' }).format(parti) : '';
   }
 </script>
 
-<Dialogo titolo="Aggiungi un progetto" {chiudi}>
+<Dialogo titolo={t('dialoghi:progetto.titolo')} {chiudi}>
   <form onsubmit={aggiungi}>
-    <div class="modi" role="radiogroup" aria-label="Da dove parte il progetto">
-      <button type="button" role="radio" aria-checked={modo === 'esistente'} class:sel={modo === 'esistente'} onclick={() => (modo = 'esistente')}>Cartella esistente</button>
-      <button type="button" role="radio" aria-checked={modo === 'nuova'} class:sel={modo === 'nuova'} onclick={() => (modo = 'nuova')}>Nuova cartella</button>
+    <div class="modi" role="radiogroup" aria-label={t('dialoghi:progetto.modi')}>
+      <button type="button" role="radio" aria-checked={modo === 'esistente'} class:sel={modo === 'esistente'} onclick={() => (modo = 'esistente')}>{t('dialoghi:progetto.esistente')}</button>
+      <button type="button" role="radio" aria-checked={modo === 'nuova'} class:sel={modo === 'nuova'} onclick={() => (modo = 'nuova')}>{t('dialoghi:progetto.nuova')}</button>
     </div>
     {#if modo === 'nuova'}
       <div class="campi">
-        <label for="dove">Dentro</label>
+        <label for="dove">{t('dialoghi:progetto.dentro')}</label>
         <div class="riga">
           <input id="dove" class="mono" bind:value={dove} placeholder="C:\repos" />
-          <button type="button" class="btn" onclick={scegliDove}>Sfoglia…</button>
+          <button type="button" class="btn" onclick={scegliDove}>{t('dialoghi:sfoglia')}</button>
         </div>
-        <label for="nome-cartella">Cartella</label>
-        <input id="nome-cartella" bind:value={nomeCartella} placeholder="nuovo-progetto" />
-        <label for="nome-nuovo">Nome</label>
-        <input id="nome-nuovo" bind:value={nome} placeholder={nomeCartella.trim() || 'il nome della cartella'} />
+        <label for="nome-cartella">{t('dialoghi:progetto.cartella')}</label>
+        <input id="nome-cartella" bind:value={nomeCartella} placeholder={t('dialoghi:progetto.segnapostoCartella')} />
+        <label for="nome-nuovo">{t('dialoghi:progetto.nome')}</label>
+        <input id="nome-nuovo" bind:value={nome} placeholder={nomeCartella.trim() || t('dialoghi:progetto.segnapostoNome')} />
       </div>
-      <label class="scelta"><input type="checkbox" bind:checked={conGit} /> <span>Crea un repository Git (ramo main, con un primo commit vuoto per poter fare subito i worktree)</span></label>
-      {#if anteprima}<p class="secondario nota">Verrà creata <span class="mono">{anteprima}</span></p>{/if}
+      <label class="scelta"><input type="checkbox" bind:checked={conGit} /> <span>{t('dialoghi:progetto.conGit')}</span></label>
+      {#if anteprima}<p class="secondario nota">{t('dialoghi:progetto.anteprima')} <span class="mono">{anteprima}</span></p>{/if}
       {#if erroreNuova}<p class="errore" role="alert">{erroreNuova}</p>{/if}
-      {#if avvisoGit}<p class="avviso-git" role="status">Progetto creato. {avvisoGit}</p>{/if}
+      {#if avvisoGit}<p class="avviso-git" role="status">{t('dialoghi:progetto.creato', { avviso: avvisoGit })}</p>{/if}
       <div class="azioni">
         {#if avvisoGit}
-          <button type="button" class="btn primario" onclick={chiudi}>Chiudi</button>
+          <button type="button" class="btn primario" onclick={chiudi}>{t('dialoghi:chiudi')}</button>
         {:else}
-          <button type="submit" class="btn primario" disabled={invio || !dove.trim() || !nomeCartella.trim()}>{invio ? 'Creo…' : 'Crea il progetto'}</button>
-          <button type="button" class="btn" onclick={chiudi}>Annulla</button>
+          <button type="submit" class="btn primario" disabled={invio || !dove.trim() || !nomeCartella.trim()}>{invio ? t('dialoghi:progetto.creo') : t('dialoghi:progetto.crea')}</button>
+          <button type="button" class="btn" onclick={chiudi}>{t('dialoghi:annulla')}</button>
         {/if}
       </div>
     {:else}
     <div class="campi">
-      <label for="cartella">Cartella</label>
+      <label for="cartella">{t('dialoghi:progetto.cartella')}</label>
       <div class="riga">
         <input id="cartella" class="mono" bind:value={cartella} placeholder="C:\repos\progetto" />
-        <button type="button" class="btn" onclick={scegli}>Sfoglia…</button>
+        <button type="button" class="btn" onclick={scegli}>{t('dialoghi:sfoglia')}</button>
       </div>
-      <label for="nome">Nome</label>
-      <input id="nome" bind:value={nome} placeholder={esame?.nomeSuggerito || 'il nome della cartella'} />
+      <label for="nome">{t('dialoghi:progetto.nome')}</label>
+      <input id="nome" bind:value={nome} placeholder={esame?.nomeSuggerito || t('dialoghi:progetto.segnapostoNome')} />
     </div>
     {#if esame}
       {@const c = perClaude(esame.claude)}
       <div class="trovato" role="status">
-        <p class="titolo">Trovato nella cartella</p>
+        <p class="titolo">{t('dialoghi:progetto.trovato')}</p>
         {#if esame.git}
-          <p class="voce"><span class="si">✓</span>Repository Git{esame.git.ramoBase ? `, ramo di base ${esame.git.ramoBase}` : ''}</p>
-          {#if esame.git.worktree}<p class="voce"><span class="si">✓</span>{esame.git.worktree === 1 ? '1 worktree già presente: entra' : `${esame.git.worktree} worktree già presenti: entrano`} nel progetto</p>{/if}
+          <p class="voce"><span class="si">✓</span>{esame.git.ramoBase ? t('dialoghi:progetto.gitRamo', { ramo: esame.git.ramoBase }) : t('dialoghi:progetto.git')}</p>
+          {#if esame.git.worktree}<p class="voce"><span class="si">✓</span>{t('dialoghi:progetto.worktree', { count: esame.git.worktree })}</p>{/if}
         {:else}
-          <p class="voce"><span class="no">—</span>Nessun repository Git</p>
+          <p class="voce"><span class="no">—</span>{t('dialoghi:progetto.nessunGit')}</p>
         {/if}
-        <p class="voce">{#if c}<span class="si">✓</span>Per Claude Code: {c}{:else}<span class="no">—</span>Per Claude Code: nulla. Partirebbe con le sole impostazioni personali{/if}</p>
-        <p class="voce">{#if esame.codex.istruzioni}<span class="si">✓</span>Per Codex: AGENTS.md{:else}<span class="no">—</span>Per Codex: nulla. Partirebbe con le sole impostazioni personali{/if}</p>
+        <p class="voce">{#if c}<span class="si">✓</span>{t('dialoghi:progetto.claude', { elenco: c })}{:else}<span class="no">—</span>{t('dialoghi:progetto.claudeNulla')}{/if}</p>
+        <p class="voce">{#if esame.codex.istruzioni}<span class="si">✓</span>{t('dialoghi:progetto.codex', { file: 'AGENTS.md' })}{:else}<span class="no">—</span>{t('dialoghi:progetto.codexNulla')}{/if}</p>
       </div>
     {/if}
     {#if problema}<p class="errore" role="alert">{problema}</p>{/if}
-    <p class="secondario nota">Una cartella senza Git si può aggiungere lo stesso: resta senza worktree finché non diventa un repository.</p>
+    <p class="secondario nota">{t('dialoghi:progetto.senzaGit')}</p>
     {#if ui.avviso && !problema}<p class="errore" role="alert">{ui.avviso.messaggio}</p>{/if}
     <div class="azioni">
-      <button type="submit" class="btn primario" disabled={invio || cartella.trim() === '' || !!problema}>Aggiungi il progetto</button>
-      <button type="button" class="btn" onclick={chiudi}>Annulla</button>
+      <button type="submit" class="btn primario" disabled={invio || cartella.trim() === '' || !!problema}>{t('dialoghi:progetto.aggiungi')}</button>
+      <button type="button" class="btn" onclick={chiudi}>{t('dialoghi:annulla')}</button>
     </div>
     {/if}
   </form>

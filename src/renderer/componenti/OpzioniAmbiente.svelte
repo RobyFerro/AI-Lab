@@ -1,5 +1,6 @@
 <script lang="ts">
   import type { AmbienteDto, LivelloAmbienteDto, OpzioneClaudeDto } from '../../presentation/contracts/api';
+  import { t } from '../i18n.svelte';
 
   /**
    * Le opzioni di Claude Code date con variabili d'ambiente, per un livello: AI Lab, un progetto o una sessione.
@@ -46,7 +47,7 @@
   }
   $effect(() => { rileggi(); });
 
-  const sopra = $derived(livello.tipo === 'ailab' ? 'dal predefinito di Claude Code' : livello.tipo === 'progetto' ? 'da AI Lab' : 'dal progetto o da AI Lab');
+  const sopra = $derived(livello.tipo === 'ailab' ? 'ailab' : livello.tipo === 'progetto' ? 'progetto' : 'sessione');
   const gruppi = $derived.by(() => {
     const f = filtro.trim().toLowerCase();
     const m = new Map<string, OpzioneClaudeDto[]>();
@@ -59,14 +60,14 @@
   const quante = $derived(Object.keys(valori).length + altre.filter((a) => a.nome.trim()).length);
 
   function leggibile(o: OpzioneClaudeDto | undefined, v: string | null): string {
-    if (v === null) return 'tolta';
-    if (o?.tipo === 'interruttore') return v === o.acceso ? 'acceso' : v === o.spento ? 'spento' : v;
+    if (v === null) return t('impostazioni:ambiente.tolta');
+    if (o?.tipo === 'interruttore') return v === o.acceso ? t('impostazioni:ambiente.acceso') : v === o.spento ? t('impostazioni:ambiente.spento') : v;
     return v;
   }
   function eredita(o: OpzioneClaudeDto | undefined, nomeVar: string): string {
     const e = dati?.ereditati[nomeVar];
-    if (e) return `${leggibile(o, e.valore)} (da ${e.da})`;
-    return o?.predefinito ? `predefinito: ${o.predefinito}` : 'predefinito di Claude Code';
+    if (e) return t(e.da === 'progetto' ? 'impostazioni:ambiente.ereditatoProgetto' : 'impostazioni:ambiente.ereditatoAilab', { valore: leggibile(o, e.valore) });
+    return o?.predefinito ? t('impostazioni:ambiente.predefinito', { valore: o.predefinito }) : t('impostazioni:ambiente.predefinitoClaude');
   }
   function imposta(nomeVar: string, v: string | null | undefined) {
     const nuovi = { ...valori };
@@ -82,7 +83,7 @@
     for (const a of altre) {
       const n = a.nome.trim();
       if (!n) continue;
-      if (n.toUpperCase() in tutti) { errore = `«${n}» compare due volte.`; return false; }
+      if (n.toUpperCase() in tutti) { errore = t('impostazioni:ambiente.doppia', { nome: n }); return false; }
       // Nell'area libera un valore vuoto toglie la variabile.
       tutti[n] = a.valore.trim() === '' ? null : a.valore;
     }
@@ -99,13 +100,13 @@
 
 <div class:incorporato>
 
-  <p class="nota">Variabili d'ambiente passate a Claude Code all'avvio. Ciò che lasci su «Eredita» arriva {sopra}. Le sessioni già avviate le prendono al prossimo avvio. Le credenziali non si salvano qui: AI Lab le terrebbe in chiaro.</p>
+  <p class="nota">{t(`impostazioni:ambiente.nota.${sopra}`)}</p>
   {#if !dati}
-    <p class="secondario">{errore || 'Lettura…'}</p>
+    <p class="secondario">{errore || t('impostazioni:ambiente.lettura')}</p>
   {:else}
     <div class="barra">
-      <input type="search" placeholder="Cerca un'opzione" aria-label="Cerca un'opzione" bind:value={filtro} />
-      <span class="secondario">{quante === 0 ? 'Nessuna impostata qui' : quante === 1 ? 'Una impostata qui' : `${quante} impostate qui`}</span>
+      <input type="search" placeholder={t('impostazioni:ambiente.cerca')} aria-label={t('impostazioni:ambiente.cerca')} bind:value={filtro} />
+      <span class="secondario">{quante === 0 ? t('impostazioni:ambiente.nessunaImpostata') : t('impostazioni:ambiente.impostate', { count: quante })}</span>
     </div>
     <div class="elenco">
       {#each gruppi as [gruppo, opzioni] (gruppo)}
@@ -120,18 +121,18 @@
             <div class="controllo">
               {#if o.tipo === 'interruttore'}
                 <select aria-label={o.etichetta} value={statoInterruttore(o)} onchange={(e) => { const v = e.currentTarget.value; imposta(o.nome, v === '' ? undefined : v === 'si' ? o.acceso! : (o.spento ?? null)); }}>
-                  <option value="">Eredita: {eredita(o, o.nome)}</option>
-                  <option value="si">Acceso</option>
-                  <option value="no">Spento</option>
+                  <option value="">{t('impostazioni:ambiente.eredita', { valore: eredita(o, o.nome) })}</option>
+                  <option value="si">{t('impostazioni:ambiente.accesoOpzione')}</option>
+                  <option value="no">{t('impostazioni:ambiente.spentoOpzione')}</option>
                 </select>
               {:else if o.tipo === 'scelta'}
                 <select aria-label={o.etichetta} value={o.nome in valori ? (valori[o.nome] ?? EREDITA) : EREDITA} onchange={(e) => { const v = e.currentTarget.value; imposta(o.nome, v === EREDITA ? undefined : v); }}>
-                  <option value={EREDITA}>Eredita: {eredita(o, o.nome)}</option>
+                  <option value={EREDITA}>{t('impostazioni:ambiente.eredita', { valore: eredita(o, o.nome) })}</option>
                   {#each o.valori ?? [] as v (v)}<option value={v}>{v}</option>{/each}
                 </select>
               {:else}
                 <input type={o.tipo === 'numero' ? 'number' : 'text'} min={o.minimo} max={o.massimo} aria-label={o.etichetta}
-                  placeholder="Eredita: {eredita(o, o.nome)}" value={valori[o.nome] ?? ''}
+                  placeholder={t('impostazioni:ambiente.eredita', { valore: eredita(o, o.nome) })} value={valori[o.nome] ?? ''}
                   oninput={(e) => { const v = e.currentTarget.value.trim(); imposta(o.nome, v === '' ? undefined : v); }} />
               {/if}
             </div>
@@ -139,26 +140,26 @@
         {/each}
       {/each}
       {#if !filtro}
-        <h3>Altre variabili</h3>
-        <p class="nota">Qualunque altra variabile di Claude Code (elenco completo nella documentazione, pagina env-vars). Valore vuoto: la variabile viene tolta anche se arriva {sopra}.</p>
+        <h3>{t('impostazioni:ambiente.altre.titolo')}</h3>
+        <p class="nota">{t(`impostazioni:ambiente.altre.nota.${sopra}`, { pagina: 'env-vars' })}</p>
         {#each altre as a, i (i)}
           <div class="libera">
-            <input class="mono" placeholder="NOME_VARIABILE" aria-label="Nome della variabile" bind:value={a.nome} />
+            <input class="mono" placeholder={t('impostazioni:ambiente.altre.segnapostoNome')} aria-label={t('impostazioni:ambiente.altre.nome')} bind:value={a.nome} />
             <span>=</span>
-            <input placeholder={a.nome && dati.ereditati[a.nome.trim().toUpperCase()] ? `ora: ${eredita(undefined, a.nome.trim().toUpperCase())}` : 'valore'} aria-label="Valore di {a.nome || 'questa variabile'}" bind:value={a.valore} />
-            <button class="btn" aria-label="Togli la riga {a.nome}" onclick={() => (altre = altre.filter((_, j) => j !== i))}>Togli</button>
+            <input placeholder={a.nome && dati.ereditati[a.nome.trim().toUpperCase()] ? t('impostazioni:ambiente.altre.ora', { valore: eredita(undefined, a.nome.trim().toUpperCase()) }) : t('impostazioni:ambiente.altre.valore')} aria-label={a.nome ? t('impostazioni:ambiente.altre.valoreDi', { nome: a.nome }) : t('impostazioni:ambiente.altre.valoreQuesta')} bind:value={a.valore} />
+            <button class="btn" aria-label={t('impostazioni:ambiente.altre.togliRiga', { nome: a.nome })} onclick={() => (altre = altre.filter((_, j) => j !== i))}>{t('impostazioni:ambiente.altre.togli')}</button>
           </div>
         {/each}
-        <button class="btn" onclick={() => (altre = [...altre, { nome: '', valore: '' }])}>Aggiungi una variabile</button>
+        <button class="btn" onclick={() => (altre = [...altre, { nome: '', valore: '' }])}>{t('impostazioni:ambiente.altre.aggiungi')}</button>
       {/if}
     </div>
     {#if errore}<p class="errore" role="alert">{errore}</p>{/if}
     <div class="azioni">
-      <button class="btn" onclick={() => { valori = {}; altre = []; }} disabled={quante === 0}>Eredita tutto</button>
+      <button class="btn" onclick={() => { valori = {}; altre = []; }} disabled={quante === 0}>{t('impostazioni:ambiente.ereditaTutto')}</button>
       <span class="spazio"></span>
       {#if !incorporato}
-        <button class="btn primario" disabled={salvando} onclick={() => void salvaOra()}>{salvando ? 'Salvo…' : 'Salva'}</button>
-        <button class="btn" onclick={chiudi}>Annulla</button>
+        <button class="btn primario" disabled={salvando} onclick={() => void salvaOra()}>{salvando ? t('impostazioni:ambiente.salvo') : t('impostazioni:ambiente.salva')}</button>
+        <button class="btn" onclick={chiudi}>{t('impostazioni:ambiente.annulla')}</button>
       {/if}
     </div>
   {/if}

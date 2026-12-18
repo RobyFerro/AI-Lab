@@ -71,6 +71,7 @@ const api: AdeApi = {
     imposta: (chiave, valore) => ipcRenderer.invoke(Canali.preferenzeImposta, chiave, valore),
   },
   sistema: {
+    linguaIniziale: process.argv.find((a) => a.startsWith('--ailab-lingua='))?.slice('--ailab-lingua='.length) ?? 'it',
     scegliCartella: () => ipcRenderer.invoke(Canali.sistemaScegliCartella),
     scegliProgramma: (titolo) => ipcRenderer.invoke(Canali.sistemaScegliProgramma, titolo),
     versione: () => ipcRenderer.invoke(Canali.sistemaVersione),

@@ -8,6 +8,7 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
   import { aggiornaSessione, esito, eViva, impostaPreferenza, togliSessione, ui } from '../stato.svelte';
   import { registraMisura } from '../anteprime';
   import { opzioniXterm, TEMI, TERMINALE_PREDEFINITO } from '../temiTerminale';
+  import { t } from '../i18n.svelte';
 
   // attivo: riceve il fuoco della tastiera. Nella vista divisa più terminali sono visibili, uno solo è attivo.
   let { sessione, visibile, attivo = visibile }: { sessione: SessioneDto; visibile: boolean; attivo?: boolean } = $props();
@@ -107,8 +108,8 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
   });
   let erroreScelta = $state('');
   async function scegliPercorso() {
-    const nome = sessione.agente === 'claude' ? 'Claude Code' : sessione.agente === 'codex' ? 'Codex' : 'la shell';
-    const f = await window.ade.sistema.scegliProgramma(`Dov'è ${nome}?`);
+    const domanda = sessione.agente === 'claude' ? t('app-terminale:terminale.dove', { nome: 'Claude Code' }) : sessione.agente === 'codex' ? t('app-terminale:terminale.dove', { nome: 'Codex' }) : t('app-terminale:terminale.doveShell');
+    const f = await window.ade.sistema.scegliProgramma(domanda);
     if (!f) return;
     const chiave = sessione.agente === 'claude' ? 'percorso.claude' : sessione.agente === 'codex' ? 'percorso.codex' : 'percorso.shell';
     erroreScelta = (await impostaPreferenza(chiave, f)) ?? '';
@@ -187,49 +188,49 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
   const nomeAgente = $derived(sessione.agente === 'claude' ? 'Claude Code' : sessione.agente === 'codex' ? 'Codex' : 'PowerShell');
 </script>
 
-<div class="area" class:nascosta={!visibile} class:trascinando style:background={sfondo} role="region" aria-label="Terminale" ondragover={sopra} ondragleave={() => (trascinando = false)} ondrop={rilascia}>
+<div class="area" class:nascosta={!visibile} class:trascinando style:background={sfondo} role="region" aria-label={t('app-terminale:terminale.etichetta')} ondragover={sopra} ondragleave={() => (trascinando = false)} ondrop={rilascia}>
   <div class="xterm-ospite" bind:this={contenitore}></div>
   {#if passa}
     <img class="passa" src={passa.url} alt="" style:left="{passa.x + 12}px" style:top="{passa.y + 16}px" />
   {/if}
   {#if grande}
-    <div class="grande" role="dialog" aria-label="Anteprima dell'immagine" tabindex="-1" onclick={() => (grande = null)} onkeydown={(e) => { if (e.key === 'Escape') { grande = null; term?.focus(); } }}>
+    <div class="grande" role="dialog" aria-label={t('app-terminale:terminale.anteprima')} tabindex="-1" onclick={() => (grande = null)} onkeydown={(e) => { if (e.key === 'Escape') { grande = null; term?.focus(); } }}>
       <img src={grande.url} alt={grande.percorso} />
-      <p class="piccolo">{grande.percorso} · clic o Esc per chiudere</p>
+      <p class="piccolo">{t('app-terminale:terminale.chiudiAnteprima', { percorso: grande.percorso })}</p>
     </div>
   {/if}
   {#if inApertura}
     <div class="apertura" role="status" aria-live="polite">
       <span class="gira" aria-hidden="true"></span>
-      <span class="forte">{riprende ? 'Riprendo la conversazione…' : `Avvio ${nomeAgente}…`}</span>
+      <span class="forte">{riprende ? t('app-terminale:terminale.riprendo') : t('app-terminale:terminale.avvio', { nome: nomeAgente })}</span>
       <span class="secondario">{sessione.nome}</span>
     </div>
   {:else if !viva}
     <div class="velo">
       <div class="scheda">
         {#if sessione.stato === 'errore'}
-          <p>La sessione è terminata con un errore. Leggi l'uscita qui sopra, poi riavviala.</p>
+          <p>{t('app-terminale:terminale.errore')}</p>
         {:else if sessione.stato === 'da-riprendere'}
-          <p>Non è in esecuzione, ma la conversazione è salvata.</p>
+          <p>{t('app-terminale:terminale.daRiprendere')}</p>
         {:else if sessione.stato === 'chiusa'}
-          <p>La sessione è chiusa.</p>
+          <p>{t('app-terminale:terminale.chiusa')}</p>
         {:else}
-          <p>Sessione mai avviata.</p>
+          <p>{t('app-terminale:terminale.maiAvviata')}</p>
         {/if}
         {#if mancante}
           <div class="errore" role="alert"><span class="x" aria-hidden="true">✕</span><span>{mancante}</span></div>
           <div class="bottoni">
-            {#if GUIDE[sessione.agente] && !soloCartella}<button class="btn" onclick={() => (guida = !guida)}>Guida all'installazione</button>{/if}
-            {#if !soloCartella}<button class="btn" onclick={() => void scegliPercorso()}>Scegli il percorso…</button>{/if}
-            {#if !soloCartella}<button class="btn" disabled={avviando} onclick={() => void avvia()}>Riprova</button>{/if}
-            {#if soloCartella}<button class="btn" onclick={() => void togliSessione(sessione.id)}>Togli dall'elenco</button>{/if}
+            {#if GUIDE[sessione.agente] && !soloCartella}<button class="btn" onclick={() => (guida = !guida)}>{t('app-terminale:terminale.guida')}</button>{/if}
+            {#if !soloCartella}<button class="btn" onclick={() => void scegliPercorso()}>{t('app-terminale:terminale.scegliPercorso')}</button>{/if}
+            {#if !soloCartella}<button class="btn" disabled={avviando} onclick={() => void avvia()}>{t('app-terminale:terminale.riprova')}</button>{/if}
+            {#if soloCartella}<button class="btn" onclick={() => void togliSessione(sessione.id)}>{t('app-terminale:terminale.togli')}</button>{/if}
           </div>
           {#if erroreScelta}<p class="piccolo" role="alert" style="color: var(--red)">{erroreScelta}</p>{/if}
-          {#if soloCartella}<p class="secondario piccolo">Forse il worktree è stato rimosso. Crea una sessione nuova nella cartella giusta.</p>{/if}
-          {#if guida && GUIDE[sessione.agente]}<p class="secondario piccolo">In un terminale: <code>{GUIDE[sessione.agente]}</code>, poi riapri AI Lab perché legga il nuovo PATH.</p>{/if}
+          {#if soloCartella}<p class="secondario piccolo">{t('app-terminale:terminale.worktreeRimosso')}</p>{/if}
+          {#if guida && GUIDE[sessione.agente]}<p class="secondario piccolo">{t('app-terminale:terminale.guidaPrima')} <code>{GUIDE[sessione.agente]}</code>{t('app-terminale:terminale.guidaDopo')}</p>{/if}
         {:else}
           <button class="btn primario" disabled={avviando} onclick={() => void avvia()}>
-            {sessione.riprendibile ? 'Riprendi la conversazione' : 'Avvia'}
+            {sessione.riprendibile ? t('app-terminale:terminale.riprendi') : t('app-terminale:terminale.avvia')}
           </button>
         {/if}
       </div>

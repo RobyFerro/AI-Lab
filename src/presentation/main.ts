@@ -20,6 +20,10 @@ import { Canali } from './contracts/api';
 import { registraTrasportoTerminale } from './trasporto/TrasportoTerminale';
 import { registraTrasportoBrowser } from './trasporto/TrasportoBrowser';
 import { BrowserSessioni } from './browser/BrowserSessioni';
+import { PreferenzeQuery } from '../application/Preferenze/Queries/Preferenze/PreferenzeQuery';
+import type { Preferenze } from '../application/Preferenze/PreferenzeCorrenti';
+import type { Result } from '../application/Common/Results/Result';
+import { linguaCorrente, preferenzeDto } from './lingua/i18n';
 
 // Composition root: l'unico punto che conosce tutti gli strati.
 
@@ -48,6 +52,8 @@ function creaFinestra(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: false,
+      // La lingua arriva al preload già all'apertura: niente testi nella lingua sbagliata prima delle preferenze.
+      additionalArguments: [`--ailab-lingua=${linguaCorrente()}`],
     },
   });
   const avvisaMassimizzata = () => f.webContents.send(Canali.finestraMassimizzata, f.isMaximized());
@@ -73,6 +79,8 @@ app.whenReady().then(async () => {
   infra.canaleBrowser.gestore = (id, strumento, argomenti) => browser.esegui(id, strumento, argomenti);
   await infra.canaleBrowser.avvia();
   await mediator.invia(new RiapriSessioniCommand());
+  const preferenze = await mediator.invia<Result<Preferenze>>(new PreferenzeQuery());
+  if (preferenze.ok) preferenzeDto(preferenze.value);
 
   registraIngressiProgetti(mediator);
   registraIngressiSessioni(mediator);

@@ -1,9 +1,10 @@
 import type { Command } from '../../../Common/Cqrs/Request';
+import type { AppError } from '../../../Common/Errors/AppError';
 import type { Result } from '../../../Common/Results/Result';
 
 export interface EsitoRimozione {
-  /** Il ramo andava eliminato ma non è stato possibile: il worktree è comunque rimosso. */
-  readonly motivoRamo?: string;
+  /** Il ramo andava eliminato ma non è stato possibile: il worktree è comunque rimosso. La presentation ne fa un testo. */
+  readonly motivoRamo?: AppError;
 }
 
 export class RimuoviWorktreeCommand implements Command<Result<EsitoRimozione>> {

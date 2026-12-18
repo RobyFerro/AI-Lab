@@ -6,6 +6,7 @@
   import { agente, apriFile, esito, ui } from '../stato.svelte';
   import { giornoLocale } from '../formati';
   import { untrack } from 'svelte';
+  import { t } from '../i18n.svelte';
 
   /** copia: la pagina Git del progetto lavora su una copia di lavoro, senza sessione; suFile mostra le differenze lì accanto. */
   let { copia, suFile }: { copia?: { idProgetto: string; percorso: string }; suFile?: (percorso: string, modo: 'file' | 'differenze') => void } = $props();
@@ -53,7 +54,7 @@
     lavoro = true; fatto = ''; avvisoInvio = '';
     const r = await window.ade.versioni.aggiorna($state.snapshot(bersaglio));
     lavoro = false;
-    if (r.ok) { ui.versioneGit++; fatto = 'Aggiornato dal remoto.'; ricarica(); }
+    if (r.ok) { ui.versioneGit++; fatto = t('git:commit.aggiornato'); ricarica(); }
     else avvisoInvio = r.errore.messaggio + (r.errore.descrizione ? ' ' + r.errore.descrizione : '');
   }
 
@@ -62,7 +63,7 @@
     lavoro = true;
     const r = esito(await window.ade.versioni.commit($state.snapshot(bersaglio), scelte, messaggio, correggi, invia));
     lavoro = false;
-    if (r) { ui.versioneGit++; avvisoInvio = r.motivoInvio ? `Il commit ${r.hash} è fatto, ma l’invio al remoto non è riuscito: ${r.motivoInvio}` : ''; fatto = r.motivoInvio ? '' : r.inviato ? `Commit ${r.hash} fatto e inviato al remoto.` : `Commit ${r.hash} fatto.`; messaggio = ''; correggi = false; scelti = {}; ricarica(); }
+    if (r) { ui.versioneGit++; avvisoInvio = r.motivoInvio ? t('git:commit.invioFallito', { hash: r.hash, motivo: r.motivoInvio }) : ''; fatto = r.motivoInvio ? '' : r.inviato ? t('git:commit.fattoInviato', { hash: r.hash }) : t('git:commit.fatto', { hash: r.hash }); messaggio = ''; correggi = false; scelti = {}; ricarica(); }
   }
   function commit(invia: boolean) {
     if (!bersaglio || !puo) return;
@@ -79,7 +80,7 @@
       const r = await window.ade.versioni.ripristina(b, file.map((f) => f.percorso));
       lavoro = false;
       esito(r);
-      if (r.ok) { ui.versioneGit++; fatto = file.length === 1 ? 'File ripristinato.' : `${file.length} file ripristinati.`; scelti = {}; ricarica(); }
+      if (r.ok) { ui.versioneGit++; fatto = t('git:commit.ripristinati', { count: file.length }); scelti = {}; ricarica(); }
     } };
   }
   const nome = (p: string) => p.split('/').pop() ?? p;
@@ -88,59 +89,59 @@
 
 {#snippet riga(m: ModificaSessioneDto)}
   <div class="riga">
-    <input type="checkbox" aria-label="Includi {m.percorso} nel commit" bind:checked={scelti[m.percorso]} />
+    <input type="checkbox" aria-label={t('git:commit.includi', { percorso: m.percorso })} bind:checked={scelti[m.percorso]} />
     <button class="file" title={m.percorso} onclick={() => { const modo = m.stato === 'U' ? 'file' : 'differenze'; if (suFile) suFile(m.percorso, modo); else if (s) apriFile(s.id, m.percorso, true, modo); }}>
       <span class="nome stato-{m.stato}">{nome(m.percorso)}</span><span class="secondario piccolo tronca">{cartella(m.percorso)}</span>
     </button>
     {#if m.aggiunte != null}<span class="conta"><span class="piu">+{m.aggiunte}</span>{#if m.rimozioni}<span class="meno"> -{m.rimozioni}</span>{/if}</span>{/if}
-    {#if m.dellaSessione && s}<span class="tessera" style="background: {agente(s.agente).colore}" title="Toccato da questa sessione">{agente(s.agente).lettera}</span>{/if}
+    {#if m.dellaSessione && s}<span class="tessera" style="background: {agente(s.agente).colore}" title={t('git:commit.toccatoDallaSessione')}>{agente(s.agente).lettera}</span>{/if}
     <span class="lettera stato-{m.stato}">{m.stato}</span>
   </div>
 {/snippet}
 
-<aside data-pannello class="pannello" class:incorporato={!!copia} aria-label="Commit" style:width="{copia ? misure.gitCommit : misure.destro}px">
+<aside data-pannello class="pannello" class:incorporato={!!copia} aria-label={t('git:commit.etichetta')} style:width="{copia ? misure.gitCommit : misure.destro}px">
   <header>
-    <h2>{copia ? 'Modifiche' : 'Commit'}</h2>
+    <h2>{copia ? t('git:commit.titoloCopia') : t('git:commit.titolo')}</h2>
     {#if s}<span class="secondario tronca piccolo">{s.nome}</span>{/if}
     <span class="spazio"></span>
-    {#if !copia}<button class="icona" aria-label="Nascondi il commit" title="Nascondi (Ctrl+K)" onclick={() => (ui.destro = null)}><Icona nome="nascondi" /></button>{/if}
+    {#if !copia}<button class="icona" aria-label={t('git:commit.nascondi')} title={t('git:commit.nascondiSpiegazione')} onclick={() => (ui.destro = null)}><Icona nome="nascondi" /></button>{/if}
   </header>
   {#if !bersaglio}
-    <p class="secondario vuoto">Scegli una sessione per vedere le sue modifiche.</p>
+    <p class="secondario vuoto">{t('git:commit.scegliSessione')}</p>
   {:else if !mod}
-    <p class="secondario vuoto">{motivo || 'Lettura…'}</p>
+    <p class="secondario vuoto">{motivo || t('git:lettura')}</p>
   {:else}
     <div class="corpo">
-      <div class="ramo"><Icona nome="ramo" /><span class="forte tronca">{mod.ramo || 'HEAD staccato'}</span><span class="spazio"></span>
-        <button class="icona" aria-label="Aggiorna" title="Aggiorna" onclick={ricarica}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.5v2.5h-2.5"/></svg></button>
-        {#if mod.avanti}<span class="secondario" title="Commit non ancora inviati al remoto">↑{mod.avanti}</span>{/if}
-        <button class="icona" aria-label="Aggiorna dal remoto (pull)…" title="Aggiorna dal remoto (pull)…" disabled={lavoro} onclick={() => (ui.dialogo = { tipo: 'pull', ramo: mod?.ramo || 'HEAD', altre: altreAlLavoro.map((a) => a.nome), conferma: () => void aggiornaDalRemoto() })}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></button>
+      <div class="ramo"><Icona nome="ramo" /><span class="forte tronca">{mod.ramo || t('git:commit.headStaccato')}</span><span class="spazio"></span>
+        <button class="icona" aria-label={t('git:commit.ricarica')} title={t('git:commit.ricarica')} onclick={ricarica}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.5v2.5h-2.5"/></svg></button>
+        {#if mod.avanti}<span class="secondario" title={t('git:commit.nonInviati')}>↑{mod.avanti}</span>{/if}
+        <button class="icona" aria-label={t('git:commit.pull')} title={t('git:commit.pull')} disabled={lavoro} onclick={() => (ui.dialogo = { tipo: 'pull', ramo: mod?.ramo || 'HEAD', altre: altreAlLavoro.map((a) => a.nome), conferma: () => void aggiornaDalRemoto() })}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></button>
       </div>
-      <p class="secondario piccolo percorso" title={mod.radice}><span class="tronca">{mod.radice}</span>{#if altreNellaCopia}<span class="fisso"> · {altreNellaCopia + 1} sessioni su questa cartella</span>{/if}</p>
+      <p class="secondario piccolo percorso" title={mod.radice}><span class="tronca">{mod.radice}</span>{#if altreNellaCopia}<span class="fisso"> · {t('git:commit.sessioniSuCartella', { count: altreNellaCopia + 1 })}</span>{/if}</p>
       {#each altreAlLavoro as a (a.id)}
-        <div class="avviso" role="note"><IconaStato stato="al-lavoro" /><span>«{a.nome}» sta ancora lavorando qui: l'elenco può cambiare.</span></div>
+        <div class="avviso" role="note"><IconaStato stato="al-lavoro" /><span>{t('git:commit.altraAlLavoro', { nome: a.nome })}</span></div>
       {/each}
-      {#if s}<div class="ambito" role="group" aria-label="Quali modifiche">
-        <button class:sel={ambito === 'sessione'} aria-pressed={ambito === 'sessione'} onclick={() => (ambito = 'sessione')}>Questa sessione · {dellaSessione.length}</button>
-        <button class:sel={ambito === 'cartella'} aria-pressed={ambito === 'cartella'} onclick={() => (ambito = 'cartella')}>Tutta la cartella · {mod.modifiche.length}</button>
+      {#if s}<div class="ambito" role="group" aria-label={t('git:commit.ambito.etichetta')}>
+        <button class:sel={ambito === 'sessione'} aria-pressed={ambito === 'sessione'} onclick={() => (ambito = 'sessione')}>{t('git:commit.ambito.sessione', { n: dellaSessione.length })}</button>
+        <button class:sel={ambito === 'cartella'} aria-pressed={ambito === 'cartella'} onclick={() => (ambito = 'cartella')}>{t('git:commit.ambito.cartella', { n: mod.modifiche.length })}</button>
       </div>{/if}
       {#if visibili.length === 0}
-        <p class="secondario">{ambito === 'sessione' && s ? (s.agente === 'claude' ? 'Questa sessione non ha modifiche da salvare.' : 'Per questo agente AI Lab non sa quali file ha toccato: guarda «Tutta la cartella».') : 'Niente da salvare: la cartella è uguale all’ultimo commit.'}</p>
+        <p class="secondario">{ambito === 'sessione' && s ? (s.agente === 'claude' ? t('git:commit.vuoto.sessione') : t('git:commit.vuoto.senzaTraccia')) : t('git:commit.vuoto.cartella')}</p>
       {/if}
-      {#if versionati.length}<h3>Modifiche <span class="secondario">{versionati.length}</span></h3>{#each versionati as m (m.percorso)}{@render riga(m)}{/each}{/if}
-      {#if nuovi.length}<h3>File non versionati <span class="secondario">{nuovi.length}</span></h3>{#each nuovi as m (m.percorso)}{@render riga(m)}{/each}{/if}
+      {#if versionati.length}<h3>{t('git:commit.modifiche')} <span class="secondario">{versionati.length}</span></h3>{#each versionati as m (m.percorso)}{@render riga(m)}{/each}{/if}
+      {#if nuovi.length}<h3>{t('git:commit.nonVersionati')} <span class="secondario">{nuovi.length}</span></h3>{#each nuovi as m (m.percorso)}{@render riga(m)}{/each}{/if}
     </div>
     <div class="piede">
       {#if fatto}<p class="ok piccolo" role="status">{fatto}</p>{/if}
       {#if avvisoInvio}<p class="male piccolo" role="alert">{avvisoInvio}</p>{/if}
-      <textarea rows="3" placeholder="Messaggio del commit" aria-label="Messaggio del commit" bind:value={messaggio}></textarea>
+      <textarea rows="3" placeholder={t('git:commit.messaggio')} aria-label={t('git:commit.messaggio')} bind:value={messaggio}></textarea>
       <div class="bottoni">
-        <button class="btn primario" disabled={!puo} onclick={() => commit(false)}>Commit…</button>
-        <button class="btn" disabled={!puo} onclick={() => commit(true)}>Commit e push…</button>
+        <button class="btn primario" disabled={!puo} onclick={() => commit(false)}>{t('git:commit.commit')}</button>
+        <button class="btn" disabled={!puo} onclick={() => commit(true)}>{t('git:commit.commitPush')}</button>
         <span class="spazio"></span>
-        <button class="icona" aria-label="Ripristina i file scelti" title="Ripristina i file scelti: butta via le modifiche" disabled={scelte.length === 0 || lavoro} onclick={ripristina}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h6.5a3.5 3.5 0 0 1 0 7H6"/><path d="M5.5 2 3 4.5 5.5 7"/></svg></button>
+        <button class="icona" aria-label={t('git:commit.ripristina')} title={t('git:commit.ripristinaSpiegazione')} disabled={scelte.length === 0 || lavoro} onclick={ripristina}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h6.5a3.5 3.5 0 0 1 0 7H6"/><path d="M5.5 2 3 4.5 5.5 7"/></svg></button>
       </div>
-      <div class="riga-piede"><label><input type="checkbox" bind:checked={correggi} /> Correggi l’ultimo commit</label><span class="secondario piccolo">{scelte.length} {scelte.length === 1 ? 'file scelto' : 'file scelti'}</span></div>
+      <div class="riga-piede"><label><input type="checkbox" bind:checked={correggi} /> {t('git:commit.correggi')}</label><span class="secondario piccolo">{t('git:commit.scelti', { count: scelte.length })}</span></div>
     </div>
   {/if}
 </aside>

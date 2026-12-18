@@ -4,6 +4,7 @@
   import SceltaModello from './SceltaModello.svelte';
   import Icona from './Icona.svelte';
   import { AGENTI, aggiornaSessione, apri, caricaCopie, ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   let { idProgetto: idIniziale, cartella: cartellaIniziale = '' }: { idProgetto: string; cartella?: string } = $props();
   const SEP = String.fromCharCode(92);
@@ -56,9 +57,7 @@
     if (!a) return true;
     return id === 'claude' ? !!a.claude : id === 'codex' ? !!a.codex : !!a.shell;
   }
-  const NOTE: Record<string, string> = { claude: 'riporta stato, token e contesto', codex: 'riporta se è acceso; token non ancora letti', shell: 'solo terminale, senza report' };
-
-  const base = $derived(dove === 'principale' ? (principale?.percorso ?? progetto?.cartella ?? '') : dove === 'esistente' ? esistente : progetto ? `${progetto.cartella}.worktrees${SEP}${slug || '<nome>'}` : '');
+  const base = $derived(dove === 'principale' ? (principale?.percorso ?? progetto?.cartella ?? '') : dove === 'esistente' ? esistente : progetto ? `${progetto.cartella}.worktrees${SEP}${slug || t('sessioni:nuova.segnapostoSlug')}` : '');
   const sottoPulita = $derived(sotto.trim().split(/[\\/]+/).filter(Boolean).join(SEP));
   const cartellaFinale = $derived(sottoPulita ? base + SEP + sottoPulita : base);
   const modelloProgetto = $derived(progetto && progetto.agentePredefinito === agente ? progetto.modello : '');
@@ -74,14 +73,14 @@
     const b = base.toLowerCase();
     if (c.toLowerCase() === b) sotto = '';
     else if (c.toLowerCase().startsWith(b + SEP)) sotto = c.slice(base.length + 1);
-    else { erroreSotto = `«${c}» non è dentro ${dove === 'principale' ? 'la cartella del progetto' : 'questa copia di lavoro'}.`; campoSotto?.focus(); return; }
+    else { erroreSotto = dove === 'principale' ? t('sessioni:nuova.errore.fuoriProgetto', { cartella: c }) : t('sessioni:nuova.errore.fuoriCopia', { cartella: c }); campoSotto?.focus(); return; }
     erroreSotto = '';
   }
 
   async function salva(avvia: boolean) {
     errore = ''; erroreSotto = ''; avvisoPrep = '';
-    if (!nome.trim()) { errore = 'Dai un nome alla sessione.'; campoNome?.focus(); return; }
-    if (dove === 'nuovo' && !slug) { errore = 'Dal nome non si ricava un nome di worktree valido: usa lettere o cifre.'; campoNome?.focus(); return; }
+    if (!nome.trim()) { errore = t('sessioni:nuova.errore.nome'); campoNome?.focus(); return; }
+    if (dove === 'nuovo' && !slug) { errore = t('sessioni:nuova.errore.slug'); campoNome?.focus(); return; }
     let cartella = dove === 'principale' && !sottoPulita ? '' : cartellaFinale;
     if (dove === 'nuovo') {
       fase = 'worktree';
@@ -96,7 +95,7 @@
     const r = await window.ade.sessioni.crea(idProgetto, nome, agente, cartella, modello.trim() ? modello.trim() : undefined, argomenti);
     fase = '';
     if (!r.ok) {
-      if (r.errore.codice === 'SES_005') { erroreSotto = `In ${progetto?.nome ?? 'questo progetto'} questa cartella non esiste. Correggi il nome o scegline una con «Sfoglia…».`; campoSotto?.focus(); }
+      if (r.errore.codice === 'SES_005') { erroreSotto = progetto ? t('sessioni:nuova.errore.cartellaInesistente', { progetto: progetto.nome }) : t('sessioni:nuova.errore.cartellaInesistenteQui'); campoSotto?.focus(); }
       else errore = r.errore.messaggio + (r.errore.descrizione ? ' ' + r.errore.descrizione : '');
       return;
     }
@@ -108,80 +107,82 @@
   }
 </script>
 
-<Dialogo titolo="Nuova sessione" {chiudi} largo>
+<Dialogo titolo={t('sessioni:nuova.titolo')} {chiudi} largo>
   <form class="griglia" class:esito={!!avvisoPrep} onsubmit={(e) => { e.preventDefault(); void salva(true); }}>
-    <label for="ns-progetto">Progetto</label>
+    <label for="ns-progetto">{t('sessioni:nuova.progetto')}</label>
     <div>
       <div class="con-icona"><Icona nome="strati" /><select id="ns-progetto" onchange={(e) => { idProgetto = e.currentTarget.value; applicaProgetto(); }}>{#each ui.progetti as p (p.id)}<option value={p.id} selected={p.id === idProgetto}>{p.nome}</option>{/each}</select></div>
-      <p class="nota">Agente, modello e dove lavora partono dalle impostazioni del progetto.</p>
+      <p class="nota">{t('sessioni:nuova.notaProgetto')}</p>
     </div>
 
-    <label for="ns-nome">Nome</label>
-    <input id="ns-nome" bind:this={campoNome} bind:value={nome} placeholder="es. area Ordini" maxlength="80" />
+    <label for="ns-nome">{t('sessioni:nuova.nome')}</label>
+    <input id="ns-nome" bind:this={campoNome} bind:value={nome} placeholder={t('sessioni:nuova.segnapostoNome')} maxlength="80" />
 
-    <span class="etichetta">Agente</span>
-    <div class="agenti" role="radiogroup" aria-label="Agente">
+    <span class="etichetta">{t('sessioni:nuova.agente')}</span>
+    <div class="agenti" role="radiogroup" aria-label={t('sessioni:nuova.agente')}>
       {#each AGENTI as a (a.id)}
         {@const ok = disponibile(a.id)}
         <label class="agente" class:sel={agente === a.id} class:spento={!ok}>
           <input type="radio" name="ns-agente" value={a.id} bind:group={agente} disabled={!ok} onchange={() => (modello = '')} />
           <span class="tessera" style="background: {a.colore}">{a.lettera}</span>
           <span class="forte">{a.nome}</span>
-          <span class="secondario piccolo">{ok ? `Trovato · ${NOTE[a.id]}` : 'Non trovato nel PATH: installalo o aggiungilo al PATH'}</span>
+          <span class="secondario piccolo">{ok ? t(`sessioni:nuova.trovato.${a.id}`) : t('sessioni:nuova.nonTrovato')}</span>
         </label>
       {/each}
     </div>
 
     {#if progetto?.haGit}
-      <span class="etichetta">Dove lavora</span>
-      <div class="scelte" role="radiogroup" aria-label="Dove lavora">
-        <label><input type="radio" name="ns-dove" value="nuovo" bind:group={dove} /><span><span>In un worktree dedicato (consigliato)</span><span class="nota">Copia di lavoro e ramo propri: le modifiche non si mescolano con quelle delle altre sessioni.</span></span></label>
+      <span class="etichetta">{t('sessioni:nuova.dove')}</span>
+      <div class="scelte" role="radiogroup" aria-label={t('sessioni:nuova.dove')}>
+        <label><input type="radio" name="ns-dove" value="nuovo" bind:group={dove} /><span><span>{t('sessioni:nuova.nuovoWorktree')}</span><span class="nota">{t('sessioni:nuova.nuovoWorktreeNota')}</span></span></label>
         <label class:spento={altreCopie.length === 0}><input type="radio" name="ns-dove" value="esistente" bind:group={dove} disabled={altreCopie.length === 0} /><span>
-          <span>In un worktree che esiste già</span>
-          {#if altreCopie.length === 0}<span class="nota">Nessuno, per ora.</span>
+          <span>{t('sessioni:nuova.esistente')}</span>
+          {#if altreCopie.length === 0}<span class="nota">{t('sessioni:nuova.nessuno')}</span>
           {:else if dove === 'esistente'}
             {@const accanto = sessioniIn(esistente)}
-            <select aria-label="Worktree" bind:value={esistente}>{#each altreCopie as c (c.percorso)}<option value={c.percorso}>{c.nome} · {c.ramo}</option>{/each}</select>
-            <span class="nota">{accanto.length ? `accanto a ${accanto.map((s) => `«${s.nome}»`).join(', ')}` : 'Nessun’altra sessione ci lavora.'}</span>
-          {:else}<span class="nota">{altreCopie.map((c) => `${c.nome}, sul ramo ${c.ramo}`).join(' · ')}</span>{/if}
+            <select aria-label={t('sessioni:nuova.worktreeAria')} bind:value={esistente}>{#each altreCopie as c (c.percorso)}<option value={c.percorso}>{c.nome} · {c.ramo}</option>{/each}</select>
+            <span class="nota">{accanto.length ? t('sessioni:nuova.accanto', { elenco: accanto.map((s) => t('sessioni:nuova.nomeTraVirgolette', { nome: s.nome })).join(', ') }) : t('sessioni:nuova.nessunAltra')}</span>
+          {:else}<span class="nota">{altreCopie.map((c) => t('sessioni:nuova.copiaRamo', { nome: c.nome, ramo: c.ramo })).join(' · ')}</span>{/if}
         </span></label>
-        <label><input type="radio" name="ns-dove" value="principale" bind:group={dove} /><span><span>Nella cartella principale</span>
-          {#if principale}<span class="nota">Sul ramo {principale.ramo}{sessioniIn(principale.percorso).length ? `: condivide file, ramo e commit con ${sessioniIn(principale.percorso).length === 1 ? 'un’altra sessione' : `le altre ${sessioniIn(principale.percorso).length} sessioni`}` : ''}.</span>{/if}
+        <label><input type="radio" name="ns-dove" value="principale" bind:group={dove} /><span><span>{t('sessioni:nuova.principale')}</span>
+          {#if principale}{@const k = sessioniIn(principale.percorso).length}<span class="nota">{k ? t('sessioni:nuova.principaleCondivisa', { ramo: principale.ramo, count: k }) : t('sessioni:nuova.principaleRamo', { ramo: principale.ramo })}</span>{/if}
         </span></label>
       </div>
     {/if}
 
-    <label for="ns-sotto">Sottocartella</label>
+    <label for="ns-sotto">{t('sessioni:nuova.sottocartella')}</label>
     <div>
-      <div class="riga"><input id="ns-sotto" class="mono" class:sbagliato={!!erroreSotto} bind:this={campoSotto} bind:value={sotto} aria-invalid={!!erroreSotto} aria-describedby="ns-sotto-nota" /><button type="button" class="btn" onclick={sfoglia}>Sfoglia…</button></div>
+      <div class="riga"><input id="ns-sotto" class="mono" class:sbagliato={!!erroreSotto} bind:this={campoSotto} bind:value={sotto} aria-invalid={!!erroreSotto} aria-describedby="ns-sotto-nota" /><button type="button" class="btn" onclick={sfoglia}>{t('dialoghi:sfoglia')}</button></div>
       {#if erroreSotto}<p class="errore-campo" id="ns-sotto-nota" role="alert"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z" stroke-linejoin="round"/><path d="M8 6.5v3.25M8 11.5v.25" stroke-linecap="round"/></svg>{erroreSotto}</p>
-      {:else}<p class="nota" id="ns-sotto-nota">Facoltativa, dentro il progetto: l’agente parte da lì. Vuota, parte dalla radice.</p>{/if}
+      {:else}<p class="nota" id="ns-sotto-nota">{t('sessioni:nuova.sottoNota')}</p>{/if}
     </div>
 
     {#if agente !== 'shell'}
-      <label for="ns-modello">Modello</label>
-      {#key agente}<SceltaModello id="ns-modello" {agente} bind:valore={modello} predefinito={modelloProgetto ? `Predefinito del progetto: ${modelloProgetto}` : 'Predefinito del progetto: quello dell’agente'} />{/key}
+      <label for="ns-modello">{t('sessioni:nuova.modello')}</label>
+      {#key agente}<SceltaModello id="ns-modello" {agente} bind:valore={modello} predefinito={modelloProgetto ? t('sessioni:nuova.predefinitoModello', { modello: modelloProgetto }) : t('sessioni:nuova.predefinitoAgente')} />{/key}
     {/if}
 
-    <label for="ns-arg">Argomenti di avvio</label>
-    <input id="ns-arg" class="mono" bind:value={argomenti} placeholder="facoltativi" maxlength="300" />
+    <label for="ns-arg">{t('sessioni:nuova.argomenti')}</label>
+    <input id="ns-arg" class="mono" bind:value={argomenti} placeholder={t('sessioni:nuova.segnapostoArgomenti')} maxlength="300" />
 
-    <span class="etichetta">Verrà eseguito</span>
+    <span class="etichetta">{t('sessioni:nuova.eseguito')}</span>
     <div>
       <span class="mono forte">{comando}</span>
-      <p class="nota">in {cartellaFinale}{dove === 'nuovo' ? ` — AI Lab crea il worktree sul nuovo ramo ade/${slug || '<nome>'}${progetto?.comandoPreparazione ? ` ed esegue «${progetto.comandoPreparazione}»` : ''}` : ''}</p>
+      <p class="nota">{dove !== 'nuovo' ? t('sessioni:nuova.in', { cartella: cartellaFinale })
+        : progetto?.comandoPreparazione ? t('sessioni:nuova.inNuovoPrep', { cartella: cartellaFinale, ramo: `ade/${slug || t('sessioni:nuova.segnapostoSlug')}`, comando: progetto.comandoPreparazione })
+        : t('sessioni:nuova.inNuovo', { cartella: cartellaFinale, ramo: `ade/${slug || t('sessioni:nuova.segnapostoSlug')}` })}</p>
     </div>
 
     {#if errore}<p class="errore" role="alert">{errore}</p>{/if}
-    {#if avvisoPrep}<div class="avviso" role="alert"><p class="forte">La sessione è creata, ma la preparazione del worktree non è riuscita.</p><pre>{avvisoPrep}</pre></div>{/if}
+    {#if avvisoPrep}<div class="avviso" role="alert"><p class="forte">{t('sessioni:nuova.prepFallita')}</p><pre>{avvisoPrep}</pre></div>{/if}
     <div class="azioni">
       {#if avvisoPrep}
-        <button type="button" class="btn primario" onclick={chiudi}>Ho capito</button>
+        <button type="button" class="btn primario" onclick={chiudi}>{t('sessioni:nuova.hoCapito')}</button>
       {:else}
-        <span class="secondario piccolo" role="status">{fase === 'worktree' ? (progetto?.comandoPreparazione ? 'Creo e preparo il worktree…' : 'Creo il worktree…') : fase === 'sessione' ? 'Creo la sessione…' : ''}</span>
-        <button type="submit" class="btn primario" disabled={!!fase}>Salva e avvia</button>
-        <button type="button" class="btn" disabled={!!fase} onclick={() => salva(false)}>Salva</button>
-        <button type="button" class="btn" onclick={chiudi}>Annulla</button>
+        <span class="secondario piccolo" role="status">{fase === 'worktree' ? (progetto?.comandoPreparazione ? t('sessioni:nuova.fase.worktreePrep') : t('sessioni:nuova.fase.worktree')) : fase === 'sessione' ? t('sessioni:nuova.fase.sessione') : ''}</span>
+        <button type="submit" class="btn primario" disabled={!!fase}>{t('sessioni:nuova.salvaEAvvia')}</button>
+        <button type="button" class="btn" disabled={!!fase} onclick={() => salva(false)}>{t('sessioni:nuova.salva')}</button>
+        <button type="button" class="btn" onclick={chiudi}>{t('dialoghi:annulla')}</button>
       {/if}
     </div>
   </form>

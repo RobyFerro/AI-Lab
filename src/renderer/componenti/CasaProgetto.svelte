@@ -9,6 +9,7 @@
   import Git from './progetto/Git.svelte';
   import { esito, sessioniDi, ui, type SezioneProgetto } from '../stato.svelte';
   import { giornoLocale } from '../formati';
+  import { t } from '../i18n.svelte';
 
   let { id, sezione }: { id: string; sezione: SezioneProgetto } = $props();
   const progetto = $derived(ui.progetti.find((p) => p.id === id));
@@ -41,30 +42,30 @@
     return () => clearInterval(t);
   });
 
-  const SEZIONI: { id: SezioneProgetto; nome: string; tasto: string }[] = [
-    { id: 'riepilogo', nome: 'Riepilogo', tasto: 'Alt+0' },
-    { id: 'harness', nome: 'Harness', tasto: 'Alt+5' },
+  const SEZIONI = $derived<{ id: SezioneProgetto; nome: string; tasto: string }[]>([
+    { id: 'riepilogo', nome: t('progetto:sezioni.riepilogo'), tasto: 'Alt+0' },
+    { id: 'harness', nome: t('progetto:sezioni.harness'), tasto: 'Alt+5' },
     { id: 'git', nome: 'Git', tasto: 'Alt+3' },
-    { id: 'worktree', nome: 'Worktree', tasto: 'Alt+6' },
-    { id: 'attivita', nome: 'Attività', tasto: 'Alt+7' },
-    { id: 'impostazioni', nome: 'Impostazioni', tasto: 'Alt+8' },
-  ];
+    { id: 'worktree', nome: t('progetto:sezioni.worktree'), tasto: 'Alt+6' },
+    { id: 'attivita', nome: t('progetto:sezioni.attivita'), tasto: 'Alt+7' },
+    { id: 'impostazioni', nome: t('progetto:sezioni.impostazioni'), tasto: 'Alt+8' },
+  ]);
   const vai = (s: SezioneProgetto) => (ui.vista = { tipo: 'progetto', id, sezione: s });
 </script>
 
 {#if progetto}
-  <section class="casa" aria-label="Progetto {progetto.nome}">
+  <section class="casa" aria-label={t('progetto:casa.etichetta', { nome: progetto.nome })}>
     <header>
       <div class="testa">
         <span class="ic" aria-hidden="true"><Icona nome="strati" dim={20} /></span>
         <div class="titoli">
           <h1>{progetto.nome}</h1>
-          <p class="secondario">{[progetto.cartella, base ? `ramo di base ${base}` : progetto.haGit ? null : 'senza Git', visibili.length > 1 ? `${visibili.length} copie di lavoro` : null, `${voci.length} ${voci.length === 1 ? 'sessione' : 'sessioni'}`].filter(Boolean).join(' · ')}</p>
+          <p class="secondario">{[progetto.cartella, base ? t('progetto:casa.ramoBase', { ramo: base }) : progetto.haGit ? null : t('progetto:casa.senzaGit'), visibili.length > 1 ? t('progetto:generale.copie', { count: visibili.length }) : null, t('progetto:generale.sessioni', { count: voci.length })].filter(Boolean).join(' · ')}</p>
         </div>
         <span class="spazio"></span>
-        <button class="btn primario grande" onclick={() => (ui.dialogo = { tipo: 'sessione', idProgetto: id })}><Icona nome="piu" />Nuova sessione</button>
+        <button class="btn primario grande" onclick={() => (ui.dialogo = { tipo: 'sessione', idProgetto: id })}><Icona nome="piu" />{t('progetto:generale.nuovaSessione')}</button>
       </div>
-      <div class="sezioni" role="tablist" aria-label="Sezioni del progetto">
+      <div class="sezioni" role="tablist" aria-label={t('progetto:casa.sezioni')}>
         {#each SEZIONI as s (s.id)}
           <button role="tab" aria-selected={sezione === s.id} class:sel={sezione === s.id} title="{s.nome} ({s.tasto})" onclick={() => vai(s.id)}>{s.nome}</button>
         {/each}

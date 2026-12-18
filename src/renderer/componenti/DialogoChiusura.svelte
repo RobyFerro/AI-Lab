@@ -1,7 +1,8 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import IconaStato from './IconaStato.svelte';
-  import { ETICHETTE, eViva, ui } from '../stato.svelte';
+  import { etichettaStato, eViva, ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   const chiudi = () => (ui.dialogo = null);
   const vive = $derived(ui.sessioni.filter(eViva));
@@ -16,18 +17,18 @@
   $effect(() => annulla?.focus());
 </script>
 
-<Dialogo titolo="Chiudere AI Lab?" {chiudi}>
-  {#if nonSalvati.length}<p>{nonSalvati.length === 1 ? `«${nonSalvati[0]!.percorso.split('/').pop()}» ha modifiche non salvate` : `${nonSalvati.length} file hanno modifiche non salvate`}: chiudendo vanno perse.</p>{/if}
-  {#if vive.length}<p>{vive.length === 1 ? 'Una sessione è ancora aperta' : `${vive.length} sessioni sono ancora aperte`}. Chiudendo, gli agenti si fermano subito; alla riapertura di AI Lab le sessioni ripartono da dove erano.</p>{/if}
+<Dialogo titolo={t('dialoghi:chiusura.titolo')} {chiudi}>
+  {#if nonSalvati.length}<p>{nonSalvati.length === 1 ? t('dialoghi:chiusura.nonSalvato', { file: nonSalvati[0]!.percorso.split('/').pop() }) : t('dialoghi:chiusura.nonSalvati', { n: nonSalvati.length })}</p>{/if}
+  {#if vive.length}<p>{t('dialoghi:chiusura.aperte', { count: vive.length })}</p>{/if}
   {#if vive.length}
     <div class="elenco">
-      {#each elenco as s (s.id)}<div class="riga"><IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span><span class="secondario piccolo">{ETICHETTE[s.stato].toLowerCase()}</span></div>{/each}
-      {#if resto}<p class="secondario piccolo">e {resto === 1 ? "un'altra che non sta" : `altre ${resto} che non stanno`} lavorando</p>{/if}
+      {#each elenco as s (s.id)}<div class="riga"><IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span><span class="secondario piccolo">{etichettaStato(s.stato).toLowerCase()}</span></div>{/each}
+      {#if resto}<p class="secondario piccolo">{t('dialoghi:chiusura.resto', { count: resto })}</p>{/if}
     </div>
   {/if}
   <div class="azioni">
-    <button class="btn pericolo" onclick={() => { chiudi(); window.ade.sistema.finestra('chiudi-confermato'); }}>{vive.length ? 'Chiudi e interrompi' : 'Chiudi senza salvare'}</button>
-    <button class="btn" bind:this={annulla} onclick={chiudi}>Annulla</button>
+    <button class="btn pericolo" onclick={() => { chiudi(); window.ade.sistema.finestra('chiudi-confermato'); }}>{vive.length ? t('dialoghi:chiusura.chiudiEInterrompi') : t('dialoghi:chiusura.chiudiSenzaSalvare')}</button>
+    <button class="btn" bind:this={annulla} onclick={chiudi}>{t('dialoghi:annulla')}</button>
   </div>
 </Dialogo>
 

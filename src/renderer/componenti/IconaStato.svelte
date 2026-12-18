@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { StatoSessioneDto } from '../../presentation/contracts/api';
-  import { ETICHETTE } from '../stato.svelte';
+  import { etichettaStato } from '../stato.svelte';
   let { stato, dim = 16 }: { stato: StatoSessioneDto; dim?: number } = $props();
   // Come il prototipo: anello azzurro che gira, pieno arancio col punto esclamativo, anello verde con la spunta,
   // pieno rosso con la croce, anello grigio col triangolo, anello tratteggiato, anello col punto.
@@ -16,7 +16,7 @@
   } as const)[stato]);
 </script>
 
-<svg width={dim} height={dim} viewBox="0 0 16 16" fill="none" role="img" aria-label={ETICHETTE[stato]} class:gira={st.g === 'run'} style="flex:none">
+<svg width={dim} height={dim} viewBox="0 0 16 16" fill="none" role="img" aria-label={etichettaStato(stato)} class:gira={st.g === 'run'} style="flex:none">
   <circle cx="8" cy="8" r="6" style="fill:{st.fill};stroke:{st.stroke};stroke-width:1.5;stroke-dasharray:{st.dash}" />
   {#if st.g === 'run'}<path d="M8 2a6 6 0 0 1 6 6" style="stroke:#6f9efa;stroke-width:2;stroke-linecap:round" />{/if}
   {#if st.g === 'ask'}<path d="M8 4.75v4M8 11v.25" style="stroke:#1e1f22;stroke-width:1.75;stroke-linecap:round" />{/if}

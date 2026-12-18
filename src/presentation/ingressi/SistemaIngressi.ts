@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain } from 'electron';
 import { mkdir, readdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { extname, isAbsolute, join, resolve } from 'node:path';
 import { Canali, type ComandoFinestra } from '../contracts/api';
+import { t } from '../lingua/i18n';
 
 // Immagini incollate nel terminale: l'agente le riceve come percorso di un file, come quando lo si trascina.
 const ESTENSIONI: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
@@ -27,13 +28,13 @@ export function registraIngressiSistema(confermaChiusura: () => void, nonSalvati
   ipcMain.on(Canali.finestraNonSalvati, (_e, quanti: unknown) => nonSalvati(typeof quanti === 'number' && quanti > 0 ? quanti : 0));
   ipcMain.handle(Canali.sistemaScegliCartella, async (e) => {
     const finestra = BrowserWindow.fromWebContents(e.sender);
-    const opzioni = { title: 'Scegli la cartella del progetto', properties: ['openDirectory' as const] };
+    const opzioni = { title: t('sistema.scegliCartella'), properties: ['openDirectory' as const] };
     const r = finestra ? await dialog.showOpenDialog(finestra, opzioni) : await dialog.showOpenDialog(opzioni);
     return r.canceled ? null : (r.filePaths[0] ?? null);
   });
   ipcMain.handle(Canali.sistemaScegliProgramma, async (e, titolo: unknown) => {
     const finestra = BrowserWindow.fromWebContents(e.sender);
-    const opzioni = { title: typeof titolo === 'string' ? titolo.slice(0, 120) : 'Scegli il programma', properties: ['openFile' as const], filters: [{ name: 'Programmi', extensions: ['exe', 'cmd', 'bat', 'com'] }] };
+    const opzioni = { title: typeof titolo === 'string' ? titolo.slice(0, 120) : t('sistema.scegliProgramma'), properties: ['openFile' as const], filters: [{ name: t('sistema.programmi'), extensions: ['exe', 'cmd', 'bat', 'com'] }] };
     const r = finestra ? await dialog.showOpenDialog(finestra, opzioni) : await dialog.showOpenDialog(opzioni);
     return r.canceled ? null : (r.filePaths[0] ?? null);
   });

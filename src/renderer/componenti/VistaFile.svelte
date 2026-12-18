@@ -6,6 +6,7 @@
   import { eMarkdown } from '../percorsi';
   import AnteprimaMarkdown from './AnteprimaMarkdown.svelte';
   import EditorCodice from './EditorCodice.svelte';
+  import { t } from '../i18n.svelte';
 
   /**
    * copia: nella pagina Git il file sta in una copia del progetto, non in una sessione. Lì resta in sola lettura:
@@ -25,7 +26,7 @@
   let salvando = $state(false);
   /** Conta le modifiche: chi scrive durante un salvataggio resta «non salvato». */
   let cambi = 0;
-  const motivoSolaLettura = $derived(!c ? '' : c.binario ? 'È un file binario.' : c.troppoGrande ? 'Il file supera 2 MB: AI Lab ne legge solo l\'inizio.' : c.nonUtf8 ? 'Il file non è in UTF-8: salvarlo ne rovinerebbe i caratteri.' : !c.versione ? 'Il file non esiste più sul disco.' : '');
+  const motivoSolaLettura = $derived(!c ? '' : c.binario ? t('file:vista.soloLettura.binario') : c.troppoGrande ? t('file:vista.soloLettura.troppoGrande') : c.nonUtf8 ? t('file:vista.soloLettura.nonUtf8') : !c.versione ? t('file:vista.soloLettura.sparito') : '');
   const puoModificare = $derived(modificabile && !!c && !motivoSolaLettura);
   const s = $derived(ui.sessioni.find((x) => x.id === f.idSessione));
   const progetto = $derived(ui.progetti.find((p) => p.id === (copia?.idProgetto ?? s?.idProgetto)));
@@ -63,7 +64,7 @@
   }
   /** Scrive sopra la versione che c'è adesso sul disco (quella dell'agente). */
   function sovrascrivi() {
-    ui.dialogo = { tipo: 'conferma', titolo: 'Sovrascrivere il file sul disco?', testo: 'Le modifiche fatte nel frattempo sul disco (forse dall\'agente) vengono sostituite dalle tue.', pulsante: 'Sovrascrivi', conferma: () => void (async () => {
+    ui.dialogo = { tipo: 'conferma', titolo: t('file:vista.sovrascrivi.titolo'), testo: t('file:vista.sovrascrivi.testo'), pulsante: t('file:vista.sovrascrivi.pulsante'), conferma: () => void (async () => {
       await carica();
       if (c) { f.base = c.versione; conflitto = false; await salva(); }
     })() };
@@ -71,7 +72,7 @@
   function fine() {
     const chiudi = () => { f.modifica = false; f.sporco = false; f.bozza = undefined; conflitto = false; avviso = ''; };
     if (!f.sporco) { chiudi(); return; }
-    ui.dialogo = { tipo: 'conferma', titolo: 'Smettere di modificare senza salvare?', testo: 'Le modifiche che non hai salvato vanno perse.', pulsante: 'Butta le modifiche', conferma: chiudi };
+    ui.dialogo = { tipo: 'conferma', titolo: t('file:vista.fine.titolo'), testo: t('file:vista.fine.testo'), pulsante: t('file:vista.fine.pulsante'), conferma: chiudi };
   }
   function tasti(e: KeyboardEvent) {
     // Ctrl+S anche col fuoco fuori dall'editor (sulla testata); dentro l'editor lo gestisce CodeMirror.
@@ -127,45 +128,45 @@
     <span class="briciole tronca">{#each briciole as b, i (i)}{#if i}<span class="sep">›</span>{/if}<span>{b}</span>{/each}</span>
     <span class="spazio"></span>
     {#if c && (c.aggiunte || c.rimozioni)}<span class="conta"><span class="piu">+{c.aggiunte}</span> <span class="meno">-{c.rimozioni}</span></span>{/if}
-    <div class="modi" role="group" aria-label="Come mostrare il file">
-      <button class:sel={f.modo === 'file'} aria-pressed={f.modo === 'file'} onclick={() => (f.modo = 'file')}>File</button>
-      <button class:sel={f.modo === 'differenze'} aria-pressed={f.modo === 'differenze'} onclick={() => (f.modo = 'differenze')}>Differenze</button>
-      {#if eMarkdown(f.percorso)}<button class:sel={f.modo === 'anteprima'} aria-pressed={f.modo === 'anteprima'} onclick={() => (f.modo = 'anteprima')}>Anteprima</button>{/if}
+    <div class="modi" role="group" aria-label={t('file:vista.modi.etichetta')}>
+      <button class:sel={f.modo === 'file'} aria-pressed={f.modo === 'file'} onclick={() => (f.modo = 'file')}>{t('file:vista.modi.file')}</button>
+      <button class:sel={f.modo === 'differenze'} aria-pressed={f.modo === 'differenze'} onclick={() => (f.modo = 'differenze')}>{t('file:vista.modi.differenze')}</button>
+      {#if eMarkdown(f.percorso)}<button class:sel={f.modo === 'anteprima'} aria-pressed={f.modo === 'anteprima'} onclick={() => (f.modo = 'anteprima')}>{t('file:vista.modi.anteprima')}</button>{/if}
     </div>
     {#if !modificabile}
-      <span class="secondario sola" title="Qui i file si guardano soltanto: per modificarli aprili dai File della sessione"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>Sola lettura</span>
+      <span class="secondario sola" title={t('file:vista.solaLetturaSpiegazione')}><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>{t('file:vista.solaLettura')}</span>
     {:else if f.modifica}
-      {#if f.sporco}<span class="secondario">Non salvato</span>{/if}
-      <button class="btn piccolo primario" disabled={salvando || !f.sporco} title="Salva (Ctrl+S)" onclick={() => void salva()}>{salvando ? 'Salvo…' : 'Salva'}</button>
-      <button class="btn piccolo" title="Torna alla lettura" onclick={fine}>Fine</button>
+      {#if f.sporco}<span class="secondario">{t('file:vista.nonSalvato')}</span>{/if}
+      <button class="btn piccolo primario" disabled={salvando || !f.sporco} title={t('file:vista.salvaSpiegazione')} onclick={() => void salva()}>{salvando ? t('file:vista.salvando') : t('file:vista.salva')}</button>
+      <button class="btn piccolo" title={t('file:vista.fineSpiegazione')} onclick={fine}>{t('file:vista.finePulsante')}</button>
     {:else}
-      <button class="btn piccolo" disabled={!puoModificare} title={motivoSolaLettura || 'Modifica il file qui (Ctrl+S per salvare)'} onclick={inizia}>Modifica</button>
+      <button class="btn piccolo" disabled={!puoModificare} title={motivoSolaLettura || t('file:vista.modificaSpiegazione')} onclick={inizia}>{t('file:vista.modifica')}</button>
     {/if}
   </div>
   {#if conflitto}
     <div class="banda" role="alert">
-      <span>Il file è cambiato sul disco mentre lo modificavi (forse l'ha cambiato l'agente). Le tue modifiche non sono state salvate.</span>
-      <button class="btn piccolo" onclick={() => void ricarica()}>Ricarica dal disco</button>
-      <button class="btn piccolo" onclick={sovrascrivi}>Sovrascrivi</button>
+      <span>{t('file:vista.conflitto')}</span>
+      <button class="btn piccolo" onclick={() => void ricarica()}>{t('file:vista.ricarica')}</button>
+      <button class="btn piccolo" onclick={sovrascrivi}>{t('file:vista.sovrascriviPulsante')}</button>
     </div>
   {:else if avviso}
-    <div class="banda" role="alert"><span>{avviso}</span><button class="btn piccolo" onclick={() => (avviso = '')}>Chiudi</button></div>
+    <div class="banda" role="alert"><span>{avviso}</span><button class="btn piccolo" onclick={() => (avviso = '')}>{t('file:vista.chiudi')}</button></div>
   {/if}
   <div class="codice" class:con-editor={f.modifica && f.modo === 'file' && !!c}>
     {#if errore}
       <p class="secondario nota">{errore}</p>
     {:else if !c}
-      <p class="secondario nota">Lettura…</p>
+      <p class="secondario nota">{t('file:vista.lettura')}</p>
     {:else if c.binario}
-      <p class="secondario nota">File binario: AI Lab non lo mostra.</p>
+      <p class="secondario nota">{t('file:vista.binario')}</p>
     {:else if f.modo === 'anteprima'}
       <AnteprimaMarkdown testo={testoAnteprima} percorso={f.percorso} cartella={c.cartella} apriRelativo={copia ? undefined : (rel) => apriFile(f.idSessione, rel, f.dallaRadice)} />
     {:else if f.modo === 'file' && f.modifica}
       <EditorCodice bind:this={editor} testo={f.bozza ?? perEditor(c.testo)} percorso={f.percorso}
         onCambia={() => { cambi++; f.sporco = true; }} onSalva={() => void salva()} onLascia={(t) => { if (f.sporco) f.bozza = t; }} />
     {:else if f.modo === 'file'}
-      {#if c.troppoGrande}<p class="secondario nota">Il file supera 2 MB: ne mostro solo l'inizio.</p>{/if}
-      <table aria-label="Contenuto di {f.percorso}"><tbody>
+      {#if c.troppoGrande}<p class="secondario nota">{t('file:vista.troppoGrande')}</p>{/if}
+      <table aria-label={t('file:vista.contenutoDi', { percorso: f.percorso })}><tbody>
         {#each righe as r, i (i)}
           {@const n = i + 1}
           {@const t = aggiunte.has(n) ? '+' : modificate.has(n) ? '~' : ''}
@@ -173,9 +174,9 @@
         {/each}
       </tbody></table>
     {:else if diff.length === 0}
-      <p class="secondario nota">Nessuna differenza dall'ultimo commit.</p>
+      <p class="secondario nota">{t('file:vista.nessunaDifferenza')}</p>
     {:else}
-      <table class="diff" aria-label="Differenze di {f.percorso}"><tbody>
+      <table class="diff" aria-label={t('file:vista.differenzeDi', { percorso: f.percorso })}><tbody>
         {#each diff as d, i (i)}
           {#if d.tipo === 'h'}<tr class="h"><td class="n"></td><td class="n"></td><td class="t" colspan="2">{d.testo}</td></tr>
           {:else}<tr class:agg={d.tipo === '+'} class:tolta={d.tipo === '-'}><td class="n">{d.a ?? ''}</td><td class="n">{d.b ?? ''}</td><td class="seg">{d.tipo === ' ' ? '' : d.tipo}</td><td class="t">{#if coloreDiff(d)}{#each coloreDiff(d) ?? [] as p, j (j)}<span style:color={p.colore} class:corsivo={p.corsivo}>{p.testo}</span>{/each}{:else}{d.testo}{/if}</td></tr>{/if}

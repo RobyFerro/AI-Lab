@@ -1,5 +1,6 @@
 import type { LivelloAmbienteDto, ConversazioneEsternaDto, ChiavePreferenzaDto, PreferenzeDto, AgentiTrovatiDto, ConsumiOggiDto, CopiaDto, ErroreDto, ProgettoDto, ReportDto, RispostaIpc, SessioneDto, StatoBrowserDto, StatoSessioneDto } from '../presentation/contracts/api';
 import { giornoLocale } from './formati';
+import { impostaLingua, t } from './i18n.svelte';
 
 export type Dialogo =
   | null
@@ -84,16 +85,10 @@ export const ui = $state({
   menuAperto: false,
 });
 
-export const ETICHETTE: Record<StatoSessioneDto, string> = {
-  'mai-avviata': 'Mai avviata',
-  'al-lavoro': 'Al lavoro',
-  'ti-aspetta': 'Ti aspetta',
-  'turno-concluso': 'Turno concluso',
-  attiva: 'Shell aperta',
-  errore: 'Terminata con errore',
-  'da-riprendere': 'Da riprendere',
-  chiusa: 'Chiusa',
-};
+/** Il nome di uno stato di sessione nella lingua in uso. */
+export function etichettaStato(stato: StatoSessioneDto): string {
+  return t(`stato.${stato}`);
+}
 
 export const AGENTI = [
   { id: 'claude', nome: 'Claude Code', lettera: 'C', colore: '#e0b49d' },
@@ -118,7 +113,7 @@ export function esito<T>(r: RispostaIpc<T>): T | undefined {
 
 export async function carica(): Promise<void> {
   const [p, s, a, mo, pr] = await Promise.all([window.ade.progetti.elenco(), window.ade.sessioni.elenco(), window.ade.sessioni.agenti(), window.ade.sessioni.modelli(), window.ade.preferenze.leggi()]);
-  if (pr.ok) ui.preferenze = pr.valore;
+  if (pr.ok) { ui.preferenze = pr.valore; impostaLingua(pr.valore.linguaEffettiva); }
   if (a.ok) ui.agenti = a.valore;
   if (mo.ok) ui.modelli = mo.valore;
   ui.progetti = esito(p) ?? [];
@@ -206,7 +201,7 @@ export function chiudiFile(chiave: string): void {
   if (i < 0) return;
   const f = ui.fileAperti[i]!;
   if (f.sporco) {
-    ui.dialogo = { tipo: 'conferma', titolo: `Chiudere «${f.percorso.split('/').pop()}» senza salvare?`, testo: 'Le modifiche che non hai salvato vanno perse.', pulsante: 'Chiudi senza salvare', conferma: () => { f.sporco = false; chiudiFile(chiave); } };
+    ui.dialogo = { tipo: 'conferma', titolo: t('sessioni:file.chiudiTitolo', { file: f.percorso.split('/').pop() }), testo: t('sessioni:file.chiudiTesto'), pulsante: t('sessioni:file.chiudiPulsante'), conferma: () => { f.sporco = false; chiudiFile(chiave); } };
     return;
   }
   ui.fileAperti.splice(i, 1);
@@ -241,6 +236,7 @@ export async function impostaPreferenza(chiave: ChiavePreferenzaDto, valore: str
   const r = await window.ade.preferenze.imposta(chiave, valore);
   if (!r.ok) return r.errore.messaggio;
   ui.preferenze = r.valore;
+  impostaLingua(r.valore.linguaEffettiva);
   // Un percorso scelto cambia dove AI Lab trova gli agenti.
   if (chiave.startsWith('percorso.')) { const a = await window.ade.sessioni.agenti(); if (a.ok) ui.agenti = a.valore; }
   return undefined;
@@ -277,7 +273,7 @@ const PREFISSO_ESTERNA = 'est:';
 function daEsterna(idProgetto: string, c: ConversazioneEsternaDto): VoceSessione {
   const quando = c.ultimo ?? c.inizio ?? new Date(0).toISOString();
   return {
-    id: PREFISSO_ESTERNA + c.id, idProgetto, nome: c.titolo || '(senza testo)', agente: 'claude', cartella: c.cartella, stato: 'da-riprendere',
+    id: PREFISSO_ESTERNA + c.id, idProgetto, nome: c.titolo || t('sessioni:esterna.senzaTesto'), agente: 'claude', cartella: c.cartella, stato: 'da-riprendere',
     statoDal: quando, motivo: null, riprendibile: true, modello: '', argomenti: '', fissata: false, archiviata: false, creataIl: c.inizio ?? quando, esterna: c,
   };
 }
@@ -300,7 +296,7 @@ export function apriVoce(v: VoceSessione): void {
   const c = v.esterna;
   if (!c) { apri(v.id); return; }
   const porta = async () => {
-    const nome = c.titolo.length > 40 ? c.titolo.slice(0, 39).trimEnd() + '…' : (c.titolo || 'Conversazione');
+    const nome = c.titolo.length > 40 ? c.titolo.slice(0, 39).trimEnd() + '…' : (c.titolo || t('sessioni:esterna.nomePredefinito'));
     const s = esito(await window.ade.sessioni.riprendiConversazione(v.idProgetto, c.id, nome));
     if (!s) return;
     aggiornaSessione(s);
@@ -309,7 +305,7 @@ export function apriVoce(v: VoceSessione): void {
   };
   // Scritta negli ultimi minuti: può essere ancora aperta in un terminale, e due Claude Code sulla stessa conversazione si pestano i piedi.
   if (c.ultimo && Date.now() - Date.parse(c.ultimo) < 3 * 60_000) {
-    ui.dialogo = { tipo: 'conferma', titolo: `Aprire «${v.nome}»?`, testo: 'Questa conversazione è stata scritta negli ultimi minuti: se è ancora aperta in un terminale, chiudila prima di riprenderla qui.', pulsante: 'Apri comunque', conferma: () => void porta() };
+    ui.dialogo = { tipo: 'conferma', titolo: t('sessioni:esterna.apriTitolo', { nome: v.nome }), testo: t('sessioni:esterna.apriTesto'), pulsante: t('sessioni:esterna.apriPulsante'), conferma: () => void porta() };
     return;
   }
   void porta();
@@ -353,7 +349,7 @@ export async function archiviaVoce(v: VoceSessione, archiviata: boolean): Promis
 async function idDaVoce(v: VoceSessione): Promise<string | undefined> {
   if (!v.esterna) return v.id;
   const c = v.esterna;
-  const nome = c.titolo.length > 40 ? c.titolo.slice(0, 39).trimEnd() + '…' : (c.titolo || 'Conversazione');
+  const nome = c.titolo.length > 40 ? c.titolo.slice(0, 39).trimEnd() + '…' : (c.titolo || t('sessioni:esterna.nomePredefinito'));
   const s = esito(await window.ade.sessioni.riprendiConversazione(v.idProgetto, c.id, nome));
   if (!s) return undefined;
   aggiornaSessione(s);

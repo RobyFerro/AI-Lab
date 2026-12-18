@@ -33,9 +33,10 @@
   import Terminale from './componenti/Terminale.svelte';
   import PannelloBrowser from './componenti/PannelloBrowser.svelte';
   import { misure } from './misure.svelte';
-  import { agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, ETICHETTE, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive } from './stato.svelte';
+  import { agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive } from './stato.svelte';
   import TesseraAgente from './componenti/TesseraAgente.svelte';
   import { percento, token, trascorso } from './formati';
+  import { t } from './i18n.svelte';
 
   let palette = $state(false);
   let guida = $state('');
@@ -216,16 +217,16 @@
   <BarraTitolo apriPalette={() => (palette = true)} />
 
   <div class="corpo">
-    <nav class="striscia sx" aria-label="Finestre a sinistra">
-      <button class="strumento" class:premuto={ui.sinistro} aria-pressed={ui.sinistro} aria-label="Progetti e sessioni" title="Progetti e sessioni (Alt+1)" onclick={() => (ui.sinistro = !ui.sinistro)}>
+    <nav class="striscia sx" aria-label={t('app:finestra.strisciaSinistra')}>
+      <button class="strumento" class:premuto={ui.sinistro} aria-pressed={ui.sinistro} aria-label={t('app:finestra.progettiSessioni')} title={t('app:finestra.progettiSessioniTitolo')} onclick={() => (ui.sinistro = !ui.sinistro)}>
         <Icona nome="sessioni" dim={20} />
         {#if attese.length}<span class="pallino" aria-hidden="true">{attese.length}</span>{/if}
       </button>
       <span class="spazio"></span>
-      <button class="strumento" class:premuto={ui.cronologia} aria-pressed={ui.cronologia} aria-label="Cronologia Git" title="Cronologia Git (Alt+9)" onclick={() => (ui.cronologia = !ui.cronologia)}><Icona nome="cronologia" dim={20} /></button>
+      <button class="strumento" class:premuto={ui.cronologia} aria-pressed={ui.cronologia} aria-label={t('app:finestra.cronologiaGit')} title={t('app:finestra.cronologiaGitTitolo')} onclick={() => (ui.cronologia = !ui.cronologia)}><Icona nome="cronologia" dim={20} /></button>
     </nav>
 
-    {#if ui.sinistro}<AlberoProgetti /><Divisore nome="albero" etichetta="Larghezza di Progetti e sessioni" />{/if}
+    {#if ui.sinistro}<AlberoProgetti /><Divisore nome="albero" etichetta={t('app:finestra.larghezzaAlbero')} />{/if}
 
     <main class="centro" data-pannello>
       {#if ui.vista.tipo === 'progetto'}
@@ -233,68 +234,68 @@
       {/if}
       {#if ui.progetti.length === 0}
         <section class="benvenuto">
-          <h1>Nessun progetto</h1>
-          <p class="secondario">Un progetto è un repository con i suoi worktree. AI Lab ne tiene insieme le sessioni, le copie di lavoro e ciò che gli agenti trovano nella cartella. Aggiungine uno per cominciare: le sessioni nascono lì dentro, e alla riapertura le ritrovi.</p>
-          <div class="riga-btn"><button class="btn primario" onclick={() => (ui.dialogo = { tipo: 'progetto' })}><Icona nome="piu" />Aggiungi un progetto</button><kbd>Ctrl+Shift+O</kbd></div>
+          <h1>{t('app:benvenuto.titolo')}</h1>
+          <p class="secondario">{t('app:benvenuto.testo')}</p>
+          <div class="riga-btn"><button class="btn primario" onclick={() => (ui.dialogo = { tipo: 'progetto' })}><Icona nome="piu" />{t('app:benvenuto.aggiungi')}</button><kbd>Ctrl+Shift+O</kbd></div>
           {#if ui.agenti}
             {@const ag = ui.agenti}
-            <div class="agenti-pc" role="group" aria-label="Agenti su questo PC">
-              <p class="forte piccolo">Agenti su questo PC</p>
+            <div class="agenti-pc" role="group" aria-label={t('app:benvenuto.agentiPc')}>
+              <p class="forte piccolo">{t('app:benvenuto.agentiPc')}</p>
               {#each [{ id: 'claude', trovato: ag.claude, guida: 'npm install -g @anthropic-ai/claude-code' }, { id: 'codex', trovato: ag.codex, guida: 'npm install -g @openai/codex' }, { id: 'shell', trovato: ag.shell, guida: '' }] as r (r.id)}
                 {@const a = agente(r.id)}
                 <div class="agente-pc">
                   <TesseraAgente id={r.id} /><span>{a.nome}</span>
-                  {#if r.trovato}<span class="ok">✓</span><span class="secondario" title={r.trovato}>trovato</span><span></span>
-                  {:else}<span class="male">!</span><span class="secondario">non trovato nel PATH</span><button class="link" onclick={() => (guida = guida === r.id ? '' : r.id)}>Come installarlo</button>{/if}
+                  {#if r.trovato}<span class="ok">✓</span><span class="secondario" title={r.trovato}>{t('app:benvenuto.trovato')}</span><span></span>
+                  {:else}<span class="male">!</span><span class="secondario">{t('app:benvenuto.nonTrovato')}</span><button class="link" onclick={() => (guida = guida === r.id ? '' : r.id)}>{t('app:benvenuto.comeInstallarlo')}</button>{/if}
                 </div>
-                {#if guida === r.id && r.guida}<p class="guida secondario">Da un terminale: <code>{r.guida}</code>, poi riapri AI Lab.</p>{/if}
+                {#if guida === r.id && r.guida}<p class="guida secondario">{t('app:benvenuto.guidaPrima')} <code>{r.guida}</code>{t('app:benvenuto.guidaDopo')}</p>{/if}
               {/each}
-              {#if ag.claude && !ag.node}<p class="guida secondario">Manca Node.js nel PATH: Claude Code parte, ma AI Lab non saprà quando ti aspetta. Installa Node.js e riapri AI Lab.</p>{/if}
+              {#if ag.claude && !ag.node}<p class="guida secondario">{t('app:benvenuto.mancaNode')}</p>{/if}
             </div>
           {/if}
         </section>
       {:else}
         <div class="schede" class:nascosto={ui.vista.tipo === 'progetto'}>
-          <div class="elenco" role="tablist" aria-label="Schede aperte" bind:this={elencoSchede} onwheel={rotellaSchede} onscroll={misuraSchede}>
+          <div class="elenco" role="tablist" aria-label={t('app:schede.aperte')} bind:this={elencoSchede} onwheel={rotellaSchede} onscroll={misuraSchede}>
             {#each aperte as s (s.id)}
               {@const sel = ui.attiva === s.id && !ui.fileAttivo}
               <div class="scheda" class:sel role="presentation">
-                <button role="tab" aria-selected={sel} title="{s.nome} — {ETICHETTE[s.stato]}" onclick={() => { ui.attiva = s.id; ui.fileAttivo = null; }}>
+                <button role="tab" aria-selected={sel} title="{s.nome} — {etichettaStato(s.stato)}" onclick={() => { ui.attiva = s.id; ui.fileAttivo = null; }}>
                   <IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span>
                 </button>
-                <button class="chiudi" aria-label="Chiudi la scheda {s.nome}" title="Chiudi la scheda (la sessione continua)" onclick={() => chiudiScheda(s.id)}><Icona nome="chiudi" /></button>
+                <button class="chiudi" aria-label={t('app:schede.chiudiScheda', { nome: s.nome })} title={t('app:schede.chiudiSchedaTitolo')} onclick={() => chiudiScheda(s.id)}><Icona nome="chiudi" /></button>
               </div>
             {/each}
             {#each ui.fileAperti as f (f.chiave)}
               {@const sel = ui.fileAttivo === f.chiave}
               <div class="scheda" class:sel role="presentation">
                 <button role="tab" aria-selected={sel} title={f.percorso} onclick={() => { ui.fileAttivo = f.chiave; ui.attiva = f.idSessione; }}>
-                  <Icona nome="file" /><span class="tronca">{nomeScheda(f)}{#if cartellaScheda(f)}<span class="cartella-scheda"> · {cartellaScheda(f)}</span>{/if}</span>{#if f.sporco}<span class="sporco" title="Modifiche non salvate" aria-label="modifiche non salvate">●</span>{/if}
+                  <Icona nome="file" /><span class="tronca">{nomeScheda(f)}{#if cartellaScheda(f)}<span class="cartella-scheda"> · {cartellaScheda(f)}</span>{/if}</span>{#if f.sporco}<span class="sporco" title={t('app:schede.modificheNonSalvate')} aria-label={t('app:schede.modificheNonSalvateEtichetta')}>●</span>{/if}
                 </button>
-                <button class="chiudi" aria-label="Chiudi il file {f.percorso}" title="Chiudi il file" onclick={() => chiudiFile(f.chiave)}><Icona nome="chiudi" /></button>
+                <button class="chiudi" aria-label={t('app:schede.chiudiFile', { percorso: f.percorso })} title={t('app:schede.chiudiFileTitolo')} onclick={() => chiudiFile(f.chiave)}><Icona nome="chiudi" /></button>
               </div>
             {/each}
           </div>
           {#if trabocca}
-            <button class="icona tutte-schede" aria-label="Tutte le schede aperte" aria-haspopup="menu" aria-expanded={!!menuSchede} title="Tutte le schede aperte ({aperte.length + ui.fileAperti.length})" onclick={apriMenuSchede}><span class="conta-schede">{aperte.length + ui.fileAperti.length}</span><span class="freccia-giu">▾</span></button>
+            <button class="icona tutte-schede" aria-label={t('app:schede.tutte')} aria-haspopup="menu" aria-expanded={!!menuSchede} title={t('app:schede.tutteTitolo', { n: aperte.length + ui.fileAperti.length })} onclick={apriMenuSchede}><span class="conta-schede">{aperte.length + ui.fileAperti.length}</span><span class="freccia-giu">▾</span></button>
           {/if}
           {#if attiva}
             <div class="azioni-scheda">
               {#if diviso}
-                <button class="icona" aria-label={divisione.verso === 'colonne' ? 'Disponi i pannelli in righe' : 'Disponi i pannelli in colonne'} title={divisione.verso === 'colonne' ? 'Disponi in righe' : 'Disponi in colonne'} onclick={() => (divisione.verso = divisione.verso === 'colonne' ? 'righe' : 'colonne')}><span style:display="flex" style:transform={divisione.verso === 'colonne' ? 'rotate(90deg)' : ''}><Icona nome="affianca" /></span></button>
+                <button class="icona" aria-label={divisione.verso === 'colonne' ? t('app:schede.disponiRighe') : t('app:schede.disponiColonne')} title={divisione.verso === 'colonne' ? t('app:schede.disponiRigheTitolo') : t('app:schede.disponiColonneTitolo')} onclick={() => (divisione.verso = divisione.verso === 'colonne' ? 'righe' : 'colonne')}><span style:display="flex" style:transform={divisione.verso === 'colonne' ? 'rotate(90deg)' : ''}><Icona nome="affianca" /></span></button>
               {/if}
-              <button class="icona" class:attivo={diviso} aria-pressed={diviso} disabled={!diviso && aperte.length < 2} aria-label={diviso ? 'Chiudi la vista divisa' : 'Dividi: affianca un’altra sessione aperta'} title={diviso ? 'Chiudi la vista divisa (Ctrl+\\)' : aperte.length < 2 ? 'Apri almeno due sessioni per dividere la vista' : 'Affianca un’altra sessione aperta (Ctrl+\\)'} onclick={dividi}><Icona nome="affianca" /></button>
-              <button class="icona" class:attivo={browser.aperti[attiva.id]} aria-pressed={!!browser.aperti[attiva.id]} aria-label="Browser della sessione" title="Browser della sessione: lo vedi tu e lo usa l'agente (Ctrl+Shift+B)" onclick={() => (browser.aperti[attiva.id] = !browser.aperti[attiva.id])}><Icona nome="globo" /></button>
+              <button class="icona" class:attivo={diviso} aria-pressed={diviso} disabled={!diviso && aperte.length < 2} aria-label={diviso ? t('app:schede.chiudiDivisa') : t('app:schede.dividi')} title={diviso ? t('app:schede.chiudiDivisaTitolo') : aperte.length < 2 ? t('app:schede.dividiNonPossibile') : t('app:schede.dividiTitolo')} onclick={dividi}><Icona nome="affianca" /></button>
+              <button class="icona" class:attivo={browser.aperti[attiva.id]} aria-pressed={!!browser.aperti[attiva.id]} aria-label={t('app:schede.browser')} title={t('app:schede.browserTitolo')} onclick={() => (browser.aperti[attiva.id] = !browser.aperti[attiva.id])}><Icona nome="globo" /></button>
               {#if eViva(attiva)}
-                <button class="icona" aria-label="Interrompi la sessione…" title="Interrompi la sessione…" onclick={() => (ui.dialogo = { tipo: 'interrompi', idSessione: attiva.id })}><Icona nome="ferma" /></button>
+                <button class="icona" aria-label={t('app:schede.interrompi')} title={t('app:schede.interrompi')} onclick={() => (ui.dialogo = { tipo: 'interrompi', idSessione: attiva.id })}><Icona nome="ferma" /></button>
               {/if}
             </div>
           {/if}
         </div>
         {#if ui.vista.tipo === 'progetto' || fileAttivo}{:else if attiva?.stato === 'ti-aspetta'}
-          <div class="banner attesa" role="note"><IconaStato stato="ti-aspetta" /><span>{attiva.motivo ?? 'Ti aspetta: rispondi nel suo terminale.'}</span></div>
+          <div class="banner attesa" role="note"><IconaStato stato="ti-aspetta" /><span>{attiva.motivo ?? t('app:banner.tiAspetta')}</span></div>
         {:else if attiva?.stato === 'errore'}
-          <div class="banner errore" role="note"><IconaStato stato="errore" /><span>La sessione è terminata con un errore: leggi l’uscita nel terminale.</span></div>
+          <div class="banner errore" role="note"><IconaStato stato="errore" /><span>{t('app:banner.errore')}</span></div>
         {/if}
         <div class="terminali" class:nascosto={ui.vista.tipo === 'progetto'} bind:this={areaTerminali}>
           <!-- Ogni terminale resta sempre lo stesso: nella vista divisa cambia solo dove sta, così non si perde ciò che mostra. -->
@@ -309,13 +310,13 @@
                 <div class="testa-slot">
                   <IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span><TesseraAgente id={s.agente} />
                   <span class="spazio"></span>
-                  <button class="chiudi-slot" aria-label="Togli {s.nome} dalla vista divisa" title="Togli dalla vista divisa (la sessione continua)" onclick={() => togliPannello(s.id)}><Icona nome="chiudi" dim={14} /></button>
+                  <button class="chiudi-slot" aria-label={t('app:divisa.togli', { nome: s.nome })} title={t('app:divisa.togliTitolo')} onclick={() => togliPannello(s.id)}><Icona nome="chiudi" dim={14} /></button>
                 </div>
               {/if}
               <div class="corpo-slot">
                 <div class="posto-terminale"><Terminale sessione={s} visibile={!fileAttivo && (inDivisione || (!diviso && ui.attiva === s.id))} attivo={ui.attiva === s.id && !fileAttivo} /></div>
                 {#if browser.aperti[s.id]}
-                  <Divisore nome="browser" verso={-1} etichetta="Larghezza del browser" />
+                  <Divisore nome="browser" verso={-1} etichetta={t('app:finestra.larghezzaBrowser')} />
                   <div class="posto-browser" style:width="min({misure.browser}px, 75%)"><PannelloBrowser sessione={s} visibile={visto} /></div>
                 {/if}
               </div>
@@ -325,69 +326,69 @@
             {#each divisione.pannelli.slice(0, -1) as _, i (i)}
               {@const fine = divisione.quote.slice(0, i + 1).reduce((a, b) => a + b, 0) * 100}
               <!-- svelte-ignore a11y_no_static_element_interactions -->
-              <div class="bordo-slot" class:righe={divisione.verso === 'righe'} style={divisione.verso === 'colonne' ? `left:${fine}%` : `top:${fine}%`} onpointerdown={(e) => trascinaBordo(e, i)} ondblclick={() => (divisione.quote = divisione.pannelli.map(() => 1 / divisione.pannelli.length))} title="Trascina per ridimensionare, doppio clic per pannelli uguali"></div>
+              <div class="bordo-slot" class:righe={divisione.verso === 'righe'} style={divisione.verso === 'colonne' ? `left:${fine}%` : `top:${fine}%`} onpointerdown={(e) => trascinaBordo(e, i)} ondblclick={() => (divisione.quote = divisione.pannelli.map(() => 1 / divisione.pannelli.length))} title={t('app:divisa.bordo')}></div>
             {/each}
           {/if}
           {#if fileAttivo}{#key fileAttivo.chiave}<VistaFile f={fileAttivo} />{/key}{/if}
           {#if aperte.length === 0 && !fileAttivo}
             <div class="nessuna">
-              <h3>Nessuna sessione aperta</h3>
-              <p class="secondario">Scegli una sessione nell’albero, o creane una nuova.</p>
+              <h3>{t('app:nessunaSessione.titolo')}</h3>
+              <p class="secondario">{t('app:nessunaSessione.testo')}</p>
               <div class="bottoni">
-                <button class="btn primario" onclick={() => { const p = attiva?.idProgetto ?? ui.progetti[0]?.id; if (p) ui.dialogo = { tipo: 'sessione', idProgetto: p }; }}>Nuova sessione</button>
-                <button class="btn" onclick={() => (palette = true)}>Cerca una sessione</button>
+                <button class="btn primario" onclick={() => { const p = attiva?.idProgetto ?? ui.progetti[0]?.id; if (p) ui.dialogo = { tipo: 'sessione', idProgetto: p }; }}>{t('app:nessunaSessione.nuova')}</button>
+                <button class="btn" onclick={() => (palette = true)}>{t('app:nessunaSessione.cerca')}</button>
               </div>
             </div>
           {/if}
         </div>
-        {#if ui.cronologia && ui.vista.tipo === 'sessioni'}<Divisore nome="cronologia" verticale={false} verso={-1} etichetta="Altezza della cronologia Git" /><PannelloCronologia />{/if}
+        {#if ui.cronologia && ui.vista.tipo === 'sessioni'}<Divisore nome="cronologia" verticale={false} verso={-1} etichetta={t('app:finestra.altezzaCronologia')} /><PannelloCronologia />{/if}
       {/if}
     </main>
 
     {#if ui.vista.tipo === 'sessioni'}
-      {#if ui.destro}<Divisore nome="destro" verso={-1} etichetta="Larghezza del pannello a destra" />{/if}
+      {#if ui.destro}<Divisore nome="destro" verso={-1} etichetta={t('app:finestra.larghezzaDestro')} />{/if}
       {#if ui.destro === 'report'}<PannelloReport />{:else if ui.destro === 'file'}<PannelloFile />{:else if ui.destro === 'commit'}<PannelloCommit />{/if}
     {/if}
 
-    <nav class="striscia dx" aria-label="Finestre a destra">
-      <button class="strumento" class:premuto={ui.destro === 'report'} aria-pressed={ui.destro === 'report'} aria-label="Report della sessione" title="Report della sessione (Alt+4)" onclick={() => destro('report')}><Icona nome="report" dim={20} /></button>
-      <button class="strumento" class:premuto={ui.destro === 'file'} aria-pressed={ui.destro === 'file'} aria-label="File della sessione" title="File della sessione (Alt+2)" onclick={() => destro('file')}><Icona nome="file" dim={20} /></button>
-      <button class="strumento" class:premuto={ui.destro === 'commit'} aria-pressed={ui.destro === 'commit'} aria-label="Commit" title="Commit (Ctrl+K)" onclick={() => destro('commit')}><Icona nome="commit" dim={20} /></button>
+    <nav class="striscia dx" aria-label={t('app:finestra.strisciaDestra')}>
+      <button class="strumento" class:premuto={ui.destro === 'report'} aria-pressed={ui.destro === 'report'} aria-label={t('app:finestra.reportSessione')} title={t('app:finestra.reportSessioneTitolo')} onclick={() => destro('report')}><Icona nome="report" dim={20} /></button>
+      <button class="strumento" class:premuto={ui.destro === 'file'} aria-pressed={ui.destro === 'file'} aria-label={t('app:finestra.fileSessione')} title={t('app:finestra.fileSessioneTitolo')} onclick={() => destro('file')}><Icona nome="file" dim={20} /></button>
+      <button class="strumento" class:premuto={ui.destro === 'commit'} aria-pressed={ui.destro === 'commit'} aria-label={t('app:finestra.commit')} title={t('app:finestra.commitTitolo')} onclick={() => destro('commit')}><Icona nome="commit" dim={20} /></button>
     </nav>
   </div>
 
   <footer class="barra">
     <div class="contatori">
       {#if attese.length}
-        <button title="Vai alla sessione che aspetta da più tempo (Ctrl+Shift+A)" onclick={() => prossimaIn('ti-aspetta')}><IconaStato stato="ti-aspetta" />{attese.length} ti {attese.length === 1 ? 'aspetta' : 'aspettano'} · {trascorso(attese[0]!.statoDal, ui.adesso) === 'ora' ? 'da meno di un minuto' : 'da ' + trascorso(attese[0]!.statoDal, ui.adesso)}</button>
+        <button title={t('app:barraStato.vaiAttesa')} onclick={() => prossimaIn('ti-aspetta')}><IconaStato stato="ti-aspetta" />{trascorso(attese[0]!.statoDal, ui.adesso) === t('formati.ora') ? t('app:barraStato.attesePoco', { count: attese.length }) : t('app:barraStato.attese', { count: attese.length, tempo: trascorso(attese[0]!.statoDal, ui.adesso) })}</button>
       {/if}
       {#if alLavoro.length}
-        <button title="Vai alla prossima sessione al lavoro" onclick={() => prossimaIn('al-lavoro')}><IconaStato stato="al-lavoro" />{alLavoro.length} al lavoro</button>
+        <button title={t('app:barraStato.vaiAlLavoro')} onclick={() => prossimaIn('al-lavoro')}><IconaStato stato="al-lavoro" />{t('app:barraStato.alLavoro', { count: alLavoro.length })}</button>
       {/if}
       {#if errori.length}
-        <button title="Vai alla prossima sessione con errore" onclick={() => prossimaIn('errore')}><IconaStato stato="errore" />{errori.length} con errore</button>
+        <button title={t('app:barraStato.vaiErrore')} onclick={() => prossimaIn('errore')}><IconaStato stato="errore" />{t('app:barraStato.errori', { count: errori.length })}</button>
       {/if}
     </div>
     <span class="spazio"></span>
     {#if copia?.ramo}
-      <span class="voce" title="Ramo della copia di lavoro della sessione"><Icona nome="ramo" />{copia.ramo}{copia.avanti ? ` ↑${copia.avanti}` : ''}{copia.indietro ? ` ↓${copia.indietro}` : ''}</span>
+      <span class="voce" title={t('app:barraStato.ramo')}><Icona nome="ramo" />{copia.ramo}{copia.avanti ? ` ↑${copia.avanti}` : ''}{copia.indietro ? ` ↓${copia.indietro}` : ''}</span>
     {/if}
     {#if attiva}<span>{agente(attiva.agente).nome}{report?.modello ? ` · ${report.modello}` : ''}</span>{/if}
-    {#if report}<span title="Finestra di contesto usata dall’ultima risposta">Contesto {percento(report.contesto, report.finestra)}%</span>{/if}
-    {#if ui.oggi && ui.oggi.token > 0}<span title="Token di oggi, su {ui.oggi.sessioni} {ui.oggi.sessioni === 1 ? 'sessione' : 'sessioni'} con registro leggibile">Oggi {token(ui.oggi.token)} token</span>{/if}
-    <span class="voce" title="Con il terminale attivo, F6 passa al pannello successivo (Maiusc+F6 al precedente)"><Icona nome="tastiera" />F6 cambia pannello</span>
+    {#if report}<span title={t('app:barraStato.contestoTitolo')}>{t('app:barraStato.contesto', { percento: percento(report.contesto, report.finestra) })}</span>{/if}
+    {#if ui.oggi && ui.oggi.token > 0}<span title={t('app:barraStato.oggiTitolo', { count: ui.oggi.sessioni })}>{t('app:barraStato.oggi', { token: token(ui.oggi.token) })}</span>{/if}
+    <span class="voce" title={t('app:barraStato.pannelloTitolo')}><Icona nome="tastiera" />{t('app:barraStato.pannello')}</span>
   </footer>
 </div>
 
 {#if fumetto && fumetto.stato === 'ti-aspetta'}
-  <div class="fumetto" role="group" aria-label="Avviso: una sessione ti aspetta">
+  <div class="fumetto" role="group" aria-label={t('app:fumetto.etichetta')}>
     <span class="ic"><IconaStato stato="ti-aspetta" /></span>
     <div class="testo">
-      <span class="forte">{fumetto.nome} ti aspetta</span>
-      <span class="secondario">{fumetto.motivo ?? 'Rispondi nel suo terminale.'}</span>
-      <div class="riga"><button class="btn primario" onclick={() => apri(fumetto.id)}>Vai alla sessione</button><kbd>Ctrl+Shift+A</kbd></div>
+      <span class="forte">{t('app:fumetto.titolo', { nome: fumetto.nome })}</span>
+      <span class="secondario">{fumetto.motivo ?? t('app:fumetto.testo')}</span>
+      <div class="riga"><button class="btn primario" onclick={() => apri(fumetto.id)}>{t('app:fumetto.vai')}</button><kbd>Ctrl+Shift+A</kbd></div>
     </div>
-    <button class="icona" aria-label="Chiudi l’avviso" title="Chiudi l’avviso" onclick={() => (ui.fumetto = null)}><Icona nome="chiudi" /></button>
+    <button class="icona" aria-label={t('app:fumetto.chiudi')} title={t('app:fumetto.chiudi')} onclick={() => (ui.fumetto = null)}><Icona nome="chiudi" /></button>
   </div>
 {/if}
 
@@ -434,12 +435,12 @@
 {#if menuSchede}
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div class="cattura" onpointerdown={() => (menuSchede = null)}></div>
-  <div class="menu-schede" role="menu" tabindex="-1" aria-label="Tutte le schede aperte" style:top="{menuSchede.y}px" style:right="{menuSchede.destra}px" bind:this={menuSchedeEl} onkeydown={tastiMenuSchede}>
-    {#if aperte.length}<div class="titolo-menu secondario">Sessioni</div>{/if}
+  <div class="menu-schede" role="menu" tabindex="-1" aria-label={t('app:schede.tutte')} style:top="{menuSchede.y}px" style:right="{menuSchede.destra}px" bind:this={menuSchedeEl} onkeydown={tastiMenuSchede}>
+    {#if aperte.length}<div class="titolo-menu secondario">{t('app:schede.menuSessioni')}</div>{/if}
     {#each aperte as s (s.id)}
       <button role="menuitem" class:sel={ui.attiva === s.id && !ui.fileAttivo} onclick={() => { ui.attiva = s.id; ui.fileAttivo = null; menuSchede = null; }}><IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span></button>
     {/each}
-    {#if ui.fileAperti.length}<div class="titolo-menu secondario">File</div>{/if}
+    {#if ui.fileAperti.length}<div class="titolo-menu secondario">{t('app:schede.menuFile')}</div>{/if}
     {#each ui.fileAperti as f (f.chiave)}
       <button role="menuitem" class:sel={ui.fileAttivo === f.chiave} title={f.percorso} onclick={() => { ui.fileAttivo = f.chiave; ui.attiva = f.idSessione; menuSchede = null; }}><Icona nome="file" /><span class="tronca">{nomeScheda(f)}{#if f.sporco} ●{/if}</span><span class="secondario tronca piccolo-menu">{f.percorso.split('/').slice(0, -1).join('/')}</span></button>
     {/each}

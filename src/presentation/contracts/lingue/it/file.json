@@ -1,0 +1,57 @@
+{
+  "vista": {
+    "soloLettura": {
+      "binario": "È un file binario.",
+      "troppoGrande": "Il file supera 2 MB: AI Lab ne legge solo l'inizio.",
+      "nonUtf8": "Il file non è in UTF-8: salvarlo ne rovinerebbe i caratteri.",
+      "sparito": "Il file non esiste più sul disco."
+    },
+    "sovrascrivi": {
+      "titolo": "Sovrascrivere il file sul disco?",
+      "testo": "Le modifiche fatte nel frattempo sul disco (forse dall'agente) vengono sostituite dalle tue.",
+      "pulsante": "Sovrascrivi"
+    },
+    "fine": {
+      "titolo": "Smettere di modificare senza salvare?",
+      "testo": "Le modifiche che non hai salvato vanno perse.",
+      "pulsante": "Butta le modifiche"
+    },
+    "modi": {
+      "etichetta": "Come mostrare il file",
+      "file": "File",
+      "differenze": "Differenze",
+      "anteprima": "Anteprima"
+    },
+    "solaLettura": "Sola lettura",
+    "solaLetturaSpiegazione": "Qui i file si guardano soltanto: per modificarli aprili dai File della sessione",
+    "nonSalvato": "Non salvato",
+    "salva": "Salva",
+    "salvaSpiegazione": "Salva (Ctrl+S)",
+    "salvando": "Salvo…",
+    "finePulsante": "Fine",
+    "fineSpiegazione": "Torna alla lettura",
+    "modifica": "Modifica",
+    "modificaSpiegazione": "Modifica il file qui (Ctrl+S per salvare)",
+    "conflitto": "Il file è cambiato sul disco mentre lo modificavi (forse l'ha cambiato l'agente). Le tue modifiche non sono state salvate.",
+    "ricarica": "Ricarica dal disco",
+    "sovrascriviPulsante": "Sovrascrivi",
+    "chiudi": "Chiudi",
+    "lettura": "Lettura…",
+    "binario": "File binario: AI Lab non lo mostra.",
+    "troppoGrande": "Il file supera 2 MB: ne mostro solo l'inizio.",
+    "contenutoDi": "Contenuto di {{percorso}}",
+    "nessunaDifferenza": "Nessuna differenza dall'ultimo commit.",
+    "differenzeDi": "Differenze di {{percorso}}"
+  },
+  "pannello": {
+    "etichetta": "File della sessione",
+    "titolo": "File",
+    "nascondi": "Nascondi i file",
+    "nascondiSpiegazione": "Nascondi (Alt+2)",
+    "scegliSessione": "Scegli una sessione per vederne i file.",
+    "soloToccati": "Solo i file toccati dalla sessione",
+    "lettura": "Lettura…",
+    "nessunoToccato": "Nessun file modificato da questa sessione e ancora da salvare in un commit.",
+    "senzaTraccia": "Per questo agente AI Lab non sa quali file ha toccato: togli la spunta per vedere la cartella."
+  }
+}

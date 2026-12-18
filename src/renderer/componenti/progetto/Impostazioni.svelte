@@ -2,6 +2,7 @@
   import type { DatiImpostazioniDto, ImpostazioniDto, ProgettoDto } from '../../../presentation/contracts/api';
   import SceltaModello from '../SceltaModello.svelte';
   import { AGENTI, ui } from '../../stato.svelte';
+  import { t } from '../../i18n.svelte';
 
   let { progetto }: { progetto: ProgettoDto } = $props();
   let info = $state<ImpostazioniDto | null>(null);
@@ -38,10 +39,10 @@
 </script>
 
 <div class="intesta">
-  <h2>Impostazioni</h2>
-  <p class="secondario">Ciò che decidi tu per questo progetto: le nuove sessioni partono da qui.</p>
+  <h2>{t('progetto:sezioni.impostazioni')}</h2>
+  <p class="secondario">{t('progetto:impostazioni.descrizione')}</p>
   <span class="spazio"></span>
-  <span class="secondario piccolo" role="status">{stato === 'salvataggio' ? 'Salvataggio…' : stato === 'salvato' ? 'Salvato' : ''}</span>
+  <span class="secondario piccolo" role="status">{stato === 'salvataggio' ? t('progetto:impostazioni.salvataggio') : stato === 'salvato' ? t('progetto:impostazioni.salvato') : ''}</span>
 </div>
 {#if errore}<p class="errore" role="alert">{errore}</p>{/if}
 
@@ -49,46 +50,46 @@
   <div class="due">
     <div class="colonna">
       <section class="scheda">
-        <h3>Progetto</h3>
-        <div class="campo"><label for="imp-nome">Nome</label><input id="imp-nome" bind:value={d.nome} oninput={() => salva(600)} maxlength="80" /></div>
-        <div class="campo"><span class="etichetta">Cartella</span><div class="riga"><span class="mono">{progetto.cartella}</span><button class="btn" onclick={apriCartella}>Mostra nella cartella</button></div></div>
+        <h3>{t('progetto:impostazioni.progetto.titolo')}</h3>
+        <div class="campo"><label for="imp-nome">{t('progetto:impostazioni.progetto.nome')}</label><input id="imp-nome" bind:value={d.nome} oninput={() => salva(600)} maxlength="80" /></div>
+        <div class="campo"><span class="etichetta">{t('progetto:impostazioni.progetto.cartella')}</span><div class="riga"><span class="mono">{progetto.cartella}</span><button class="btn" onclick={apriCartella}>{t('progetto:generale.mostraNellaCartella')}</button></div></div>
         {#if progetto.haGit}
-          <div class="campo"><span class="etichetta">Ramo di base</span><div><span class="mono">{info.ramoBase ?? 'non trovato'}</span><p class="nota">I nuovi worktree partono da qui; «avanti» e «indietro» si misurano rispetto a lui.</p></div></div>
+          <div class="campo"><span class="etichetta">{t('progetto:impostazioni.progetto.ramoBase')}</span><div><span class="mono">{info.ramoBase ?? t('progetto:impostazioni.progetto.nonTrovato')}</span><p class="nota">{t('progetto:impostazioni.progetto.notaRamoBase')}</p></div></div>
         {:else}
-          <div class="campo"><span class="etichetta">Git</span><p class="nota">La cartella non è un repository: niente worktree finché non lo diventa.</p></div>
+          <div class="campo"><span class="etichetta">Git</span><p class="nota">{t('progetto:impostazioni.progetto.senzaGit')}</p></div>
         {/if}
       </section>
 
       <section class="scheda">
-        <h3>Nuove sessioni</h3>
-        <div class="campo"><label for="imp-agente">Agente predefinito</label>
+        <h3>{t('progetto:generale.nuoveSessioni')}</h3>
+        <div class="campo"><label for="imp-agente">{t('progetto:impostazioni.sessioni.agente')}</label>
           <select id="imp-agente" bind:value={d.agentePredefinito} onchange={() => { d.modello = ''; salva(); }}>
             {#each AGENTI as a (a.id)}<option value={a.id}>{a.nome}</option>{/each}
           </select>
         </div>
         {#if d.agentePredefinito !== 'shell'}
-          <div class="campo"><label for="imp-modello">Modello</label>
-            <div>{#key d.agentePredefinito}<SceltaModello id="imp-modello" agente={d.agentePredefinito} bind:valore={d.modello} predefinito="Predefinito dell’agente" cambiato={() => salva(800)} />{/key}
-              <p class="nota">Vuoto: quello che l’agente usa di solito. Passato all’avvio con {d.agentePredefinito === 'claude' ? '--model' : '-m'}.</p></div>
+          <div class="campo"><label for="imp-modello">{t('progetto:impostazioni.sessioni.modello')}</label>
+            <div>{#key d.agentePredefinito}<SceltaModello id="imp-modello" agente={d.agentePredefinito} bind:valore={d.modello} predefinito={t('progetto:impostazioni.sessioni.modelloPredefinito')} cambiato={() => salva(800)} />{/key}
+              <p class="nota">{t('progetto:impostazioni.sessioni.notaModello', { opzione: d.agentePredefinito === 'claude' ? '--model' : '-m' })}</p></div>
           </div>
         {/if}
-        <div class="campo"><span class="etichetta">Dove lavorano</span>
-          <div class="scelte" role="radiogroup" aria-label="Dove lavorano le nuove sessioni">
-            <label class:spento={!progetto.haGit}><input type="radio" name="dove" value="worktree" bind:group={d.doveLavorano} disabled={!progetto.haGit} onchange={() => salva()} /><span><span>In un worktree dedicato</span><span class="nota">Ogni nuova sessione ha la sua copia di lavoro e il suo ramo.</span></span></label>
-            <label><input type="radio" name="dove" value="principale" bind:group={d.doveLavorano} onchange={() => salva()} /><span><span>Nella cartella principale</span><span class="nota">Le nuove sessioni condividono file, ramo e commit.</span></span></label>
+        <div class="campo"><span class="etichetta">{t('progetto:impostazioni.sessioni.doveLavorano')}</span>
+          <div class="scelte" role="radiogroup" aria-label={t('progetto:impostazioni.sessioni.doveLavoranoEtichetta')}>
+            <label class:spento={!progetto.haGit}><input type="radio" name="dove" value="worktree" bind:group={d.doveLavorano} disabled={!progetto.haGit} onchange={() => salva()} /><span><span>{t('progetto:impostazioni.sessioni.inWorktree')}</span><span class="nota">{t('progetto:impostazioni.sessioni.inWorktreeNota')}</span></span></label>
+            <label><input type="radio" name="dove" value="principale" bind:group={d.doveLavorano} onchange={() => salva()} /><span><span>{t('progetto:impostazioni.sessioni.inPrincipale')}</span><span class="nota">{t('progetto:impostazioni.sessioni.inPrincipaleNota')}</span></span></label>
           </div>
         </div>
         {#if progetto.haGit}
-          <div class="campo"><span class="etichetta">Cartella dei worktree</span><span class="mono">{info.cartellaWorktree}</span></div>
-          <div class="campo"><span class="etichetta">File locali da copiare</span>
+          <div class="campo"><span class="etichetta">{t('progetto:impostazioni.sessioni.cartellaWorktree')}</span><span class="mono">{info.cartellaWorktree}</span></div>
+          <div class="campo"><span class="etichetta">{t('progetto:impostazioni.sessioni.fileDaCopiare')}</span>
             <div>
-              {#if info.fileDaCopiare.length}<span class="mono">{info.fileDaCopiare.slice(0, 6).join(',  ')}{info.fileDaCopiare.length > 6 ? `  e altri ${info.fileDaCopiare.length - 6}` : ''}</span>{:else}<span class="secondario">{info.haWorktreeInclude ? 'Nessun file trovato' : 'Nessuno'}</span>{/if}
-              <p class="nota">Sono quelli elencati in .worktreeinclude: non stanno nel repository, quindi un worktree nuovo non li avrebbe.</p>
+              {#if info.fileDaCopiare.length}<span class="mono">{info.fileDaCopiare.slice(0, 6).join(',  ')}{info.fileDaCopiare.length > 6 ? `  ${t('progetto:generale.altri', { count: info.fileDaCopiare.length - 6 })}` : ''}</span>{:else}<span class="secondario">{info.haWorktreeInclude ? t('progetto:impostazioni.sessioni.nessunFileTrovato') : t('progetto:impostazioni.sessioni.nessuno')}</span>{/if}
+              <p class="nota">{t('progetto:impostazioni.sessioni.notaFileDaCopiare', { file: '.worktreeinclude' })}</p>
             </div>
           </div>
-          <div class="campo"><label for="imp-comando">Comando di preparazione</label>
-            <div><input id="imp-comando" class="mono" placeholder="es. npm ci" bind:value={d.comandoPreparazione} oninput={() => salva(800)} maxlength="500" />
-              <p class="nota">Eseguito in PowerShell in ogni worktree nuovo, prima di avviare l’agente.</p></div>
+          <div class="campo"><label for="imp-comando">{t('progetto:impostazioni.sessioni.comandoPreparazione')}</label>
+            <div><input id="imp-comando" class="mono" placeholder={t('progetto:impostazioni.sessioni.esempioComando', { comando: 'npm ci' })} bind:value={d.comandoPreparazione} oninput={() => salva(800)} maxlength="500" />
+              <p class="nota">{t('progetto:impostazioni.sessioni.notaComando')}</p></div>
           </div>
         {/if}
       </section>
@@ -96,28 +97,28 @@
 
     <div class="colonna">
       <section class="scheda">
-        <h3>Note del progetto</h3>
-        <textarea rows="6" aria-label="Note del progetto" bind:value={d.note} oninput={() => salva(800)} maxlength="4000"></textarea>
-        <p class="nota">Restano in AI Lab: gli agenti non le leggono. Le istruzioni per gli agenti stanno nei loro file, che vedi in Harness.</p>
+        <h3>{t('progetto:impostazioni.note.titolo')}</h3>
+        <textarea rows="6" aria-label={t('progetto:impostazioni.note.titolo')} bind:value={d.note} oninput={() => salva(800)} maxlength="4000"></textarea>
+        <p class="nota">{t('progetto:impostazioni.note.nota')}</p>
       </section>
       <section class="scheda">
-        <h3>Opzioni di Claude</h3>
-        <p class="nota">Variabili d'ambiente per le sessioni di Claude Code di questo progetto: cambiano quelle di AI Lab, e ogni sessione può cambiarle ancora.</p>
-        <button class="btn" onclick={() => (ui.dialogo = { tipo: 'ambiente', livello: { tipo: 'progetto', id: progetto.id }, nome: progetto.nome })}>Opzioni di Claude…</button>
+        <h3>{t('progetto:impostazioni.claude.titolo')}</h3>
+        <p class="nota">{t('progetto:impostazioni.claude.nota')}</p>
+        <button class="btn" onclick={() => (ui.dialogo = { tipo: 'ambiente', livello: { tipo: 'progetto', id: progetto.id }, nome: progetto.nome })}>{t('progetto:impostazioni.claude.pulsante')}</button>
       </section>
       <section class="scheda">
-        <h3>Dove stanno</h3>
-        <p>In AI Lab, su questo PC. Nel repository non viene scritto nulla.</p>
+        <h3>{t('progetto:impostazioni.doveStanno.titolo')}</h3>
+        <p>{t('progetto:impostazioni.doveStanno.testo')}</p>
       </section>
       <section class="scheda">
-        <h3>Togliere il progetto</h3>
-        <p class="nota">AI Lab dimentica il progetto e le sue sessioni salvate. Cartella, worktree e conversazioni degli agenti restano dove sono.</p>
-        <button class="btn pericolo" onclick={() => (ui.dialogo = { tipo: 'togli-progetto', idProgetto: progetto.id })}>Togli dall’elenco…</button>
+        <h3>{t('progetto:impostazioni.togli.titolo')}</h3>
+        <p class="nota">{t('progetto:impostazioni.togli.nota')}</p>
+        <button class="btn pericolo" onclick={() => (ui.dialogo = { tipo: 'togli-progetto', idProgetto: progetto.id })}>{t('progetto:impostazioni.togli.pulsante')}</button>
       </section>
     </div>
   </div>
 {:else if !errore}
-  <p class="secondario">Lettura…</p>
+  <p class="secondario">{t('progetto:generale.lettura')}</p>
 {/if}
 
 <style>

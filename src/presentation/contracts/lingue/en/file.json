@@ -1,0 +1,57 @@
+{
+  "vista": {
+    "soloLettura": {
+      "binario": "This is a binary file.",
+      "troppoGrande": "The file is larger than 2 MB: AI Lab reads only its beginning.",
+      "nonUtf8": "The file isn't UTF-8: saving it would corrupt its characters.",
+      "sparito": "The file no longer exists on disk."
+    },
+    "sovrascrivi": {
+      "titolo": "Overwrite the file on disk?",
+      "testo": "Changes made on disk in the meantime (perhaps by the agent) will be replaced by yours.",
+      "pulsante": "Overwrite"
+    },
+    "fine": {
+      "titolo": "Stop editing without saving?",
+      "testo": "Your unsaved changes will be lost.",
+      "pulsante": "Discard changes"
+    },
+    "modi": {
+      "etichetta": "How to show the file",
+      "file": "File",
+      "differenze": "Diff",
+      "anteprima": "Preview"
+    },
+    "solaLettura": "Read-only",
+    "solaLetturaSpiegazione": "Files here are view-only: to edit them, open them from the session's Files",
+    "nonSalvato": "Unsaved",
+    "salva": "Save",
+    "salvaSpiegazione": "Save (Ctrl+S)",
+    "salvando": "Saving…",
+    "finePulsante": "Done",
+    "fineSpiegazione": "Back to reading",
+    "modifica": "Edit",
+    "modificaSpiegazione": "Edit the file here (Ctrl+S to save)",
+    "conflitto": "The file changed on disk while you were editing it (perhaps the agent changed it). Your changes have not been saved.",
+    "ricarica": "Reload from disk",
+    "sovrascriviPulsante": "Overwrite",
+    "chiudi": "Close",
+    "lettura": "Loading…",
+    "binario": "Binary file: AI Lab doesn't display it.",
+    "troppoGrande": "The file is larger than 2 MB: showing only its beginning.",
+    "contenutoDi": "Contents of {{percorso}}",
+    "nessunaDifferenza": "No changes since the last commit.",
+    "differenzeDi": "Diff of {{percorso}}"
+  },
+  "pannello": {
+    "etichetta": "Session files",
+    "titolo": "Files",
+    "nascondi": "Hide files",
+    "nascondiSpiegazione": "Hide (Alt+2)",
+    "scegliSessione": "Select a session to see its files.",
+    "soloToccati": "Only files changed by the session",
+    "lettura": "Loading…",
+    "nessunoToccato": "No files changed by this session that still need to be committed.",
+    "senzaTraccia": "For this agent AI Lab doesn't know which files it changed: clear the checkbox to see the folder."
+  }
+}

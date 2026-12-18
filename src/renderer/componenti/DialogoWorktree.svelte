@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { caricaCopie, esito, ui } from '../stato.svelte';
+  import { t, tPezzi } from '../i18n.svelte';
 
   let { idProgetto, poi }: { idProgetto: string; poi?: (percorso: string, idProgetto: string) => void } = $props();
   const progetto = $derived(ui.progetti.find((p) => p.id === idProgetto));
@@ -32,6 +33,7 @@
   const ramoPartenza = $derived(daRemoto ? partiDa.slice(REMOTO.length) : partiDa);
   const slug = $derived(nome.trim().toLowerCase().replace(/\s+/g, '-'));
   const chiudi = () => (ui.dialogo = null);
+  /** Il testo di una chiave diviso nei suoi segnaposti, per dare a questi un markup proprio: l'ordine delle parole resta quello del catalogo. */
 
   async function crea(e: SubmitEvent) {
     e.preventDefault();
@@ -48,36 +50,36 @@
   }
 </script>
 
-<Dialogo titolo="Nuovo worktree" {chiudi}>
+<Dialogo titolo={t('git:worktree.titolo')} {chiudi}>
   <form onsubmit={crea}>
     <div class="campi">
-      <label for="wt-nome">Nome</label>
-      <input id="wt-nome" bind:value={nome} placeholder="es. paginazione-clienti" />
-      <label for="wt-ramo">Nuovo ramo</label>
-      <input id="wt-ramo" class="mono" bind:value={ramo} placeholder={slug ? 'ade/' + slug : 'ade/<nome>'} />
-      <label for="wt-base">Parte da</label>
+      <label for="wt-nome">{t('git:worktree.nome')}</label>
+      <input id="wt-nome" bind:value={nome} placeholder={t('git:worktree.nomeEsempio')} />
+      <label for="wt-ramo">{t('git:worktree.ramo')}</label>
+      <input id="wt-ramo" class="mono" bind:value={ramo} placeholder={slug ? 'ade/' + slug : t('git:worktree.ramoSegnaposto')} />
+      <label for="wt-base">{t('git:worktree.partiDa')}</label>
       <select id="wt-base" bind:value={partiDa}>
         <!-- Come nel prototipo, la voce «aggiornato dal remoto» c'è solo per il ramo di base. -->
-        {#if base && dati?.ramiRemoti.includes(base)}<option value={REMOTO + base}>{base}, aggiornato dal remoto</option>{/if}
-        {#each dati?.rami ?? [] as r (r)}<option value={r}>{r}{r === base ? (dati?.ramiRemoti.includes(r) ? ' (ramo di base, com’è in locale)' : ' (ramo di base)') : ''}</option>{/each}
+        {#if base && dati?.ramiRemoti.includes(base)}<option value={REMOTO + base}>{t('git:worktree.dalRemoto', { ramo: base })}</option>{/if}
+        {#each dati?.rami ?? [] as r (r)}<option value={r}>{r === base ? (dati?.ramiRemoti.includes(r) ? t('git:worktree.ramoBaseLocale', { ramo: r }) : t('git:worktree.ramoBase', { ramo: r })) : r}</option>{/each}
       </select>
-      <span class="etichetta">Cartella</span>
+      <span class="etichetta">{t('git:worktree.cartella')}</span>
       <span class="mono secondario">{progetto && slug ? `${progetto.cartella}.worktrees\\${slug}` : '—'}</span>
     </div>
-    <label class="scelta"><input type="checkbox" bind:checked={copiaLocali} disabled={!dati?.haWorktreeInclude} /> <span>Copia i file locali elencati in <span class="mono">.worktreeinclude</span><span class="secondario nota blocco">{dati?.haWorktreeInclude ? (dati.fileDaCopiare.length ? `${dati.fileDaCopiare.slice(0, 3).join(' e ')}${dati.fileDaCopiare.length > 3 ? ` e altri ${dati.fileDaCopiare.length - 3}` : ''}: non stanno nel repository, quindi nel worktree non arriverebbero.` : 'Il file c’è, ma nessuno dei file elencati esiste.') : 'Il progetto non ha un file .worktreeinclude.'}</span></span></label>
-    <label class="scelta"><input type="checkbox" bind:checked={prepara} /> <span>Poi esegui un comando di preparazione<span class="secondario nota blocco">Per esempio dotnet restore o npm ci.</span></span></label>
-    {#if prepara}<input class="mono rientro" aria-label="Comando di preparazione" bind:value={comando} placeholder="npm ci" />{/if}
-    <p class="secondario nota">Istruzioni, skill e regole del progetto arrivano con il ramo: saranno quelle di {ramoPartenza || base || 'quel ramo'}.{daRemoto ? ' Prima di creare il worktree AI Lab scarica dal remoto lo stato aggiornato del ramo (git fetch); i rami locali non cambiano.' : ''}</p>
+    <label class="scelta"><input type="checkbox" bind:checked={copiaLocali} disabled={!dati?.haWorktreeInclude} /> <span>{#each tPezzi('git:worktree.copiaLocali', { file: '.worktreeinclude' }, ['file']) as p, i (i)}{#if p.segnaposto}<span class="mono">{p.testo}</span>{:else}{p.testo}{/if}{/each}<span class="secondario nota blocco">{dati?.haWorktreeInclude ? (dati.fileDaCopiare.length ? (dati.fileDaCopiare.length > 3 ? t('git:worktree.fileDaCopiareAltri', { file: dati.fileDaCopiare.slice(0, 3).join(', '), n: dati.fileDaCopiare.length - 3 }) : t('git:worktree.fileDaCopiare', { file: dati.fileDaCopiare.join(', ') })) : t('git:worktree.includeVuoto')) : t('git:worktree.senzaInclude')}</span></span></label>
+    <label class="scelta"><input type="checkbox" bind:checked={prepara} /> <span>{t('git:worktree.prepara')}<span class="secondario nota blocco">{t('git:worktree.preparaNota')}</span></span></label>
+    {#if prepara}<input class="mono rientro" aria-label={t('git:worktree.comando')} bind:value={comando} placeholder="npm ci" />{/if}
+    <p class="secondario nota">{ramoPartenza || base ? t('git:worktree.istruzioni', { ramo: ramoPartenza || base }) : t('git:worktree.istruzioniSenzaRamo')}{daRemoto ? ' ' + t('git:worktree.fetch') : ''}</p>
     {#if ui.avviso}<p class="errore" role="alert">{ui.avviso.messaggio}{ui.avviso.descrizione ? ' ' + ui.avviso.descrizione : ''}</p>{/if}
-    {#if avvisoRemoto}<div class="avviso" role="alert"><p>Il worktree è creato dal ramo locale.</p><pre>{avvisoRemoto}</pre></div>{/if}
-    {#if avviso}<div class="avviso" role="alert"><p>Il worktree è creato, ma la preparazione non è riuscita.</p><pre>{avviso}</pre></div>{/if}
+    {#if avvisoRemoto}<div class="avviso" role="alert"><p>{t('git:worktree.creatoDaLocale')}</p><pre>{avvisoRemoto}</pre></div>{/if}
+    {#if avviso}<div class="avviso" role="alert"><p>{t('git:worktree.preparazioneFallita')}</p><pre>{avviso}</pre></div>{/if}
     <div class="azioni">
       {#if avviso || avvisoRemoto}
-        <button type="button" class="btn primario" onclick={() => { const dopo = poi, id = idProgetto; chiudi(); dopo?.(creato, id); }}>Continua</button>
+        <button type="button" class="btn primario" onclick={() => { const dopo = poi, id = idProgetto; chiudi(); dopo?.(creato, id); }}>{t('git:worktree.continua')}</button>
       {:else}
-        {#if invio}<span class="secondario attesa" role="status">{daRemoto ? 'Aggiorno dal remoto e creo il worktree…' : prepara ? 'Creo e preparo il worktree…' : 'Creo il worktree…'}</span>{/if}
-        <button type="submit" class="btn primario" disabled={invio || !dati || slug === '' || (prepara && comando.trim() === '')}>Crea worktree</button>
-        <button type="button" class="btn" onclick={chiudi}>Annulla</button>
+        {#if invio}<span class="secondario attesa" role="status">{daRemoto ? t('git:worktree.attesa.remoto') : prepara ? t('git:worktree.attesa.prepara') : t('git:worktree.attesa.crea')}</span>{/if}
+        <button type="submit" class="btn primario" disabled={invio || !dati || slug === '' || (prepara && comando.trim() === '')}>{t('git:worktree.crea')}</button>
+        <button type="button" class="btn" onclick={chiudi}>{t('git:annulla')}</button>
       {/if}
     </div>
   </form>

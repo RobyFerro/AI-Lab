@@ -3,6 +3,7 @@
   import { esito } from '../../stato.svelte';
   import { quando, token } from '../../formati';
   import { ui } from '../../stato.svelte';
+  import { t } from '../../i18n.svelte';
 
   let { progetto }: { progetto: ProgettoDto } = $props();
   let agente = $state<'claude' | 'codex'>('claude');
@@ -11,15 +12,9 @@
   let scelta = $state<VoceHarnessDto | null>(null);
   let anteprima = $state('');
 
-  const NOMI: Record<CategoriaHarnessDto, string> = { istruzioni: 'Istruzioni', skill: 'Skill', agenti: 'Agenti', comandi: 'Comandi', hook: 'Hook', mcp: 'Server MCP', permessi: 'Permessi', plugin: 'Plugin' };
-  const AMBITI = [
-    { id: 'progetto', nome: 'Del progetto', nota: 'nel repository: le trova chiunque ci lavori' },
-    { id: 'locale', nome: 'Locali', nota: 'solo su questo PC, fuori dal versionamento' },
-    { id: 'superiore', nome: 'Da cartelle superiori', nota: 'valgono anche qui perché il progetto sta dentro' },
-    { id: 'plugin', nome: 'Da plugin', nota: 'arrivano con un plugin acceso' },
-    { id: 'personale', nome: 'Personali', nota: 'valgono per te in ogni progetto' },
-  ] as const;
-  const CATEGORIE = Object.keys(NOMI) as CategoriaHarnessDto[];
+  const CATEGORIE: CategoriaHarnessDto[] = ['istruzioni', 'skill', 'agenti', 'comandi', 'hook', 'mcp', 'permessi', 'plugin'];
+  const NOMI = $derived(Object.fromEntries(CATEGORIE.map((c) => [c, t(`progetto:harness.categorie.${c}`)])) as Record<CategoriaHarnessDto, string>);
+  const AMBITI = $derived((['progetto', 'locale', 'superiore', 'plugin', 'personale'] as const).map((id) => ({ id, nome: t(`progetto:harness.ambiti.${id}.nome`), nota: t(`progetto:harness.ambiti.${id}.nota`) })));
 
   async function carica() {
     const r = await window.ade.harness.leggi(progetto.id, agente);
@@ -30,7 +25,7 @@
   $effect(() => { void progetto.id; void agente; void carica(); });
 
   const voci = $derived(dati ? dati.voci.filter((v) => v.categoria === categoria) : []);
-  const doppi = $derived(dati ? [...new Set(dati.voci.filter((v) => v.doppio).map((v) => `«${v.nome}»: nome doppio`))] : []);
+  const doppi = $derived(dati ? [...new Set(dati.voci.filter((v) => v.doppio).map((v) => t('progetto:harness.nomeDoppioDi', { nome: v.nome })))] : []);
   const altro = $derived(agente === 'claude' ? 'codex' : 'claude');
   const conFile = (v: VoceHarnessDto) => v.categoria !== 'hook' && v.categoria !== 'permessi' && v.categoria !== 'mcp';
 
@@ -39,40 +34,40 @@
     if (conFile(v) && v.categoria !== 'plugin') { const r = await window.ade.harness.anteprima(progetto.id, agente, v.percorso); anteprima = r.ok ? r.valore : ''; }
   }
   const apri = (modo: 'file' | 'cartella') => scelta && void window.ade.harness.apri(progetto.id, agente, scelta.percorso, modo).then(esito);
-  const dettaglioPeso = $derived(dati ? CATEGORIE.filter((c) => dati!.peso.perCategoria[c]).map((c) => `${NOMI[c].toLowerCase()} ${token(dati!.peso.perCategoria[c]!)}`).join(' · ') : '');
+  const dettaglioPeso = $derived(dati ? CATEGORIE.filter((c) => dati!.peso.perCategoria[c]).map((c) => t('progetto:harness.pesoCategoria', { categoria: NOMI[c].toLowerCase(), token: token(dati!.peso.perCategoria[c]!) })).join(' · ') : '');
 </script>
 
 <div class="intesta">
-  <h2>Harness</h2>
-  <p class="secondario">Ciò che un agente trova quando parte in questo progetto. Qui si guarda soltanto.</p>
+  <h2>{t('progetto:sezioni.harness')}</h2>
+  <p class="secondario">{t('progetto:harness.descrizione')}</p>
   <span class="spazio"></span>
-  <div class="agenti" role="group" aria-label="Agente">
+  <div class="agenti" role="group" aria-label={t('progetto:harness.agente')}>
     <button class:sel={agente === 'claude'} aria-pressed={agente === 'claude'} onclick={() => (agente = 'claude')}><span class="tessera c">C</span>Claude Code {#if dati}<span class="secondario">{agente === 'claude' ? dati.voci.length : dati.totaleAltro}</span>{/if}</button>
     <button class:sel={agente === 'codex'} aria-pressed={agente === 'codex'} onclick={() => (agente = 'codex')}><span class="tessera x">X</span>Codex {#if dati}<span class="secondario">{agente === 'codex' ? dati.voci.length : dati.totaleAltro}</span>{/if}</button>
   </div>
 </div>
 
 {#if !dati}
-  <p class="secondario">Lettura…</p>
+  <p class="secondario">{t('progetto:generale.lettura')}</p>
 {:else}
   <div class="peso">
-    <span>Peso stimato sul contesto, a ogni avvio</span>
-    <span class="forte">circa {token(dati.peso.totale)} token</span>
+    <span>{t('progetto:harness.pesoStimato')}</span>
+    <span class="forte">{t('progetto:harness.circaToken', { token: token(dati.peso.totale) })}</span>
     <span class="secondario">{dettaglioPeso}</span>
     <span class="spazio"></span>
-    <span class="secondario">Stima dalla lunghezza dei file · strumenti MCP non contati</span>
+    <span class="secondario">{t('progetto:harness.stima')}</span>
   </div>
 
   {#if doppi.length || dati.illeggibili.length}
     <div class="guardare" role="note">
-      <span class="etichetta"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3.25M8 11.5v.25" stroke-linecap="round"/></svg>Da guardare</span>
+      <span class="etichetta"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3.25M8 11.5v.25" stroke-linecap="round"/></svg>{t('progetto:generale.daGuardare')}</span>
       {#each doppi as d (d)}<span class="chip">{d}</span>{/each}
-      {#each dati.illeggibili as i (i.percorso)}<span class="chip" title={i.motivo}>{i.percorso.split(/[\\/]/).slice(-2).join('/')}: non si legge</span>{/each}
+      {#each dati.illeggibili as i (i.percorso)}<span class="chip" title={i.motivo}>{t('progetto:harness.illeggibile', { file: i.percorso.split(/[\\/]/).slice(-2).join('/') })}</span>{/each}
     </div>
   {/if}
 
   <div class="tre">
-    <nav class="categorie" aria-label="Categorie">
+    <nav class="categorie" aria-label={t('progetto:harness.categorieEtichetta')}>
       {#each CATEGORIE as c (c)}
         <button class:sel={categoria === c} aria-current={categoria === c} onclick={() => { categoria = c; scelta = null; }}><span>{NOMI[c]}</span><span class="secondario">{dati.conteggi[c]}</span></button>
       {/each}
@@ -84,13 +79,13 @@
           <p class="gruppo"><span class="forte">{a.nome}</span> <span class="secondario">{a.nota}</span></p>
           {#each gruppo as v (v.percorso + v.nome)}
             <button class="voce" class:sel={scelta === v} onclick={() => scegli(v)}>
-              <span class="riga1"><span class="forte5 tronca">{v.nome}</span>{#if v.doppio}<span class="badge">nome doppio</span>{/if}{#if v.token}<span class="secondario piccolo">{token(v.token)} tok</span>{/if}</span>
+              <span class="riga1"><span class="forte5 tronca">{v.nome}</span>{#if v.doppio}<span class="badge">{t('progetto:harness.nomeDoppio')}</span>{/if}{#if v.token}<span class="secondario piccolo">{t('progetto:harness.tok', { token: token(v.token) })}</span>{/if}</span>
               {#if v.descrizione}<span class="secondario piccolo tronca">{v.descrizione}</span>{/if}
             </button>
           {/each}
         {/if}
       {:else}
-        <p class="secondario vuoto">Nessuna voce in «{NOMI[categoria]}» per {agente === 'claude' ? 'Claude Code' : 'Codex'}.</p>
+        <p class="secondario vuoto">{t('progetto:harness.nessunaVoce', { categoria: NOMI[categoria], agente: agente === 'claude' ? 'Claude Code' : 'Codex' })}</p>
       {/each}
     </div>
     <aside class="dettaglio">
@@ -99,17 +94,17 @@
         <h3>{scelta.nome}</h3>
         {#if scelta.descrizione}<p>{scelta.descrizione}</p>{/if}
         <dl>
-          <dt>Dove sta</dt><dd class="mono">{scelta.percorso}</dd>
-          {#if scelta.modificato}<dt>Ultima modifica</dt><dd>{quando(scelta.modificato, ui.adesso)}</dd>{/if}
-          {#if scelta.token}<dt>All'avvio</dt><dd>circa {token(scelta.token)} token</dd>{/if}
-          {#if scelta.plugin}<dt>Plugin</dt><dd>{scelta.plugin}</dd>{/if}
+          <dt>{t('progetto:harness.doveSta')}</dt><dd class="mono">{scelta.percorso}</dd>
+          {#if scelta.modificato}<dt>{t('progetto:harness.ultimaModifica')}</dt><dd>{quando(scelta.modificato, ui.adesso)}</dd>{/if}
+          {#if scelta.token}<dt>{t('progetto:harness.allAvvio')}</dt><dd>{t('progetto:harness.circaToken', { token: token(scelta.token) })}</dd>{/if}
+          {#if scelta.plugin}<dt>{t('progetto:harness.plugin')}</dt><dd>{scelta.plugin}</dd>{/if}
         </dl>
-        {#if anteprima}<h4>Cosa contiene</h4><pre>{anteprima}</pre>{/if}
+        {#if anteprima}<h4>{t('progetto:harness.cosaContiene')}</h4><pre>{anteprima}</pre>{/if}
         {#if conFile(scelta)}
-          <div class="azioni"><button class="btn" onclick={() => apri('file')}>Apri il file</button><button class="btn" onclick={() => apri('cartella')}>Mostra nella cartella</button></div>
+          <div class="azioni"><button class="btn" onclick={() => apri('file')}>{t('progetto:harness.apriFile')}</button><button class="btn" onclick={() => apri('cartella')}>{t('progetto:generale.mostraNellaCartella')}</button></div>
         {/if}
       {:else}
-        <p class="secondario">Scegli una voce per vederne il dettaglio.</p>
+        <p class="secondario">{t('progetto:harness.scegliVoce')}</p>
       {/if}
     </aside>
   </div>

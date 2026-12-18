@@ -3,6 +3,7 @@
   import TesseraAgente from './TesseraAgente.svelte';
   import Icona from './Icona.svelte';
   import { apri, ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   let { chiudi }: { chiudi: () => void } = $props();
   let testo = $state('');
@@ -15,11 +16,11 @@
     const nomeProgetto = (id: string) => ui.progetti.find((p) => p.id === id)?.nome ?? '';
     const sessioni: Voce[] = ui.sessioni.map((s) => ({ chiave: s.id, titolo: s.nome, dettaglio: nomeProgetto(s.idProgetto), esegui: () => apri(s.id), sessione: s }));
     const comandi: Voce[] = [
-      { chiave: 'c:progetto', titolo: 'Aggiungi un progetto…', dettaglio: 'Ctrl+Shift+O', esegui: () => (ui.dialogo = { tipo: 'progetto' }) },
-      ...ui.progetti.map((p) => ({ chiave: 'c:s:' + p.id, titolo: `Nuova sessione in ${p.nome}…`, dettaglio: 'Ctrl+Shift+N', esegui: () => (ui.dialogo = { tipo: 'sessione', idProgetto: p.id }) })),
-      { chiave: 'c:report', titolo: ui.destro === 'report' ? 'Nascondi il report' : 'Mostra il report della sessione', dettaglio: 'Alt+4', esegui: () => (ui.destro = ui.destro === 'report' ? null : 'report') },
-      { chiave: 'c:preferenze', titolo: 'Impostazioni di AI Lab…', dettaglio: 'Ctrl+Alt+S', esegui: () => (ui.dialogo = { tipo: 'preferenze' }) },
-      { chiave: 'c:scorciatoie', titolo: 'Scorciatoie da tastiera', dettaglio: '', esegui: () => (ui.dialogo = { tipo: 'scorciatoie' }) },
+      { chiave: 'c:progetto', titolo: t('app:palette.aggiungiProgetto'), dettaglio: 'Ctrl+Shift+O', esegui: () => (ui.dialogo = { tipo: 'progetto' }) },
+      ...ui.progetti.map((p) => ({ chiave: 'c:s:' + p.id, titolo: t('app:palette.nuovaSessioneIn', { progetto: p.nome }), dettaglio: 'Ctrl+Shift+N', esegui: () => (ui.dialogo = { tipo: 'sessione', idProgetto: p.id }) })),
+      { chiave: 'c:report', titolo: ui.destro === 'report' ? t('app:palette.nascondiReport') : t('app:palette.mostraReport'), dettaglio: 'Alt+4', esegui: () => (ui.destro = ui.destro === 'report' ? null : 'report') },
+      { chiave: 'c:preferenze', titolo: t('app:palette.impostazioni'), dettaglio: 'Ctrl+Alt+S', esegui: () => (ui.dialogo = { tipo: 'preferenze' }) },
+      { chiave: 'c:scorciatoie', titolo: t('app:palette.scorciatoie'), dettaglio: '', esegui: () => (ui.dialogo = { tipo: 'scorciatoie' }) },
     ];
     const tutte = [...sessioni, ...comandi];
     return q ? tutte.filter((v) => (v.titolo + ' ' + v.dettaglio).toLowerCase().includes(q)) : tutte;
@@ -37,8 +38,8 @@
 </script>
 
 <div class="velo" role="presentation" onclick={chiudi}></div>
-<div class="palette" role="dialog" aria-label="Cerca sessioni e comandi">
-  <div class="campo"><Icona nome="cerca" /><input bind:this={campo} bind:value={testo} onkeydown={tasto} placeholder="Cerca sessioni, progetti e comandi" aria-label="Cerca" role="combobox" aria-expanded="true" aria-controls="palette-elenco" /></div>
+<div class="palette" role="dialog" aria-label={t('app:palette.etichetta')}>
+  <div class="campo"><Icona nome="cerca" /><input bind:this={campo} bind:value={testo} onkeydown={tasto} placeholder={t('app:palette.segnaposto')} aria-label={t('app:palette.cerca')} role="combobox" aria-expanded="true" aria-controls="palette-elenco" /></div>
   <ul id="palette-elenco" role="listbox">
     {#each voci as v, i (v.chiave)}
       <li role="option" aria-selected={i === scelta}>
@@ -50,7 +51,7 @@
         </button>
       </li>
     {:else}
-      <li class="secondario nulla">Nessun risultato.</li>
+      <li class="secondario nulla">{t('app:palette.nessunRisultato')}</li>
     {/each}
   </ul>
 </div>

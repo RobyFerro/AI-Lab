@@ -1,6 +1,7 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import { esito, ui } from '../stato.svelte';
+  import { t } from '../i18n.svelte';
 
   let { idSessione }: { idSessione: string } = $props();
   const s = $derived(ui.sessioni.find((x) => x.id === idSessione));
@@ -14,13 +15,13 @@
   }
 </script>
 
-<Dialogo titolo="Interrompere «{s?.nome ?? ''}»?" {chiudi}>
+<Dialogo titolo={t('dialoghi:interrompi.titolo', { nome: s?.nome ?? '' })} {chiudi}>
   <p>{s?.agente === 'shell'
-    ? 'La shell si chiude subito, e con lei ogni comando in corso.'
-    : 'L’agente si ferma subito: il turno in corso può restare a metà, con modifiche ai file già scritte. La conversazione resta salvata e la puoi riprendere.'}</p>
+    ? t('dialoghi:interrompi.shell')
+    : t('dialoghi:interrompi.agente')}</p>
   <div class="azioni">
-    <button class="btn pericolo" onclick={conferma}>Interrompi</button>
-    <button class="btn" bind:this={annulla} onclick={chiudi}>Annulla</button>
+    <button class="btn pericolo" onclick={conferma}>{t('dialoghi:interrompi.pulsante')}</button>
+    <button class="btn" bind:this={annulla} onclick={chiudi}>{t('dialoghi:annulla')}</button>
   </div>
 </Dialogo>
 

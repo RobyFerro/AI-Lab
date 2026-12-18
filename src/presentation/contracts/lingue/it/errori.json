@@ -1,0 +1,208 @@
+{
+  "AMB_001": {
+    "messaggio": "«{{nome}}»: {{motivo}}",
+    "messaggio_generale": "Opzioni di Claude non valide: {{motivo}}",
+    "motivo": {
+      "nonElenco": "i valori non sono un elenco di variabili.",
+      "troppe": "al massimo {{massimo}} variabili per livello.",
+      "nome": "il nome può avere solo lettere, cifre e _ e non comincia con una cifra.",
+      "riservata": "è riservata ad AI Lab, che la usa per sapere cosa fa la sessione.",
+      "registro": "sposta o spegne il registro delle conversazioni: report e ripresa delle sessioni smetterebbero di funzionare.",
+      "hook": "Claude Code salterebbe gli hook con cui AI Lab segue lo stato della sessione.",
+      "credenziale": "sembra una credenziale: AI Lab la salverebbe in chiaro nel suo database. Tienila nelle variabili di Windows o nel portachiavi.",
+      "doppia": "compare due volte.",
+      "nonTesto": "il valore deve essere un testo.",
+      "riga": "il valore deve stare su una riga, al massimo 1000 caratteri.",
+      "intero": "serve un numero intero.",
+      "minimo": "il minimo è {{minimo}}.",
+      "massimo": "il massimo è {{massimo}}.",
+      "scelta": "i valori ammessi sono {{valori}}.",
+      "interruttore": "i valori ammessi sono {{acceso}} e {{spento}}.",
+      "interruttoreSolo": "i valori ammessi sono {{acceso}}."
+    }
+  },
+  "FIL_001": {
+    "messaggio": "«{{percorso}}» non è dentro la cartella della sessione."
+  },
+  "FIL_002": {
+    "messaggio": "Il file «{{percorso}}» non esiste più."
+  },
+  "FIL_003": {
+    "messaggio": "«{{percorso}}» è binario, non è in UTF-8 o supera 2 MB: AI Lab non lo modifica."
+  },
+  "FIL_004": {
+    "messaggio": "«{{percorso}}» è cambiato sul disco dopo che l'hai aperto (forse l'ha modificato l'agente)."
+  },
+  "FIL_005": {
+    "messaggio": "Non riesco a scrivere «{{percorso}}» (sola lettura o aperto da un altro programma)."
+  },
+  "HRN_001": {
+    "messaggio": "«{{agente}}» non ha un harness da leggere.",
+    "descrizione": "Agenti con harness: claude, codex."
+  },
+  "HRN_002": {
+    "messaggio": "«{{percorso}}» non è un file del harness di questo progetto."
+  },
+  "PRF_001": {
+    "messaggio": "«{{chiave}}» non è una preferenza di AI Lab."
+  },
+  "PRF_002": {
+    "messaggio": "Valore non valido: {{motivo}}",
+    "motivo": {
+      "sino": "vale «si» o «no».",
+      "scelta": "uno fra: {{valori}}.",
+      "numero": "un numero da {{min}} a {{max}}.",
+      "percorso": "serve il percorso completo del programma, per esempio C:\\Programmi\\agente\\agente.exe.",
+      "programma": "il file deve essere un programma (.exe, .cmd, .bat o .com).",
+      "lingua": "«sistema» o il codice di una lingua, per esempio «en».",
+      "carattere": "nomi di carattere separati da virgole, senza virgolette."
+    }
+  },
+  "PRF_003": {
+    "messaggio": "Il programma «{{percorso}}» non esiste."
+  },
+  "PRG_001": {
+    "messaggio": "Il nome del progetto è vuoto o troppo lungo.",
+    "descrizione": "Da 1 a 80 caratteri."
+  },
+  "PRG_002": {
+    "messaggio": "La cartella «{{percorso}}» non esiste."
+  },
+  "PRG_003": {
+    "messaggio": "Questa cartella è già il progetto «{{nome}}»."
+  },
+  "PRG_004": {
+    "messaggio": "Nessun progetto con id «{{id}}»."
+  },
+  "PRG_005": {
+    "messaggio": "«{{modello}}» non è un nome di modello valido.",
+    "descrizione": "Lettere, cifre, punti, trattini e parentesi quadre; al massimo 80 caratteri."
+  },
+  "PRG_006": {
+    "messaggio": "Il comando di preparazione deve stare su una riga, al massimo 500 caratteri."
+  },
+  "PRG_007": {
+    "messaggio": "Le note superano 4000 caratteri."
+  },
+  "PRG_008": {
+    "messaggio_one": "Il progetto «{{nome}}» ha una sessione aperta: fermale prima di toglierlo.",
+    "messaggio_other": "Il progetto «{{nome}}» ha {{count}} sessioni aperte: fermale prima di toglierlo."
+  },
+  "PRG_009": {
+    "messaggio": "«{{agente}}» non è un agente che AI Lab sa avviare."
+  },
+  "PRG_010": {
+    "messaggio": "«{{nome}}» non è un nome di cartella valido.",
+    "descrizione": "Da 1 a 80 caratteri, senza < > : \" / \\ | ? * e senza nomi riservati di Windows (CON, NUL, COM1…)."
+  },
+  "PRG_011": {
+    "messaggio": "La cartella «{{percorso}}» esiste già.",
+    "descrizione": "Per usarla com'è, scegli «Cartella esistente»."
+  },
+  "PRG_012": {
+    "messaggio": "Non sono riuscito a creare la cartella «{{percorso}}»."
+  },
+  "SES_001": {
+    "messaggio": "Il nome della sessione è vuoto o troppo lungo.",
+    "descrizione": "Da 1 a 80 caratteri."
+  },
+  "SES_002": {
+    "messaggio": "L'agente «{{agente}}» non è fra quelli che AI Lab sa avviare.",
+    "descrizione": "Agenti ammessi: claude, codex, shell."
+  },
+  "SES_003": {
+    "messaggio": "Nessuna sessione con id «{{id}}»."
+  },
+  "SES_004": {
+    "messaggio": "Non è stato possibile avviare «{{comando}}»: {{motivo}}",
+    "descrizione": "Controlla che il programma sia installato e nel PATH.",
+    "motivo": {
+      "nonNelPath": "programma non trovato nel PATH.",
+      "codexAssente": "Codex non è installato o non è nel PATH.",
+      "nodeAssente": "serve Node.js nel PATH per gli hook di Claude Code."
+    }
+  },
+  "SES_005": {
+    "messaggio": "«{{cartella}}» non è dentro il progetto «{{progetto}}» né in uno dei suoi worktree."
+  },
+  "SES_006": {
+    "messaggio": "Gli argomenti di avvio devono stare su una riga, al massimo 300 caratteri."
+  },
+  "SES_007": {
+    "messaggio": "La conversazione di «{{nome}}» non è più tra quelle conservate dall'agente.",
+    "descrizione": "La sessione resta salvata: si può avviare da capo."
+  },
+  "SES_008": {
+    "messaggio": "La cartella della sessione non esiste più: {{cartella}}",
+    "descrizione": "Forse il worktree è stato rimosso. Crea una sessione nuova nella cartella giusta."
+  },
+  "SES_009": {
+    "messaggio": "«{{nome}}» è ancora aperta: va fermata prima di toglierla."
+  },
+  "SES_010": {
+    "messaggio": "Questa conversazione è già in AI Lab, nella sessione «{{nome}}»."
+  },
+  "SES_011": {
+    "messaggio": "Questa conversazione non è più fra quelle conservate da Claude Code in quella cartella."
+  },
+  "VER_001": {
+    "messaggio": "Il nome del worktree non è valido.",
+    "descrizione": "Lettere minuscole, cifre, «-», «_» e «.», da 1 a 60 caratteri."
+  },
+  "VER_002": {
+    "messaggio": "«{{progetto}}» non è un repository Git: non ha worktree."
+  },
+  "VER_003": {
+    "messaggio": "Git non è riuscito a {{operazione}}.",
+    "descrizione": "{{uscita}}",
+    "operazione": {
+      "creaWorktree": "creare il worktree",
+      "aggiornaRamo": "aggiornare il ramo dal remoto",
+      "preparaCommit": "preparare i file per il commit",
+      "commit": "fare il commit",
+      "ripristina": "ripristinare i file",
+      "cancellaNuovi": "cancellare i file non versionati",
+      "push": "inviare i commit al remoto",
+      "creaRepository": "creare il repository",
+      "pull": "aggiornare dal remoto",
+      "pullAvantiVeloce": "aggiornare dal remoto (solo avanti veloce)",
+      "rimuoviWorktree": "rimuovere il worktree",
+      "eliminaRamo": "eliminare il ramo {{ramo}}"
+    },
+    "uscita": {
+      "senzaRemoto": "Questo ramo non segue un ramo del remoto: non c'è niente da cui aggiornarlo. Il primo «Commit e push…» lo collega.",
+      "senzaRisposta": "nessuna risposta dal remoto entro {{secondi}} secondi"
+    }
+  },
+  "VER_004": {
+    "messaggio": "Nessuna copia di lavoro del progetto in «{{percorso}}»."
+  },
+  "VER_005": {
+    "messaggio": "Questa copia di lavoro non si può rimuovere: {{motivo}}",
+    "motivo": {
+      "principale": "è la cartella da cui nascono gli altri worktree.",
+      "sessioniVive": "ci lavorano ancora {{sessioni}}.",
+      "modifiche_one": "ha {{count}} file modificati non ancora in un commit.",
+      "modifiche_other": "ha {{count}} file modificati non ancora in un commit."
+    }
+  },
+  "VER_006": {
+    "messaggio": "«{{ramo}}» non è un nome di ramo valido."
+  },
+  "VER_007": {
+    "messaggio": "Il messaggio del commit è vuoto o troppo lungo.",
+    "descrizione": "Da 1 a 5000 caratteri."
+  },
+  "VER_008": {
+    "messaggio": "Nessun file scelto per il commit."
+  },
+  "VER_009": {
+    "messaggio": "«{{percorso}}» non è un percorso dentro la copia di lavoro."
+  },
+  "VER_010": {
+    "messaggio": "«{{cartella}}» non è dentro un repository Git."
+  },
+  "VER_011": {
+    "messaggio": "Il comando di preparazione «{{comando}}» non è riuscito."
+  }
+}

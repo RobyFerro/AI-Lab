@@ -4,6 +4,7 @@ import { ImpostaAmbienteCommand } from '../../application/Ambiente/Commands/Impo
 import type { LivelloAmbiente } from '../../application/Ambiente/LivelloAmbiente';
 import { AmbienteLivelloQuery } from '../../application/Ambiente/Queries/AmbienteLivello/AmbienteLivelloQuery';
 import { Canali } from '../contracts/api';
+import { ambienteDto } from '../risposte/Dto';
 import { aRispostaIpc } from '../risposte/RispostaIpc';
 
 /** Dal renderer arriva qualunque cosa: si tiene solo una forma di livello riconosciuta. */
@@ -14,6 +15,6 @@ function aLivello(x: unknown): LivelloAmbiente {
 }
 
 export function registraIngressiAmbiente(m: Mediator): void {
-  ipcMain.handle(Canali.ambienteLeggi, async (_e, livello: unknown) => aRispostaIpc(await m.invia(new AmbienteLivelloQuery(aLivello(livello)))));
-  ipcMain.handle(Canali.ambienteImposta, async (_e, livello: unknown, valori: unknown) => aRispostaIpc(await m.invia(new ImpostaAmbienteCommand(aLivello(livello), valori))));
+  ipcMain.handle(Canali.ambienteLeggi, async (_e, livello: unknown) => aRispostaIpc(await m.invia(new AmbienteLivelloQuery(aLivello(livello))), ambienteDto));
+  ipcMain.handle(Canali.ambienteImposta, async (_e, livello: unknown, valori: unknown) => aRispostaIpc(await m.invia(new ImpostaAmbienteCommand(aLivello(livello), valori)), ambienteDto));
 }

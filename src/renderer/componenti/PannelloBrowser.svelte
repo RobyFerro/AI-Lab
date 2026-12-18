@@ -187,6 +187,7 @@
   .registro .cosa { font-family: var(--mono); font-size: 11px; }
   .registro tr.errore .esito, .registro tr.negato .esito { color: var(--err, #c94f4f); }
   .registro tr.persona td, .registro tr.pausa td { color: var(--text2); }
+  .registro .esito { margin-right: 6px; }
   .esito { font-family: var(--font, inherit); font-weight: 600; }
   .posto { position: relative; flex: 1; min-height: 0; }
   .vuoto { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; }

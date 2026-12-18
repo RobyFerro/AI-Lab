@@ -34,4 +34,45 @@ describe('Hook di Claude Code → AI Lab', () => {
 
     expect(ricevuti).toEqual([['s1', { tipo: 'attesa', motivo: 'Serve il tuo permesso' }]]);
   });
+
+  it('Gli hook arrivano anche con una chiamata HTTP locale, in ordine e senza avviare programmi', async () => {
+    const ricevuti: [string, EventoAgente][] = [];
+    const canale = new CanaleHook((s, e) => ricevuti.push([s, e]));
+    await canale.avvia();
+    pulizie.push(() => canale.chiudi());
+    const base = canale.urlPer('s 1')!;
+    expect(base).toMatch(/^http:\/\/127\.0\.0\.1:\d+\/h\/s%201\//);
+    const manda = (nome: string, corpo: unknown = {}) => fetch(base + '/' + nome, { method: 'POST', body: JSON.stringify(corpo) });
+
+    const r = await manda('UserPromptSubmit');
+    expect(r.status).toBe(200);
+    expect(await r.json()).toEqual({});
+    // Il corpo di PostToolUse può essere enorme: non serve leggerlo per rispondere.
+    await manda('PostToolUse', { tool_response: 'x'.repeat(300_000) });
+    await manda('Notification', { message: 'Serve il tuo permesso' });
+    await manda('Stop');
+    await manda('SessionEnd');
+
+    expect(ricevuti).toEqual([
+      ['s 1', { tipo: 'prompt' }],
+      ['s 1', { tipo: 'strumento' }],
+      ['s 1', { tipo: 'attesa', motivo: 'Serve il tuo permesso' }],
+      ['s 1', { tipo: 'fine-turno' }],
+    ]);
+  });
+
+  it('Una chiamata HTTP col token sbagliato, o che non è un hook, non entra', async () => {
+    const ricevuti: [string, EventoAgente][] = [];
+    const canale = new CanaleHook((s, e) => ricevuti.push([s, e]));
+    await canale.avvia();
+    pulizie.push(() => canale.chiudi());
+    const base = canale.urlPer('s1')!;
+    const sbagliato = base.replace(canale.token, 'x'.repeat(32));
+    expect((await fetch(sbagliato + '/Stop', { method: 'POST', body: '{}' })).status).toBe(404);
+    expect((await fetch(base + '/Stop')).status).toBe(404);
+    expect((await fetch(base.replace('/h/', '/altro/') + '/Stop', { method: 'POST', body: '{}' })).status).toBe(404);
+    expect(ricevuti).toEqual([]);
+    canale.chiudi();
+    expect(canale.urlPer('s1')).toBeUndefined();
+  });
 });

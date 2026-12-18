@@ -8,12 +8,12 @@ import type { EsitoAvvio, IAvviatoreAgenti, ITerminali, OpzioniAvvio } from '../
 import { chiedeFiducia } from './Agenti/FiduciaClaude';
 import { SessioniErrors } from '../../application/Sessioni/SessioniErrors';
 import { comandoAgente } from './Agenti/ComandoAgente';
-import { impostazioniHook, SCRIPT_HOOK } from './Agenti/HookClaude';
+import { fuoriDalProxy, impostazioniHook, SCRIPT_HOOK } from './Agenti/HookClaude';
 import { ambientePerImpostazioni, applicaAmbiente } from '../../domain/Ambiente/Policies/OpzioniClaude';
 import type { CanaleHook } from './CanaleHook';
 import type { CanaleBrowser } from './CanaleBrowser';
 import { agentiClaude, argomentiMcpCodex, configMcpClaude, PERMESSI_BROWSER, SCRIPT_MCP_BROWSER, type ContestoMcp } from './Agenti/McpBrowser';
-import { claudeAccettaAgents } from './Agenti/VersioneClaude';
+import { accettaHookHttp, claudeAccettaAgents, versioneClaude } from './Agenti/VersioneClaude';
 import { trovaEseguibile } from './Eseguibili';
 
 const MAX_STORICO = 256_000;
@@ -73,10 +73,13 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
     if (!programma) return Result.failure(SessioniErrors.AvvioFallito(comando.programma, 'programma non trovato nel PATH.'));
     if (d.agente === 'codex' && !opzioni.programma && !trovaEseguibile('codex')) return Result.failure(SessioniErrors.AvvioFallito('codex', 'Codex non è installato o non è nel PATH.'));
 
+    let hookHttp: string | undefined;
     if (d.agente === 'claude') {
       const node = trovaEseguibile('node');
       if (!node) return Result.failure(SessioniErrors.AvvioFallito('node', 'serve Node.js nel PATH per gli hook di Claude Code.'));
-      writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {}), mcp ? PERMESSI_BROWSER : []));
+      // Gli hook per chiamata locale, se questa versione di Claude Code li conosce: senza, ogni evento avvia node e Claude lo aspetta.
+      hookHttp = accettaHookHttp(versioneClaude(programma)) ? this.canale.urlPer(d.id) : undefined;
+      writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {}), mcp ? PERMESSI_BROWSER : [], hookHttp));
     }
 
     try {
@@ -87,7 +90,7 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
         rows: Math.max(5, opzioni.righe),
         cwd: d.cartella,
         // Le variabili di AI Lab vanno per ultime: nessuna opzione può sostituirle.
-        env: { ...applicaAmbiente(process.env, opzioni.ambiente ?? {}), ADE_PIPE: this.canale.tubo, ADE_TOKEN: this.canale.token, ADE_SESSIONE: d.id },
+        env: { ...(hookHttp ? fuoriDalProxy(applicaAmbiente(process.env, opzioni.ambiente ?? {})) : applicaAmbiente(process.env, opzioni.ambiente ?? {})), ADE_PIPE: this.canale.tubo, ADE_TOKEN: this.canale.token, ADE_SESSIONE: d.id },
       });
       const processo: Processo = { pty: p, storico: '' };
       this.processi.set(d.id, processo);

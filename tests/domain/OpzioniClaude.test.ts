@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ambienteDaTesto, ambientePerImpostazioni, applicaAmbiente, CATALOGO, componiAmbiente, normalizzaAmbiente } from '../../src/domain/Ambiente/Policies/OpzioniClaude';
+import { ambienteDaTesto, ambientePerImpostazioni, applicaAmbiente, CATALOGO, componiAmbiente, normalizzaAmbiente, ambienteDiServizio } from '../../src/domain/Ambiente/Policies/OpzioniClaude';
 
 describe('Opzioni di Claude a livelli', () => {
   it('La sessione sovrascrive il progetto, che sovrascrive AI Lab; ciò che un livello non dice si eredita', () => {
@@ -39,5 +39,11 @@ describe('Opzioni di Claude a livelli', () => {
     expect(ambienteDaTesto('{rotto')).toEqual({});
     expect(ambienteDaTesto('{"ANTHROPIC_API_KEY":"x"}')).toEqual({});
     expect(ambienteDaTesto('{"A":null}')).toEqual({ A: null });
+  });
+
+  it('Un Claude Code di servizio (il pilota del browser) tiene account, rete e funzioni spente, non le opzioni del modello', () => {
+    const base = { PATH: 'x', HTTPS_PROXY: 'http://p:8080', Claude_Code_Experimental_Code_Mode: '1', MAX_THINKING_TOKENS: '9000', DISABLE_TELEMETRY: '1' };
+    const a = ambienteDiServizio(base, { CLAUDE_CODE_EFFORT_LEVEL: 'max', ENABLE_TOOL_SEARCH: 'true', API_TIMEOUT_MS: '120000', CLAUDE_CONFIG_DIR: 'C:\\conf', PATH: null });
+    expect(a).toEqual({ HTTPS_PROXY: 'http://p:8080', DISABLE_TELEMETRY: '1', API_TIMEOUT_MS: '120000', CLAUDE_CONFIG_DIR: 'C:\\conf' });
   });
 });

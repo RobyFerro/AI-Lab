@@ -40,6 +40,53 @@
     "indirizzoEsempio": "Indirizzo, es. localhost:5173",
     "vuoto": "Scrivi un indirizzo qui sopra, oppure chiedi all'agente di aprire una pagina.",
     "strumentiPrima": "Claude Code lo trova fra i suoi strumenti come",
-    "strumentiDopo": ", con gli stessi strumenti del browser di Claude Desktop: schede, lettura della pagina, clic, tasti, scorrimento, moduli, schermate, JavaScript, console e rete. Tu vedi tutto qui e puoi intervenire. Ha un profilo suo, separato dal tuo browser: gli accessi fatti qui restano."
+    "strumentiDopo": ", con gli stessi strumenti del browser di Claude Desktop: schede, lettura della pagina, clic, tasti, scorrimento, moduli, schermate, JavaScript, console e rete. Tu vedi tutto qui e puoi intervenire. Ha un profilo suo, separato dal tuo browser: gli accessi fatti qui restano.",
+    "agenteInPausa": "Agente in pausa",
+    "fermaAgente": "Ferma",
+    "fermaAgenteTitolo": "Ferma l'agente (anche Esc due volte nella pagina)",
+    "azioni": "Azioni",
+    "azioniConto": "Azioni ({{numero}})",
+    "azioniTitolo": "Le azioni dell'agente nel browser, con i tempi",
+    "permesso": "Permesso richiesto dall'agente",
+    "rischio": {
+      "invio": "invio",
+      "eliminazione": "eliminazione",
+      "pagamento": "pagamento",
+      "credenziali": "credenziali",
+      "account": "account"
+    },
+    "chiede": {
+      "scrivere": "L'agente chiede di scrivere nel campo protetto «{{nome}}».",
+      "scrivereSenzaNome": "L'agente chiede di scrivere nel campo protetto.",
+      "invioAccesso": "L'agente chiede di premere Invio in un modulo di accesso.",
+      "invio": "L'agente chiede di premere Invio, che invia «{{nome}}».",
+      "clic": "L'agente chiede di cliccare «{{nome}}»."
+    },
+    "consenti": "Consenti",
+    "blocca": "Blocca",
+    "inPausa": "L'agente è in pausa: il browser è tuo e le sue azioni vengono rifiutate.",
+    "restituisci": "Restituisci all'agente",
+    "registro": {
+      "etichetta": "Azioni dell'agente",
+      "vuoto": "Nessuna azione dell'agente in questa sessione.",
+      "ora": "Ora",
+      "strumento": "Strumento",
+      "cosa": "Cosa",
+      "durata": "Durata",
+      "modello": "Modello",
+      "modelloTitolo": "Tempo fra la fine dell'azione precedente e questa: il modello che pensa",
+      "tu": "tu"
+    },
+    "esito": {
+      "errore": "errore",
+      "negato": "negato",
+      "pausa": "in pausa"
+    },
+    "persona": {
+      "preso": "ha preso il browser",
+      "fermato": "ha premuto Ferma",
+      "esc": "ha premuto Esc due volte",
+      "restituito": "ha restituito il browser all'agente"
+    }
   }
 }

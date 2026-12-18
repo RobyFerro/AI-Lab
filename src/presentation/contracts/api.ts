@@ -103,9 +103,40 @@ export interface StatoBrowserDto {
   readonly avanti: boolean;
   /** L'agente lo ha usato negli ultimi secondi. */
   readonly agente: boolean;
+  /** L'agente è fermo: la persona ha preso il controllo o ha premuto Ferma; le sue azioni sono rifiutate finché non lo restituisce. */
+  readonly pausa: boolean;
+  /** Un gesto dell'agente che aspetta il consenso della persona (inviare, cancellare, pagare, credenziali, account). */
+  readonly conferma: ConfermaBrowserDto | null;
+  /** Le ultime chiamate dell'agente al browser, dalla più vecchia. */
+  readonly registro: readonly VoceRegistroBrowserDto[];
+}
+export type RischioBrowser = 'invio' | 'eliminazione' | 'pagamento' | 'credenziali' | 'account';
+export interface ConfermaBrowserDto {
+  readonly id: number;
+  readonly rischio: RischioBrowser;
+  readonly gesto: 'click' | 'type' | 'enter';
+  /** Il nome del pulsante, del link o del campo. */
+  readonly nome: string;
+  /** Quando scade (millisecondi dell'epoca): senza risposta vale «no». */
+  readonly scade: number;
+}
+/** Ciò che ha fatto la persona nel browser mentre l'agente lo usava: il pannello lo dice nella lingua in uso. */
+export type GestoPersonaBrowser = 'preso' | 'fermato' | 'esc' | 'restituito';
+export interface VoceRegistroBrowserDto {
+  readonly ora: number;
+  /** Lo strumento chiamato dall'agente; «person» per un gesto della persona. */
+  readonly strumento: string;
+  /** Cosa ha fatto l'agente, com'è (nomi di strumenti, ref, indirizzi); per la persona un GestoPersonaBrowser. */
+  readonly sintesi: string;
+  readonly esito: 'ok' | 'errore' | 'negato' | 'pausa' | 'persona';
+  /** Quanto è durata la chiamata. */
+  readonly ms: number;
+  /** Quanto è passato dalla fine della chiamata precedente: il tempo del modello fra un'azione e l'altra. */
+  readonly attesa: number | null;
 }
 export interface LimitiDto { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
-export type ComandoBrowser = 'indietro' | 'avanti' | 'ricarica' | 'ferma';
+/** ferma = ferma il caricamento; ferma-agente = l'agente si ferma (pausa); restituisci = l'agente può riprendere. */
+export type ComandoBrowser = 'indietro' | 'avanti' | 'ricarica' | 'ferma' | 'ferma-agente' | 'restituisci';
 
 export interface SessioneDto {
   readonly id: string;
@@ -320,6 +351,7 @@ export const Canali = {
   browserStato: 'browser:stato',
   browserRichiesta: 'browser:richiesta',
   browserScheda: 'browser:scheda',
+  browserConferma: 'browser:conferma',
   sessioniModelli: 'sessioni:modelli',
   progettiMostraCartella: 'progetti:mostra-cartella',
   sessioniElenco: 'sessioni:elenco',
@@ -480,6 +512,8 @@ export interface AdeApi {
     naviga(idSessione: string, indirizzo: string): void;
     comando(idSessione: string, comando: ComandoBrowser): void;
     scheda(idSessione: string, azione: AzioneScheda, idScheda?: number): void;
+    /** La risposta della persona a un gesto dell'agente che chiedeva consenso. */
+    conferma(idSessione: string, idConferma: number, consenti: boolean): void;
     suStato(ascoltatore: (idSessione: string, stato: StatoBrowserDto) => void): () => void;
     /** Un agente ha usato il browser della sessione: il pannello va mostrato. */
     suRichiesta(ascoltatore: (idSessione: string) => void): () => void;

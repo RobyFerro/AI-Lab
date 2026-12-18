@@ -89,6 +89,7 @@ const api: AdeApi = {
     naviga: (id, indirizzo) => ipcRenderer.send(Canali.browserNaviga, id, indirizzo),
     comando: (id, comando) => ipcRenderer.send(Canali.browserComando, id, comando),
     scheda: (id, azione, idScheda) => ipcRenderer.send(Canali.browserScheda, id, azione, idScheda),
+    conferma: (id, idConferma, consenti) => ipcRenderer.send(Canali.browserConferma, id, idConferma, consenti),
     suStato: (a) => ascolta<[string, StatoBrowserDto]>(Canali.browserStato, a),
     suRichiesta: (a) => ascolta<[string]>(Canali.browserRichiesta, a),
   },

@@ -75,8 +75,8 @@ app.whenReady().then(async () => {
 
   infra.eventiAgenti.suEvento((id, evento) => { void mediator.invia(new RegistraEventoAgenteCommand(id, evento)); });
   await infra.canaleHook.avvia();
-  const browser = new BrowserSessioni(() => finestra);
-  infra.canaleBrowser.gestore = (id, strumento, argomenti) => browser.esegui(id, strumento, argomenti);
+  const browser = new BrowserSessioni(() => finestra, infra.pilota);
+  infra.canaleBrowser.gestore = (id, strumento, argomenti, abbandono) => browser.esegui(id, strumento, argomenti, abbandono);
   await infra.canaleBrowser.avvia();
   await mediator.invia(new RiapriSessioniCommand());
   const preferenze = await mediator.invia<Result<Preferenze>>(new PreferenzeQuery());

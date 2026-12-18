@@ -8,11 +8,14 @@ import { ATTESA_FIDUCIA_CARTELLA, type EsitoAvvio, type IAvviatoreAgenti, type I
 import { chiedeFiducia } from './Agenti/FiduciaClaude';
 import { MotiviAvvio, SessioniErrors } from '../../application/Sessioni/SessioniErrors';
 import { comandoAgente } from './Agenti/ComandoAgente';
-import { impostazioniHook, SCRIPT_HOOK } from './Agenti/HookClaude';
-import { ambientePerImpostazioni, applicaAmbiente } from '../../domain/Ambiente/Policies/OpzioniClaude';
+import { fuoriDalProxy, impostazioniHook, SCRIPT_HOOK } from './Agenti/HookClaude';
+import { ambienteDiServizio, ambientePerImpostazioni, applicaAmbiente } from '../../domain/Ambiente/Policies/OpzioniClaude';
 import type { CanaleHook } from './CanaleHook';
 import type { CanaleBrowser } from './CanaleBrowser';
-import { argomentiMcpCodex, configMcpClaude, SCRIPT_MCP_BROWSER, type ContestoMcp } from './Agenti/McpBrowser';
+import { argomentiMcpCodex, configMcpClaude, PERMESSI_BROWSER, SCRIPT_MCP_BROWSER, type ContestoMcp } from './Agenti/McpBrowser';
+import { accettaHookHttp, accettaPilota, versioneClaude } from './Agenti/VersioneClaude';
+import { impronta } from './Agenti/Impronta';
+import type { PilotaBrowser } from './Agenti/PilotaBrowser';
 import { trovaEseguibile } from './Eseguibili';
 
 const MAX_STORICO = 256_000;
@@ -46,33 +49,43 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
     private readonly cartellaTemporanea: string,
     private readonly suUscita: (idSessione: string, evento: EventoAgente) => void,
     private readonly canaleBrowser?: CanaleBrowser,
+    private readonly pilota?: PilotaBrowser,
   ) {
     mkdirSync(cartellaTemporanea, { recursive: true });
-    this.scriptHook = join(cartellaTemporanea, 'ade-hook.cjs');
+    // Il nome porta l'impronta del contenuto: la cartella è comune a ogni AI Lab aperto, anche di versioni diverse.
+    this.scriptHook = join(cartellaTemporanea, `ade-hook-${impronta(SCRIPT_HOOK)}.cjs`);
     writeFileSync(this.scriptHook, SCRIPT_HOOK);
-    this.scriptMcp = join(cartellaTemporanea, 'ailab-browser-mcp.cjs');
+    this.scriptMcp = join(cartellaTemporanea, `ailab-browser-mcp-${impronta(SCRIPT_MCP_BROWSER)}.cjs`);
     writeFileSync(this.scriptMcp, SCRIPT_MCP_BROWSER);
   }
 
   avvia(sessione: Sessione, opzioni: OpzioniAvvio): Result<EsitoAvvio> {
     const d = sessione.istantanea;
     const fileImpostazioniClaude = join(this.cartellaTemporanea, `${d.id}.json`);
+    const programmaClaude = d.agente === 'claude' ? opzioni.programma ?? trovaEseguibile('claude') : undefined;
+    // Il pilota del browser (browser_task) solo nelle sessioni Claude, e solo con una versione di Claude Code con cui è provato.
+    const colPilota = !!this.pilota && !!this.canaleBrowser && !!programmaClaude && accettaPilota(versioneClaude(programmaClaude));
     // Il browser di AI Lab come server MCP della sessione: l'agente lo avvia da sé, con la chiave di questa sessione.
     const mcp: ContestoMcp | undefined = this.canaleBrowser
-      ? { eseguibile: process.execPath, script: this.scriptMcp, tubo: this.canaleBrowser.tubo, token: this.canaleBrowser.tokenPer(d.id), sessione: d.id }
+      ? { eseguibile: process.execPath, script: this.scriptMcp, tubo: this.canaleBrowser.tubo, token: this.canaleBrowser.tokenPer(d.id), sessione: d.id, profilo: colPilota ? 'completo' : 'diretto' }
       : undefined;
     let fileMcpClaude: string | undefined;
     if (mcp && d.agente === 'claude') { fileMcpClaude = join(this.cartellaTemporanea, `${d.id}.mcp.json`); writeFileSync(fileMcpClaude, configMcpClaude(mcp)); }
+    let fileMcpPilota: string | undefined;
+    if (mcp && colPilota) { fileMcpPilota = join(this.cartellaTemporanea, `${d.id}.pilota.mcp.json`); writeFileSync(fileMcpPilota, configMcpClaude({ ...mcp, profilo: 'pilota' })); }
     const argomentiCodex = mcp && d.agente === 'codex' ? argomentiMcpCodex(mcp) : undefined;
     const comando = comandoAgente(sessione, { riprendi: opzioni.riprendi, fileImpostazioniClaude, fileMcpClaude, argomentiCodex });
     const programma = opzioni.programma ?? trovaEseguibile(comando.programma);
     if (!programma) return Result.failure(SessioniErrors.AvvioFallito(comando.programma, MotiviAvvio.nonNelPath()));
     if (d.agente === 'codex' && !opzioni.programma && !trovaEseguibile('codex')) return Result.failure(SessioniErrors.AvvioFallito('codex', MotiviAvvio.codexAssente()));
 
+    let hookHttp: string | undefined;
     if (d.agente === 'claude') {
       const node = trovaEseguibile('node');
       if (!node) return Result.failure(SessioniErrors.AvvioFallito('node', MotiviAvvio.nodeAssente()));
-      writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {})));
+      // Gli hook per chiamata locale, se questa versione di Claude Code li conosce: senza, ogni evento avvia node e Claude lo aspetta.
+      hookHttp = accettaHookHttp(versioneClaude(programma)) ? this.canale.urlPer(d.id) : undefined;
+      writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {}), mcp ? PERMESSI_BROWSER : [], hookHttp));
     }
 
     try {
@@ -83,7 +96,7 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
         rows: Math.max(5, opzioni.righe),
         cwd: d.cartella,
         // Le variabili di AI Lab vanno per ultime: nessuna opzione può sostituirle.
-        env: { ...applicaAmbiente(process.env, opzioni.ambiente ?? {}), ADE_PIPE: this.canale.tubo, ADE_TOKEN: this.canale.token, ADE_SESSIONE: d.id },
+        env: { ...(hookHttp ? fuoriDalProxy(applicaAmbiente(process.env, opzioni.ambiente ?? {})) : applicaAmbiente(process.env, opzioni.ambiente ?? {})), ADE_PIPE: this.canale.tubo, ADE_TOKEN: this.canale.token, ADE_SESSIONE: d.id },
       });
       const processo: Processo = { pty: p, storico: '' };
       this.processi.set(d.id, processo);
@@ -91,8 +104,11 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
         processo.storico = taglia(processo.storico + dati);
         for (const a of this.ascoltatori) a(d.id, dati);
       });
+      // Il pilota usa lo stesso Claude Code e lo stesso ambiente della sessione (account, rete); parte solo al primo obiettivo.
+      if (fileMcpPilota && programmaClaude) this.pilota?.registra(d.id, { programma: programmaClaude, fileMcp: fileMcpPilota, ambiente: ambienteDiServizio(process.env, opzioni.ambiente ?? {}) });
       p.onExit(({ exitCode }) => {
         this.processi.delete(d.id);
+        this.pilota?.dimentica(d.id);
         this.suUscita(d.id, { tipo: 'uscita', codice: exitCode, interrotta: this.interrotte.delete(d.id) });
       });
       const inAttesa = d.agente === 'claude' && chiedeFiducia(d.cartella) ? ATTESA_FIDUCIA_CARTELLA : undefined;

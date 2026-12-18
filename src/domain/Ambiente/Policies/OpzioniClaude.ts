@@ -161,6 +161,18 @@ export function applicaAmbiente(base: Readonly<Record<string, string | undefined
   return out;
 }
 
+/** I gruppi di opzioni che cambiano come lavora il modello della sessione: un processo di servizio non li eredita. */
+const GRUPPI_DEL_MODELLO: ReadonlySet<GruppoOpzione> = new Set<GruppoOpzione>(['sperimentali', 'modello', 'contesto', 'subagent', 'strumenti']);
+
+/**
+ * L'ambiente di un Claude Code di servizio (il pilota del browser): quello della sessione per account, rete e funzioni spente,
+ * senza le opzioni che cambiano modello, ragionamento, contesto e strumenti, da qualunque livello vengano (anche dal sistema).
+ */
+export function ambienteDiServizio(base: Readonly<Record<string, string | undefined>>, risolti: ValoriAmbiente): Record<string, string> {
+  const fuori = new Set(CATALOGO.filter((o) => GRUPPI_DEL_MODELLO.has(o.gruppo)).map((o) => o.nome.toUpperCase()));
+  return Object.fromEntries(Object.entries(applicaAmbiente(base, risolti)).filter(([k]) => !fuori.has(k.toUpperCase())));
+}
+
 /**
  * Lo stesso, per il blocco env del file --settings che AI Lab passa a Claude Code: prevale su ~/.claude/settings.json.
  * Una variabile tolta diventa vuota, che per Claude Code equivale a non impostata.

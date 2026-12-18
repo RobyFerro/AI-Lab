@@ -40,6 +40,53 @@
     "indirizzoEsempio": "Address, e.g. localhost:5173",
     "vuoto": "Type an address above, or ask the agent to open a page.",
     "strumentiPrima": "Claude Code finds it among its tools as",
-    "strumentiDopo": ", with the same tools as the Claude Desktop browser: tabs, page reading, clicks, keys, scrolling, forms, screenshots, JavaScript, console and network. You see everything here and can step in. It has its own profile, separate from your browser: sign-ins made here are kept."
+    "strumentiDopo": ", with the same tools as the Claude Desktop browser: tabs, page reading, clicks, keys, scrolling, forms, screenshots, JavaScript, console and network. You see everything here and can step in. It has its own profile, separate from your browser: sign-ins made here are kept.",
+    "agenteInPausa": "Agent paused",
+    "fermaAgente": "Stop",
+    "fermaAgenteTitolo": "Stop the agent (or press Esc twice in the page)",
+    "azioni": "Actions",
+    "azioniConto": "Actions ({{numero}})",
+    "azioniTitolo": "The agent's actions in the browser, with timings",
+    "permesso": "Permission requested by the agent",
+    "rischio": {
+      "invio": "submit",
+      "eliminazione": "delete",
+      "pagamento": "payment",
+      "credenziali": "credentials",
+      "account": "account"
+    },
+    "chiede": {
+      "scrivere": "The agent asks to type in the protected field “{{nome}}”.",
+      "scrivereSenzaNome": "The agent asks to type in the protected field.",
+      "invioAccesso": "The agent asks to press Enter in a sign-in form.",
+      "invio": "The agent asks to press Enter, which submits “{{nome}}”.",
+      "clic": "The agent asks to click “{{nome}}”."
+    },
+    "consenti": "Allow",
+    "blocca": "Block",
+    "inPausa": "The agent is paused: the browser is yours and its actions are refused.",
+    "restituisci": "Hand back to the agent",
+    "registro": {
+      "etichetta": "Agent actions",
+      "vuoto": "No agent actions in this session.",
+      "ora": "Time",
+      "strumento": "Tool",
+      "cosa": "What",
+      "durata": "Duration",
+      "modello": "Model",
+      "modelloTitolo": "Time between the end of the previous action and this one: the model thinking",
+      "tu": "you"
+    },
+    "esito": {
+      "errore": "error",
+      "negato": "denied",
+      "pausa": "paused"
+    },
+    "persona": {
+      "preso": "took over the browser",
+      "fermato": "pressed Stop",
+      "esc": "pressed Esc twice",
+      "restituito": "handed the browser back to the agent"
+    }
   }
 }

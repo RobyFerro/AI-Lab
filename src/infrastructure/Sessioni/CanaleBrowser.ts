@@ -6,7 +6,8 @@ export interface RispostaBrowser {
   readonly contenuto?: readonly unknown[];
   readonly errore?: string;
 }
-export type GestoreBrowser = (idSessione: string, strumento: string, argomenti: Record<string, unknown>) => Promise<RispostaBrowser>;
+/** abbandono: scatta se chi ha chiesto chiude la connessione prima della risposta (l'agente ha annullato la chiamata, o la sessione è finita). */
+export type GestoreBrowser = (idSessione: string, strumento: string, argomenti: Record<string, unknown>, abbandono: AbortSignal) => Promise<RispostaBrowser>;
 
 /**
  * Domande e risposte fra il server MCP del browser (uno per sessione, avviato dall'agente) e AI Lab, su una named pipe.
@@ -32,7 +33,10 @@ export class CanaleBrowser {
         if (i < 0) return;
         const riga = dati.slice(0, i);
         dati = '';
-        void this.rispondi(riga).then((r) => socket.end(JSON.stringify(r) + '\n'));
+        const abbandono = new AbortController();
+        let risposto = false;
+        socket.once('close', () => { if (!risposto) abbandono.abort(); });
+        void this.rispondi(riga, abbandono.signal).then((r) => { risposto = true; if (!socket.destroyed) socket.end(JSON.stringify(r) + '\n'); });
       });
       socket.on('error', () => undefined);
     });
@@ -41,11 +45,11 @@ export class CanaleBrowser {
 
   chiudi(): void { this.server?.close(); }
 
-  async rispondi(riga: string): Promise<RispostaBrowser> {
+  async rispondi(riga: string, abbandono: AbortSignal = new AbortController().signal): Promise<RispostaBrowser> {
     let m: { token?: unknown; sessione?: unknown; strumento?: unknown; argomenti?: unknown };
     try { m = JSON.parse(riga); } catch { return { errore: 'Richiesta non valida.' }; }
     if (typeof m.sessione !== 'string' || typeof m.strumento !== 'string' || m.token !== this.tokenPer(m.sessione)) return { errore: 'Richiesta non autorizzata.' };
     const argomenti = m.argomenti && typeof m.argomenti === 'object' ? (m.argomenti as Record<string, unknown>) : {};
-    try { return await this.gestore(m.sessione, m.strumento, argomenti); } catch (e) { return { errore: e instanceof Error ? e.message : String(e) }; }
+    try { return await this.gestore(m.sessione, m.strumento, argomenti, abbandono); } catch (e) { return { errore: e instanceof Error ? e.message : String(e) }; }
   }
 }

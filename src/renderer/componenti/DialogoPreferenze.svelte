@@ -205,7 +205,7 @@
           </div>
         {:else if pagina === 'interfaccia'}
           <div class="interfacce" role="radiogroup" aria-label={t('impostazioni:interfaccia.etichetta')}>
-            {#each ['terminale', 'chat'] as const as id (id)}
+            {#each ['chat', 'terminale'] as const as id (id)}
               <button class="interfaccia" role="radio" aria-checked={p.interfacciaClaude === id} onclick={() => void imposta('claude.interfaccia', id)}>
                 <span class="forte">{t(`impostazioni:interfaccia.${id}.titolo`)}</span>
                 <span class="secondario">{t(`impostazioni:interfaccia.${id}.testo`)}</span>

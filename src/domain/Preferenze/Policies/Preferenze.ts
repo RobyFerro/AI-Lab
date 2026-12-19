@@ -71,7 +71,7 @@ export interface Preferenze {
   readonly notifiche: boolean;
   /** La lingua dell'interfaccia; «sistema» segue quella di Windows. */
   readonly lingua: SceltaLingua;
-  /** Come si aprono le sessioni Claude Code da ora in poi: terminale (la CLI) o chat. */
+  /** Come si aprono le sessioni Claude Code da ora in poi: in chat, o nel terminale (la CLI) se lo si sceglie. */
   readonly interfacciaClaude: InterfacciaClaude;
   readonly terminale: Terminale;
 }
@@ -132,7 +132,7 @@ export function preferenzeDa(salvate: Readonly<Record<string, string>>): Prefere
     percorsi: { claude: salvate['percorso.claude'] ?? '', codex: salvate['percorso.codex'] ?? '', shell: salvate['percorso.shell'] ?? '' },
     notifiche: salvate['notifiche'] !== 'no',
     lingua: eSceltaLingua(salvate['lingua'] ?? '') ? (salvate['lingua'] as SceltaLingua) : 'sistema',
-    interfacciaClaude: salvate['claude.interfaccia'] === 'chat' ? 'chat' : 'terminale',
+    interfacciaClaude: salvate['claude.interfaccia'] === 'terminale' ? 'terminale' : 'chat',
     terminale: { carattere: salvate['terminale.carattere'] ?? '', ...t },
   };
 }

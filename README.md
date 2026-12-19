@@ -17,11 +17,11 @@
   <img src=".github/readme/hero.jpg" alt="The AI Lab window: the project tree with its sessions on the left, a Claude Code session in the centre." width="880">
 </p>
 
-AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions in one window. Each session is a real terminal and belongs to a project, which is a Git repository with its worktrees. For Claude Code sessions it shows the state (working, waiting for you, turn finished), token usage and the files the session changed, and it lets you commit them without leaving the window.
+AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions in one window. Each session belongs to a project, which is a Git repository with its worktrees. A Claude Code session opens as a chat, or as the CLI in a real terminal if you choose so in the settings; Codex and PowerShell sessions are real terminals. For Claude Code sessions it shows the state (working, waiting for you, turn finished), token usage and the files the session changed, and it lets you commit them without leaving the window.
 
 ## Install
 
-Version 0.2.1 (19 Dec 2026) ships for 64-bit Windows as an NSIS installer.
+Version 0.3.0 (19 Dec 2026) ships for 64-bit Windows as an NSIS installer.
 
 <p>
   <a href="https://github.com/RobyFerro/AI-Lab/releases/latest"><img src="https://img.shields.io/badge/Download-AI%20Lab%20for%20Windows-0078D4?style=for-the-badge" alt="Download AI Lab for Windows"></a>
@@ -52,6 +52,8 @@ npm run dev
 ```mermaid
 flowchart LR
     U[You] --> T[Terminal tab<br/>claude, codex, powershell]
+    U --> C[Chat tab<br/>claude -p, stream-json]
+    C -->|messages, tool calls,<br/>permission requests| H
     T -->|hooks: SessionStart, UserPromptSubmit,<br/>PreToolUse, PostToolUse, Notification, Stop| H[AI Lab<br/>session state]
     H --> N[Tree, tabs,<br/>Windows notification]
     L[Claude Code logs<br/>~/.claude/projects/*.jsonl] --> R[Report<br/>tokens, context, actions]
@@ -59,12 +61,13 @@ flowchart LR
     B[Browser pane] <-->|MCP server ailab-browser| T
 ```
 
-AI Lab starts each agent inside a pseudo-terminal (node-pty and ConPTY), so what you see is the agent's own interface with its own commands and shortcuts. For Claude Code it adds a settings file with `--settings` that registers six hooks; each hook sends one event to AI Lab over a named pipe, and the session moves between states. Your `~/.claude/settings.json` is not touched. Usage numbers are read from the `.jsonl` logs Claude Code already writes, and Git operations run the `git` command you have installed.
+In a terminal tab AI Lab starts the agent inside a pseudo-terminal (node-pty and ConPTY), so what you see is the agent's own interface with its own commands and shortcuts. For Claude Code it adds a settings file with `--settings` that registers six hooks; each hook sends one event to AI Lab over a named pipe, and the session moves between states. In a chat tab there is no terminal: AI Lab runs `claude -p --input-format stream-json --output-format stream-json --permission-prompt-tool stdio`, draws the conversation from the events Claude Code prints, and sends back your messages and your answers to its permission requests. Your `~/.claude/settings.json` is not touched. Usage numbers are read from the `.jsonl` logs Claude Code already writes, and Git operations run the `git` command you have installed.
 
 ## Features
 
 - **State next to every session.** Working, waiting for you, turn finished. A session stopped on a permission prompt or a question raises a Windows notification when AI Lab is not in the foreground; clicking it opens that session. See [Sessions](#sessions).
-- **Real terminals, side by side.** No layer on top of the CLI. Up to four sessions in the same view (`Ctrl+\`).
+- **Chat or terminal for Claude Code.** A conversation with permission requests, diffs and subagents you can open, or the CLI itself in a real terminal. See [Chat](#chat).
+- **Side by side.** Up to four sessions in the same view (`Ctrl+\`).
 - **Pick up where you left off.** Closing AI Lab ends the processes; reopening it brings back the tabs and restarts the sessions that were running, and Claude Code resumes each conversation with `--resume`.
 - **Session report.** Input and output tokens, cache, context window in use, tokens per turn, last actions and subagents, updated while the agent works. See [Report](#report).
 - **Files and commits per session.** The files this session changed, line-by-line diffs, a built-in editor, commit and push, pull, restore, and history with the branch graph. See [Files and Git](#files-and-git).
@@ -84,11 +87,23 @@ A session runs `claude`, `codex` or `powershell.exe` in the project folder or in
 | ● | **Waiting for you** | It needs an answer or a permission. |
 | ✓ | **Turn finished** | It is done and waits for the next request. |
 
+## Chat
+
+A Claude Code session opens as a chat unless you pick **Terminal** under Settings › Agents › Claude Code interface. The choice applies the next time a session starts: stop a session and resume it to move it from one to the other.
+
+- **Conversation.** Text as it arrives, each tool call with its input and output, questions with their options. `Esc` stops the turn. When a session is reopened, the history is read from the end of its `.jsonl` log.
+- **Permission requests** appear above the message box with the choices Claude Code proposes (keys `1`, `2`, `3`); you can refuse and say why.
+- **File changes.** `Edit` and `Write` are shown as in the CLI: line numbers, removed lines in red and added lines in green, changed words marked, syntax highlighted by Shiki with the VS Code grammars. Changes longer than 400 lines are cut.
+- **Subagents and workflows.** A line shows what each one is doing, with tool uses, tokens and duration; click it to read its steps. A workflow lists its agents by phase.
+- **Status bar.** Model, effort, context in use, project and branch, session duration, account, and the usage limits Claude Code reports with their reset time.
+
+Limits: images cannot be attached; `MultiEdit` changes have no line numbers and `NotebookEdit` is shown as raw data. For anything the chat lacks, switch the session to the terminal.
+
 ## Report
 
 <p align="center"><img src=".github/readme/report.jpg" alt="The Report panel next to the terminal: tokens, context window, tokens per turn and latest actions." width="720"></p>
 
-For each Claude Code session AI Lab reads the `.jsonl` files in `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) incrementally and shows input and output tokens, cache reads and writes, the share of the context window in use, tokens per turn, the last five actions and subagent usage. Cost and subscription limits are not shown: there is no reliable local source for them.
+For each Claude Code session AI Lab reads the `.jsonl` files in `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) incrementally and shows input and output tokens, cache reads and writes, the share of the context window in use, tokens per turn, the last five actions and subagent usage. Cost is not shown: there is no reliable local source for it. Subscription limits appear only in the status bar of the chat, where Claude Code itself reports them.
 
 ## Files and Git
 
@@ -124,8 +139,8 @@ The interface is available in English and Italian. By default it follows the Win
 
 - **Its own data** in `%APPDATA%\ade`: projects, sessions, preferences (SQLite).
 - **Per-session files** in `%TEMP%\ade`: the hook settings and MCP configuration passed to Claude Code.
-- **Claude Code's logs**, read only, for the report.
-- **Your repositories**, only through Git when you create a worktree, commit, pull, push or restore a file.
+- **Claude Code's logs**, read only, for the report and the chat history.
+- **Your repositories**, through Git when you create a worktree, commit, pull, push or restore a file. In a chat AI Lab also reads the file Claude Code asks to change, to show the change with its line numbers.
 
 AI Lab has no server, no account and no telemetry, and it does not update itself. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you pull or push, and from the pages opened in the browser pane.
 

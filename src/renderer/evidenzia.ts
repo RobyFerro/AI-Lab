@@ -11,6 +11,13 @@ export type RigaColorata = readonly Pezzo[];
 /** Sopra questi limiti il file resta testo semplice: colorarlo bloccherebbe l'interfaccia. */
 export const LIMITE_CARATTERI = 300_000;
 export const LIMITE_RIGHE = 8_000;
+/**
+ * Shiki lascia senza colori il resto di una riga se ci mette più di mezzo secondo. La prima riga di una lingua appena caricata
+ * può sforarlo a macchina carica (le sue espressioni si preparano lì), e il risultato monco resterebbe ricordato:
+ * ai testi brevi, che non possono bloccare l'interfaccia a lungo, si dà più tempo.
+ */
+const TESTO_BREVE = 20_000;
+const TEMPO_RIGA_BREVE_MS = 4_000;
 
 type Caricatore = () => Promise<unknown>;
 const LINGUE: Record<string, { nome: string; carica: Caricatore }> = {};
@@ -87,7 +94,7 @@ export async function colora(testo: string, percorso: string): Promise<RigaColor
   if (gia) return gia;
   try {
     const { h, nome } = await pronto(est);
-    const token: ThemedToken[][] = h.codeToTokensBase(testo, { lang: nome, theme: TEMA });
+    const token: ThemedToken[][] = h.codeToTokensBase(testo, { lang: nome, theme: TEMA, ...(testo.length <= TESTO_BREVE ? { tokenizeTimeLimit: TEMPO_RIGA_BREVE_MS } : {}) });
     const risultato = token.map((riga) => riga.map((t) => ({ testo: t.content, ...(t.color ? { colore: t.color } : {}), ...((t.fontStyle ?? 0) & 1 ? { corsivo: true } : {}) })));
     if (ricordati.size > 20) ricordati.delete(ricordati.keys().next().value!);
     ricordati.set(chiave, risultato);

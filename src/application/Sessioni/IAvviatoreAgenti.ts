@@ -1,4 +1,5 @@
 import type { Sessione } from '../../domain/Sessioni/Aggregates/Sessione';
+import type { InterfacciaClaude } from '../../domain/Shared/Agente';
 import type { Result } from '../Common/Results/Result';
 
 /**
@@ -6,6 +7,9 @@ import type { Result } from '../Common/Results/Result';
  * (anche salvata) e la presentation lo traduce. Gli altri motivi arrivano dall'agente e si mostrano come sono.
  */
 export const ATTESA_FIDUCIA_CARTELLA = 'ailab:fiducia-cartella';
+/** In chat: l'agente aspetta il permesso per uno strumento (segue il nome dello strumento) o la risposta a una sua domanda. */
+export const ATTESA_PERMESSO = 'ailab:permesso:';
+export const ATTESA_DOMANDA = 'ailab:domanda';
 
 export interface EsitoAvvio {
   /** L'agente parte fermo su una domanda all'utente: ATTESA_FIDUCIA_CARTELLA o il testo dell'agente. */
@@ -20,6 +24,8 @@ export interface OpzioniAvvio {
   readonly programma?: string;
   /** Le opzioni di Claude risolte sui tre livelli (null: variabile da togliere). */
   readonly ambiente?: Readonly<Record<string, string | null>>;
+  /** Solo Claude Code: la CLI in un terminale (predefinito) o la chat. */
+  readonly interfaccia?: InterfacciaClaude;
 }
 
 /** Avvia e ferma il processo di una sessione. L'uscita del processo torna come evento RegistraEventoAgente. */

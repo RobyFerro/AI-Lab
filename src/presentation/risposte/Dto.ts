@@ -3,7 +3,7 @@ import type { AppError } from '../../application/Common/Errors/AppError';
 import type { ReportVista } from '../../application/Consumi/ReportVista';
 import type { HarnessVista } from '../../application/Harness/Queries/Harness/HarnessQuery';
 import type { ProgettoCreato } from '../../application/Progetti/Commands/CreaProgetto/CreaProgettoCommand';
-import { ATTESA_FIDUCIA_CARTELLA } from '../../application/Sessioni/IAvviatoreAgenti';
+import { ATTESA_DOMANDA, ATTESA_FIDUCIA_CARTELLA, ATTESA_PERMESSO } from '../../application/Sessioni/IAvviatoreAgenti';
 import type { SessioneVista } from '../../application/Sessioni/SessioneVista';
 import type { WorktreeCreato } from '../../application/Versioni/Commands/CreaWorktree/CreaWorktreeCommand';
 import type { EsitoRimozione } from '../../application/Versioni/Commands/RimuoviWorktree/RimuoviWorktreeCommand';
@@ -19,8 +19,16 @@ function erroreInTesto(e: AppError, separa: string): string {
   return d.descrizione ? `${d.messaggio}${separa}${d.descrizione}` : d.messaggio;
 }
 
+/** Perché la sessione aspetta: i codici di AI Lab diventano una frase, il testo che viene dall'agente resta com'è. */
+function motivoTradotto(motivo: string | null): string | null {
+  if (motivo === ATTESA_FIDUCIA_CARTELLA) return t('avvisi:attesa.fiduciaCartella');
+  if (motivo === ATTESA_DOMANDA) return t('avvisi:attesa.domanda');
+  if (motivo?.startsWith(ATTESA_PERMESSO)) return t('avvisi:attesa.permesso', { strumento: motivo.slice(ATTESA_PERMESSO.length) });
+  return motivo;
+}
+
 export function sessioneDto(s: SessioneVista): SessioneDto {
-  return { ...s, motivo: s.motivo === ATTESA_FIDUCIA_CARTELLA ? t('avvisi:attesa.fiduciaCartella') : s.motivo } as SessioneDto;
+  return { ...s, motivo: motivoTradotto(s.motivo) } as SessioneDto;
 }
 
 export function reportDto(r: ReportVista): ReportDto {

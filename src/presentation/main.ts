@@ -19,6 +19,7 @@ import { registraIngressiAmbiente } from './ingressi/AmbienteIngressi';
 import { Canali } from './contracts/api';
 import { registraTrasportoTerminale } from './trasporto/TrasportoTerminale';
 import { registraTrasportoBrowser } from './trasporto/TrasportoBrowser';
+import { registraTrasportoChat } from './trasporto/TrasportoChat';
 import { BrowserSessioni } from './browser/BrowserSessioni';
 import { PreferenzeQuery } from '../application/Preferenze/Queries/Preferenze/PreferenzeQuery';
 import type { Preferenze } from '../application/Preferenze/PreferenzeCorrenti';
@@ -93,6 +94,11 @@ app.whenReady().then(async () => {
   registraIngressiAmbiente(mediator);
   registraTrasportoTerminale(infra.terminali, () => finestra);
   registraTrasportoBrowser(browser);
+  // Lo storico di una sessione ferma si rilegge dal registro della sua conversazione, se è già partita.
+  registraTrasportoChat(infra.chat, () => finestra, (id) => {
+    const d = porte.repositorySessioni.trova(id)?.istantanea;
+    return d && d.agente === 'claude' && d.giaAvviata ? { cartella: d.cartella, idConversazione: d.idConversazione } : undefined;
+  });
 
   finestra = creaFinestra();
   finestra.on('resize', () => browser.riposiziona());

@@ -1,0 +1,698 @@
+import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import { readFile, stat } from 'node:fs/promises';
+import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { StringDecoder } from 'node:string_decoder';
+import type { IChat, InfoChat, LimiteChat, OrigineChat, RifAgenteChat, RispostaChat, StatoChat, VoceChat } from '../../../application/Sessioni/IChat';
+import { nomeModello } from '../../../domain/Consumi/Policies/Finestra';
+import type { EventoAgente } from '../../../domain/Sessioni/Policies/CicloStato';
+import { ATTESA_DOMANDA, ATTESA_PERMESSO } from '../../../application/Sessioni/IAvviatoreAgenti';
+import { cartellaClaude } from '../../Common/CartelleAgenti';
+import { nomeCartellaRegistri } from '../../Consumi/LettoreConversazioniClaude';
+import { lanciaClaude, type LanciaPilota, type ProcessoPilota } from '../Agenti/PilotaBrowser';
+import { attivitaDaStatoWorkflow, domandeDa, dettaglioStrumento, RIFIUTO_SENZA_MOTIVO, rifiutoConMotivo, sintesiStrumento, TrascrizioneChat } from './TrascrizioneChat';
+import { dettaglioSulFile } from './ModificheChat';
+
+/**
+ * Le opzioni che fanno di Claude Code il motore di una chat: messaggi in ingresso e in uscita come righe JSON,
+ * il testo a pezzi mentre arriva, e le richieste di permesso girate ad AI Lab (stdio) invece che negate.
+ * Vanno davanti a quelle della sessione (--resume/--session-id, --settings, --mcp-config, --model, argomenti dell'utente).
+ */
+export const ARGOMENTI_CHAT: readonly string[] = ['-p', '--input-format', 'stream-json', '--output-format', 'stream-json', '--verbose', '--include-partial-messages', '--permission-prompt-tool', 'stdio'];
+
+/** Quanto della fine del registro si rilegge per lo storico: i registri arrivano a centinaia di MB. */
+const CODA_REGISTRO = 2 * 1024 * 1024;
+/** Ogni quanto si consegna all'interfaccia il testo che arriva a pezzi. */
+const INTERVALLO_FLUSSO_MS = 50;
+/** Ogni quanto si consegna l'avanzamento di un subagent o di un workflow: Claude Code lo racconta molte volte al secondo. */
+const INTERVALLO_AVANZAMENTO_MS = 300;
+/** A turno concluso, i lavori in background tengono la sessione «al lavoro»: un segnale ogni tanto, non a ogni passo. */
+const INTERVALLO_SEGNO_MS = 2_000;
+/** Finiti i lavori in background Claude Code di solito riparte da solo per dire com'è andata: se non lo fa, il turno è concluso. */
+const ATTESA_FINE_MS = 2_500;
+
+/** La forma degli identificativi di Claude Code (sessioni, agenti, corse di workflow): con questi si compongono percorsi. */
+const ID = /^[A-Za-z0-9_-]{1,120}$/;
+/**
+ * I registri degli agenti pesano: ogni passo porta con sé allegati di servizio (centinaia di KB per una sola lettura).
+ * Si leggono a blocchi tenendo solo i messaggi, e a ogni rilettura solo ciò che si è aggiunto.
+ */
+const BLOCCO_LETTURA = 1024 * 1024;
+const MAX_REGISTRO_AGENTE = 64 * 1024 * 1024;
+const MAX_RIGA_AGENTE = 4 * 1024 * 1024;
+const MAX_LETTORI = 6;
+const MAX_STATO_WORKFLOW = 8 * 1024 * 1024;
+
+/** La richiesta con cui AI Lab si presenta: la risposta dice l'account e i modelli. */
+const ID_PRESENTAZIONE = 'ailab-init';
+/** Le letture per la barra informativa: id = prefisso + cosa + '-' + numero. */
+const PREFISSO_LETTURA = 'ailab-leggi-';
+type Lettura = 'impostazioni' | 'contesto' | 'consumi';
+const SOTTOTIPO: Readonly<Record<Lettura, string>> = { impostazioni: 'get_settings', contesto: 'get_context_usage', consumi: 'get_usage' };
+/** I consumi sono dell'account e leggerli costa qualche secondo: al più una volta al minuto. */
+const INTERVALLO_CONSUMI_MS = 60_000;
+/** A turno in corso il contesto si rilegge al più ogni tanto. */
+const INTERVALLO_CONTESTO_MS = 10_000;
+interface Soglie { readonly attenzione: number; readonly critico: number }
+const SOGLIE: Soglie = { attenzione: 75, critico: 90 };
+const ORDINE: Readonly<Record<LimiteChat['tipo'], number>> = { sessione: 0, settimana: 1, modello: 2 };
+
+// Le risposte di Claude Code non sono documentate: ogni campo si legge col suo tipo o non si legge.
+const oggetto = (x: unknown): Record<string, unknown> => (x && typeof x === 'object' && !Array.isArray(x) ? (x as Record<string, unknown>) : {});
+const testo = (x: unknown, massimo = 200): string => (typeof x === 'string' ? x.slice(0, massimo) : '');
+const numero = (x: unknown): number | undefined => (typeof x === 'number' && Number.isFinite(x) ? x : undefined);
+
+/** Che cosa vuol dire «sempre» per una richiesta di permesso: dipende da ciò che Claude Code propone per non chiedere più. */
+function sempreDa(suggerimenti: unknown): '' | 'regola' | 'modifiche' | 'altro' {
+  const s = Array.isArray(suggerimenti) ? suggerimenti.map(oggetto) : [];
+  if (s.length === 0) return '';
+  if (s.every((x) => x['type'] === 'addRules')) return 'regola';
+  if (s.every((x) => x['type'] === 'setMode' && x['mode'] === 'acceptEdits')) return 'modifiche';
+  return 'altro';
+}
+
+/** Un limite nelle unità di AI Lab: percento intero 0–100 e istante ISO, da qualunque forma arrivi. */
+function limite(tipo: LimiteChat['tipo'], nome: string, percentuale: number, scadeMs: number, soglie: Soglie): LimiteChat {
+  const percento = Math.max(0, Math.min(100, Math.round(percentuale)));
+  const scade = Number.isFinite(scadeMs) && scadeMs > 0 && scadeMs < 8.64e15 ? new Date(scadeMs).toISOString() : null;
+  return { tipo, nome, percento, scade, gravita: percento >= soglie.critico ? 'critico' : percento >= soglie.attenzione ? 'attenzione' : 'normale' };
+}
+
+/** I limiti dalla risposta di get_usage (percento e data ISO): se ne prendono percentuale, scadenza e nome, il resto si lascia. */
+export function limitiDaConsumi(risposta: Record<string, unknown>): { limiti: LimiteChat[]; soglie: Soglie } {
+  const rl = oggetto(risposta['rate_limits']);
+  const m = oggetto(rl['meter']);
+  const soglie = { attenzione: numero(m['warning']) ?? SOGLIE.attenzione, critico: numero(m['critical']) ?? SOGLIE.critico };
+  const limiti: LimiteChat[] = [];
+  for (const v of Array.isArray(rl['limits']) ? rl['limits'] : []) {
+    const o = oggetto(v);
+    const valore = numero(o['percent_precise']) ?? numero(o['percent']);
+    const tipo = o['kind'] === 'session' ? 'sessione' : o['kind'] === 'weekly_all' ? 'settimana' : o['kind'] === 'weekly_scoped' ? 'modello' : undefined;
+    if (valore === undefined || !tipo) continue;
+    const ambito = oggetto(o['scope']);
+    const nome = tipo === 'modello' ? testo(oggetto(ambito['model'])['display_name'], 40) || testo(oggetto(ambito['surface'])['display_name'], 40) || testo(o['scope_key'], 40) : '';
+    if (tipo === 'modello' && !nome) continue;
+    limiti.push(limite(tipo, nome, valore, Date.parse(testo(o['resets_at'])), soglie));
+  }
+  return { limiti, soglie };
+}
+
+/** Le finestre di 5 ore e 7 giorni che accompagnano ogni chiamata (frazione 0–1 e secondi). Il limite per modello qui ha una chiave opaca: si aggiorna solo da get_usage. */
+export function limitiDaEvento(info: Record<string, unknown>, soglie: Soglie = SOGLIE): LimiteChat[] {
+  const finestre = oggetto(info['unifiedWindows']);
+  const out: LimiteChat[] = [];
+  for (const [chiave, tipo] of [['five_hour', 'sessione'], ['seven_day', 'settimana']] as const) {
+    const o = oggetto(finestre[chiave]);
+    const frazione = numero(o['utilization']);
+    if (frazione !== undefined) out.push(limite(tipo, '', frazione * 100, (numero(o['resetsAt']) ?? NaN) * 1000, soglie));
+  }
+  return out;
+}
+
+/** Il registro di Claude Code di una conversazione. */
+export function percorsoRegistro(cartella: string, idConversazione: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
+  return join(cartellaClaude(env as NodeJS.ProcessEnv), 'projects', nomeCartellaRegistri(cartella), idConversazione + '.jsonl');
+}
+
+/** Le righe della fine di un registro (la prima, tagliata a metà, si scarta). Vuoto se il file non c'è. */
+export function leggiCodaRegistro(percorso: string, massimo = CODA_REGISTRO): string[] {
+  let fd: number | undefined;
+  try {
+    const size = statSync(percorso).size;
+    const n = Math.min(size, massimo);
+    fd = openSync(percorso, 'r');
+    const buf = Buffer.alloc(n);
+    const letti = readSync(fd, buf, 0, n, size - n);
+    let t = buf.subarray(0, letti).toString('utf8');
+    if (size > n) t = t.slice(t.indexOf('\n') + 1);
+    return t.split('\n').filter((r) => r.trim());
+  } catch {
+    return [];
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
+/** cartellaAgenti: la cartella che Claude Code tiene accanto al registro (stesso nome, senza .jsonl), con subagent e workflow. */
+export function storicoDaRegistro(righe: readonly string[], cartellaAgenti = ''): VoceChat[] {
+  const t = new TrascrizioneChat();
+  for (const r of righe) {
+    let m: unknown;
+    try { m = JSON.parse(r); } catch { continue; }
+    if (m && typeof m === 'object') t.riga(m as Record<string, unknown>, true);
+  }
+  t.chiudiAperti();
+  return cartellaAgenti ? t.elenco().map((v) => conWorkflowSalvato(v, cartellaAgenti)) : t.elenco();
+}
+
+/** Di un workflow il registro dice solo che è partito: com'è andato sta nel file che Claude Code gli tiene accanto. */
+function conWorkflowSalvato(v: VoceChat, cartellaAgenti: string): VoceChat {
+  if (v.tipo !== 'strumento' || v.attivita?.tipo !== 'workflow' || !ID.test(v.attivita.rif)) return v;
+  try {
+    const f = join(cartellaAgenti, 'workflows', v.attivita.rif + '.json');
+    if (statSync(f).size > MAX_STATO_WORKFLOW) return v;
+    return { ...v, attivita: attivitaDaStatoWorkflow(v.attivita, JSON.parse(readFileSync(f, 'utf8'))) };
+  } catch {
+    return v;
+  }
+}
+
+/** Una riga del registro di un agente, se è un messaggio. Allegati e richieste di servizio si scartano prima di leggerli. */
+function messaggioDiRegistro(r: string): Record<string, unknown> | undefined {
+  if (!r || r.length > MAX_RIGA_AGENTE) return undefined;
+  const testa = r.slice(0, 300);
+  if (testa.includes('"attachment":') || /^\{"type":"(?!user"|assistant")/.test(testa)) return undefined;
+  try {
+    const m = JSON.parse(r) as Record<string, unknown> | null;
+    return m && typeof m === 'object' && (m['type'] === 'user' || m['type'] === 'assistant') ? m : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Un registro di agente già letto fin qui: alla prossima lettura si aggiunge solo il nuovo. */
+interface Lettore { letti: number; resto: string; aMeta: boolean; readonly decodifica: StringDecoder; readonly trascrizione: TrascrizioneChat }
+
+/** Oltre questa misura un file non si rilegge per mostrare una modifica: resta la forma senza numeri di riga. */
+const MAX_FILE_MODIFICA = 2 * 1024 * 1024;
+/** Il file com'è adesso: undefined se non c'è, null se non si può o non conviene leggerlo. */
+export type LeggiFile = (percorso: string) => Promise<string | undefined | null>;
+async function leggiFileDaModificare(percorso: string): Promise<string | undefined | null> {
+  try {
+    const s = await stat(percorso);
+    if (!s.isFile() || s.size > MAX_FILE_MODIFICA) return null;
+    const t = await readFile(percorso, 'utf8');
+    return t.includes(String.fromCharCode(0)) ? null : t;
+  } catch (e) {
+    return (e as NodeJS.ErrnoException).code === 'ENOENT' ? undefined : null;
+  }
+}
+
+interface InSospeso { readonly strumento: string; readonly input: Record<string, unknown>; readonly suggerimenti: unknown }
+interface Conversazione {
+  processo?: ProcessoPilota;
+  readonly trascrizione: TrascrizioneChat;
+  readonly inSospeso: Map<string, InSospeso>;
+  /** Messaggi mandati e non ancora conclusi (Claude Code li mette in coda). */
+  turni: number;
+  /** Fermata dall'utente: l'esito «non riuscito» del turno non è un errore da mostrare. */
+  fermata: boolean;
+  richieste: number;
+  /** Ciò che Claude Code ha detto di sé: solo i campi della barra, mai le risposte intere (le impostazioni portano l'ambiente). */
+  readonly dati: DatiProcesso;
+  readonly chieste: Set<Lettura>;
+  /** Letture a cui Claude Code ha risposto con un errore: non si richiedono più, il dato non si mostra. */
+  readonly nonServite: Set<Lettura>;
+  contestoChiesto: number;
+  annunciata: string;
+  /** La cartella accanto al registro della conversazione, dove Claude Code tiene i registri di subagent e workflow. Vuota se non si sa. */
+  base: string;
+  /** La cartella in cui lavora la sessione: da lì si risolvono i percorsi non assoluti. */
+  readonly cartella: string;
+  /** Lavori che continuano in background (li conta Claude Code). */
+  inSfondo: number;
+  /** È in corso un turno partito da solo: Claude Code riprende quando un lavoro in background finisce. */
+  daSolo: boolean;
+  /** Lo strumento del subagent che l'interfaccia sta guardando: i suoi passi le arrivano man mano. */
+  guardato: string;
+  /** Gli strumenti con un lavoro già consegnati una volta: i loro avanzamenti possono aspettare. */
+  readonly avanzano: Set<string>;
+  segnoSfondo: number;
+  attesaFine?: ReturnType<typeof setTimeout>;
+}
+interface DatiProcesso {
+  modello: string;
+  /** Id del modello → nome che gli dà Claude Code. */
+  readonly modelli: Map<string, string>;
+  effort: string;
+  modalita: string;
+  contesto: InfoChat['contesto'];
+  account: InfoChat['account'];
+  versione: string;
+  readonly avviataIl: string;
+}
+interface Consumi { limiti: LimiteChat[]; soglie: Soglie; chiesti: number }
+
+export interface AvvioChat {
+  readonly programma: string;
+  readonly argomenti: readonly string[];
+  readonly cartella: string;
+  readonly ambiente: Readonly<Record<string, string | undefined>>;
+  /** Il registro da cui rileggere lo storico (conversazione ripresa). */
+  readonly registro?: string;
+  /** Il registro della conversazione, anche se nuova: accanto ci sono quelli di subagent e workflow. */
+  readonly conversazione?: string;
+}
+
+/**
+ * Le chat delle sessioni Claude Code aperte in chat: un processo Claude Code per sessione, che vive quanto la sessione.
+ * Gli stati della sessione arrivano dagli hook come nel terminale; qui si aggiungono quelli che gli hook non dicono
+ * (la richiesta di permesso, girata ad AI Lab invece che mostrata nella CLI).
+ */
+export class ChatClaude implements IChat {
+  private readonly conversazioni = new Map<string, Conversazione>();
+  private readonly ascoltaVoci: ((id: string, v: VoceChat, padre: string) => void)[] = [];
+  private readonly ascoltaStati: ((id: string, s: StatoChat) => void)[] = [];
+  private readonly inArrivo = new Map<string, { id: string; voce: VoceChat; padre: string }>();
+  private readonly lenti = new Map<string, { id: string; voce: VoceChat; padre: string }>();
+  private orologioLento: ReturnType<typeof setTimeout> | undefined;
+  private readonly lettori = new Map<string, Lettore>();
+  private readonly ascoltaInfo: ((id: string, i: InfoChat) => void)[] = [];
+  /** I consumi sono dell'account, non della sessione: una lettura serve tutte le chat dello stesso account. */
+  private readonly consumi = new Map<string, Consumi>();
+  private orologio: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private readonly eventi: (idSessione: string, e: EventoAgente) => void, private readonly lancia: LanciaPilota = lanciaClaude, private readonly adesso: () => number = Date.now, private readonly leggi: LeggiFile = leggiFileDaModificare) {}
+
+  avvia(idSessione: string, a: AvvioChat, suUscita: (codice: number | null, dettaglio: string) => void): void {
+    this.chiudi(idSessione);
+    const base = (a.conversazione ?? a.registro ?? '').replace(/\.jsonl$/, '');
+    const trascrizione = new TrascrizioneChat((v, padre) => this.consegna(idSessione, v, padre));
+    // Lo storico prima del processo: le righe nuove si aggiungono dopo.
+    if (a.registro) for (const v of storicoDaRegistro(leggiCodaRegistro(a.registro), base)) trascrizione.metti(v);
+    const dati: DatiProcesso = { modello: '', modelli: new Map(), effort: '', modalita: '', contesto: null, account: null, versione: '', avviataIl: new Date(this.adesso()).toISOString() };
+    const c: Conversazione = { trascrizione, cartella: a.cartella, inSospeso: new Map(), turni: 0, fermata: false, richieste: 0, dati, chieste: new Set(), nonServite: new Set(), contestoChiesto: 0, annunciata: '', base, inSfondo: 0, daSolo: false, guardato: '', avanzano: new Set(), segnoSfondo: 0 };
+    this.conversazioni.set(idSessione, c);
+    c.processo = this.lancia({ programma: a.programma, fileMcp: '', ambiente: a.ambiente }, a.argomenti, a.cartella, {
+      riga: (r) => { if (this.conversazioni.get(idSessione) === c) this.suRiga(idSessione, c, r); },
+      fine: (dettaglio, codice) => {
+        if (this.conversazioni.get(idSessione) !== c) return;
+        this.svuota();
+        this.svuotaLenti();
+        if (c.attesaFine) clearTimeout(c.attesaFine);
+        this.conversazioni.delete(idSessione);
+        suUscita(codice ?? null, dettaglio);
+      },
+    });
+    this.scrivi(c, { type: 'control_request', request_id: ID_PRESENTAZIONE, request: { subtype: 'initialize' } });
+  }
+
+  eVivo(idSessione: string): boolean { return this.conversazioni.has(idSessione); }
+
+  /** Chiude il processo (la sessione si ferma). */
+  chiudi(idSessione: string): void { this.conversazioni.get(idSessione)?.processo?.chiudi(); }
+  chiudiTutti(): void { for (const id of [...this.conversazioni.keys()]) this.chiudi(id); }
+
+  invia(idSessione: string, testo: string): boolean {
+    const c = this.conversazioni.get(idSessione);
+    if (!c || !testo.trim()) return false;
+    c.trascrizione.utente(testo);
+    c.turni++;
+    c.fermata = false;
+    this.scrivi(c, { type: 'user', message: { role: 'user', content: testo } });
+    this.stato(idSessione, c);
+    this.eventi(idSessione, { tipo: 'prompt' });
+    return true;
+  }
+
+  rispondi(idSessione: string, idVoce: string, r: RispostaChat): void {
+    const c = this.conversazioni.get(idSessione);
+    const s = c?.inSospeso.get(idVoce);
+    const v = c?.trascrizione.trova(idVoce);
+    if (!c || !s || !v) return;
+    c.inSospeso.delete(idVoce);
+    let risposta: Record<string, unknown>;
+    if (r.tipo === 'nega') risposta = { behavior: 'deny', message: r.messaggio?.trim() ? rifiutoConMotivo(r.messaggio.trim()) : RIFIUTO_SENZA_MOTIVO };
+    else if (r.tipo === 'rispondi') risposta = { behavior: 'allow', updatedInput: { ...s.input, answers: r.risposte } };
+    else risposta = { behavior: 'allow', updatedInput: s.input, ...(r.sempre && Array.isArray(s.suggerimenti) && s.suggerimenti.length ? { updatedPermissions: s.suggerimenti } : {}) };
+    this.scrivi(c, { type: 'control_response', response: { subtype: 'success', request_id: idVoce, response: risposta } });
+    if (v.tipo === 'permesso') c.trascrizione.metti({ ...v, stato: r.tipo === 'nega' ? 'negato' : r.tipo === 'consenti' && r.sempre ? 'consentito-sempre' : 'consentito' });
+    else if (v.tipo === 'domanda') c.trascrizione.metti({ ...v, stato: 'risposta', risposte: r.tipo === 'rispondi' ? r.risposte : {} });
+    else if (v.tipo === 'piano') c.trascrizione.metti({ ...v, stato: r.tipo === 'nega' ? 'respinto' : 'approvato' });
+    // Risposto: l'agente riprende a lavorare (ti-aspetta → al-lavoro).
+    this.eventi(idSessione, { tipo: 'strumento' });
+  }
+
+  ferma(idSessione: string): void {
+    const c = this.conversazioni.get(idSessione);
+    // Si ferma il turno in corso e, con lui, i lavori in background: Claude Code li arresta anche a turno concluso.
+    if (!c || (this.libero(c) && c.inSfondo === 0)) return;
+    c.fermata = true;
+    this.scrivi(c, { type: 'control_request', request_id: 'ailab-stop-' + ++c.richieste, request: { subtype: 'interrupt' } });
+    this.annullaSospesi(c);
+  }
+
+  storico(idSessione: string, origine?: OrigineChat): { voci: VoceChat[]; occupato: boolean; inSfondo: number; info: InfoChat | null } {
+    const c = this.conversazioni.get(idSessione);
+    if (c) { this.svuota(); this.svuotaLenti(); return { voci: c.trascrizione.elenco(), occupato: !this.libero(c), inSfondo: c.inSfondo, info: this.infoDi(c) }; }
+    const registro = origine ? percorsoRegistro(origine.cartella, origine.idConversazione) : '';
+    return { voci: registro ? storicoDaRegistro(leggiCodaRegistro(registro), registro.replace(/\.jsonl$/, '')) : [], occupato: false, inSfondo: 0, info: null };
+  }
+
+  agente(idSessione: string, rif: RifAgenteChat, origine?: OrigineChat): VoceChat[] {
+    const c = this.conversazioni.get(idSessione);
+    if (c) {
+      // Da qui in poi i passi nuovi di questo subagent vanno all'interfaccia man mano. Gli agenti di un workflow non passano dal flusso: si rileggono.
+      c.guardato = rif.idCorsa ? '' : rif.idStrumento;
+      const viva = rif.idCorsa ? undefined : c.trascrizione.figlio(rif.idStrumento);
+      if (viva) {
+        this.svuota();
+        // Dal flusso non passa il compito che il subagent ha ricevuto: lo dice lo strumento che l'ha lanciato, e va per primo come nel suo registro.
+        const compito = c.trascrizione.strumento(rif.idStrumento)?.attivita?.compito ?? '';
+        return compito ? [{ tipo: 'utente', id: 'u-compito', testo: compito }, ...viva.elenco()] : viva.elenco();
+      }
+    }
+    const base = c?.base || (origine ? percorsoRegistro(origine.cartella, origine.idConversazione).replace(/\.jsonl$/, '') : '');
+    // Gli identificativi arrivano dall'interfaccia: il percorso si compone qui, e solo con quelli nella forma di Claude Code.
+    if (!base || !ID.test(rif.idAgente) || (rif.idCorsa !== '' && !ID.test(rif.idCorsa))) return [];
+    return this.leggiAgente(rif.idCorsa ? join(base, 'subagents', 'workflows', rif.idCorsa, 'agent-' + rif.idAgente + '.jsonl') : join(base, 'subagents', 'agent-' + rif.idAgente + '.jsonl'));
+  }
+
+  private leggiAgente(percorso: string): VoceChat[] {
+    let fd: number | undefined;
+    try {
+      const size = statSync(percorso).size;
+      let l = this.lettori.get(percorso);
+      if (!l || size < l.letti) {
+        // Un registro smisurato si legge dalla fine: i primi passi restano nel file.
+        const da = Math.max(0, size - MAX_REGISTRO_AGENTE);
+        l = { letti: da, resto: '', aMeta: da > 0, decodifica: new StringDecoder('utf8'), trascrizione: new TrascrizioneChat(undefined, 'agente') };
+      }
+      this.lettori.delete(percorso);
+      this.lettori.set(percorso, l);
+      if (this.lettori.size > MAX_LETTORI) this.lettori.delete(this.lettori.keys().next().value as string);
+      if (size > l.letti) {
+        fd = openSync(percorso, 'r');
+        const buf = Buffer.alloc(Math.min(BLOCCO_LETTURA, size - l.letti));
+        while (l.letti < size) {
+          const n = readSync(fd, buf, 0, Math.min(buf.length, size - l.letti), l.letti);
+          if (n <= 0) break;
+          l.letti += n;
+          let t = l.resto + l.decodifica.write(buf.subarray(0, n));
+          if (l.aMeta) {
+            // Si è partiti a metà di una riga: vale dalla prossima.
+            const i = t.indexOf('\n');
+            if (i < 0) { l.resto = ''; continue; }
+            t = t.slice(i + 1);
+            l.aMeta = false;
+          }
+          const righe = t.split('\n');
+          l.resto = righe.pop() ?? '';
+          // Una riga smisurata non è un messaggio: non la si tiene in attesa della sua fine.
+          if (l.resto.length > MAX_RIGA_AGENTE) { l.resto = ''; l.aMeta = true; }
+          for (const r of righe) { const m = messaggioDiRegistro(r); if (m) l.trascrizione.riga(m, true); }
+        }
+      }
+      return l.trascrizione.elenco();
+    } catch {
+      return [];
+    } finally {
+      if (fd !== undefined) closeSync(fd);
+    }
+  }
+
+  suVoce(a: (idSessione: string, voce: VoceChat, padre: string) => void): void { this.ascoltaVoci.push(a); }
+  suStato(a: (idSessione: string, stato: StatoChat) => void): void { this.ascoltaStati.push(a); }
+  suInfo(a: (idSessione: string, info: InfoChat) => void): void { this.ascoltaInfo.push(a); }
+
+  private infoDi(c: Conversazione): InfoChat {
+    const d = c.dati;
+    return {
+      modello: d.modello, nomeModello: d.modelli.get(d.modello) ?? nomeModello(d.modello || null) ?? '', effort: d.effort, modalita: d.modalita,
+      contesto: d.contesto, account: d.account, limiti: this.consumi.get(d.account?.email ?? '')?.limiti ?? [], avviataIl: d.avviataIl, versione: d.versione,
+    };
+  }
+
+  private annuncia(idSessione: string, c: Conversazione): void {
+    const info = this.infoDi(c);
+    const impronta = JSON.stringify(info);
+    if (impronta === c.annunciata) return;
+    c.annunciata = impronta;
+    for (const a of this.ascoltaInfo) a(idSessione, info);
+  }
+
+  private chiedi(c: Conversazione, cosa: Lettura): void {
+    if (c.chieste.has(cosa) || c.nonServite.has(cosa)) return;
+    c.chieste.add(cosa);
+    if (cosa === 'contesto') c.contestoChiesto = this.adesso();
+    this.scrivi(c, { type: 'control_request', request_id: PREFISSO_LETTURA + cosa + '-' + ++c.richieste, request: { subtype: SOTTOTIPO[cosa] } });
+  }
+
+  private consumiDi(c: Conversazione): Consumi {
+    const chiave = c.dati.account?.email ?? '';
+    let x = this.consumi.get(chiave);
+    if (!x) { x = { limiti: [], soglie: SOGLIE, chiesti: 0 }; this.consumi.set(chiave, x); }
+    return x;
+  }
+
+  private chiediConsumi(c: Conversazione): void {
+    const x = this.consumiDi(c);
+    if (x.chiesti && this.adesso() - x.chiesti < INTERVALLO_CONSUMI_MS) return;
+    if (c.chieste.has('consumi') || c.nonServite.has('consumi')) return;
+    x.chiesti = this.adesso();
+    this.chiedi(c, 'consumi');
+  }
+
+  /** I consumi nuovi vanno a tutte le chat dello stesso account. */
+  private annunciaConsumi(x: Consumi): void {
+    for (const [id, c] of this.conversazioni) if (this.consumi.get(c.dati.account?.email ?? '') === x) this.annuncia(id, c);
+  }
+
+  /** Le risposte alle richieste di AI Lab: la presentazione e le letture per la barra. Delle altre (l'interruzione) non serve nulla. */
+  private risposta(idSessione: string, c: Conversazione, m: Record<string, unknown>): void {
+    const r = oggetto(m['response']);
+    const id = testo(r['request_id']);
+    const riuscita = r['subtype'] === 'success';
+    const corpo = oggetto(r['response']);
+    const d = c.dati;
+    if (id === ID_PRESENTAZIONE) {
+      if (riuscita) {
+        const a = oggetto(corpo['account']);
+        const email = testo(a['email']);
+        d.account = email ? { email, organizzazione: testo(a['organization']), piano: testo(a['subscriptionType'], 60) } : null;
+        for (const x of Array.isArray(corpo['models']) ? corpo['models'] : []) {
+          const o = oggetto(x);
+          const modello = testo(o['resolvedModel']), nome = testo(o['displayName'], 60);
+          if (modello && nome && o['value'] !== 'default' && !d.modelli.has(modello)) d.modelli.set(modello, nome);
+        }
+        d.modalita = testo(corpo['current_permission_mode'], 40) || d.modalita;
+        d.versione = testo(corpo['claude_code_version'], 40) || d.versione;
+      }
+      this.chiedi(c, 'impostazioni');
+      this.chiedi(c, 'contesto');
+      this.chiediConsumi(c);
+    } else if (id.startsWith(PREFISSO_LETTURA)) {
+      const cosa = id.slice(PREFISSO_LETTURA.length).split('-')[0] as Lettura;
+      c.chieste.delete(cosa);
+      if (!riuscita) { c.nonServite.add(cosa); return; }
+      if (cosa === 'impostazioni') {
+        // Della risposta si leggono solo modello ed effort applicati: il resto sono le impostazioni dell'utente, ambiente compreso.
+        const applicate = oggetto(corpo['applied']);
+        d.modello = testo(applicate['model']) || d.modello;
+        d.effort = testo(applicate['effort'], 20);
+      } else if (cosa === 'contesto') {
+        const percentuale = numero(corpo['percentage']);
+        d.contesto = percentuale === undefined ? null : { percento: Math.max(0, Math.min(100, Math.round(percentuale))), token: numero(corpo['totalTokens']) ?? 0, finestra: numero(corpo['maxTokens']) ?? 0 };
+        d.modello = testo(corpo['model']) || d.modello;
+      } else if (cosa === 'consumi') {
+        const x = this.consumiDi(c);
+        const letti = limitiDaConsumi(corpo);
+        x.limiti = letti.limiti;
+        x.soglie = letti.soglie;
+        this.annunciaConsumi(x);
+        return;
+      } else return;
+    } else return;
+    this.annuncia(idSessione, c);
+  }
+
+  /** Ciò che i messaggi dicono di passaggio: il modello, la modalità dei permessi, i consumi dopo ogni chiamata. */
+  private osserva(idSessione: string, c: Conversazione, m: Record<string, unknown>): void {
+    const d = c.dati;
+    if (m['type'] === 'system') {
+      if (m['subtype'] === 'init') {
+        d.modello = testo(m['model']) || d.modello;
+        d.versione = testo(m['claude_code_version'], 40) || d.versione;
+      }
+      d.modalita = testo(m['permissionMode'], 40) || d.modalita;
+    } else if (m['type'] === 'assistant' && !m['parent_tool_use_id']) {
+      const modello = testo(oggetto(m['message'])['model']);
+      if (modello && !modello.startsWith('<')) d.modello = modello;
+      if (this.adesso() - c.contestoChiesto >= INTERVALLO_CONTESTO_MS) this.chiedi(c, 'contesto');
+    } else if (m['type'] === 'rate_limit_event') {
+      const x = this.consumiDi(c);
+      const vivi = limitiDaEvento(oggetto(m['rate_limit_info']), x.soglie);
+      if (vivi.length === 0) return;
+      x.limiti = [...x.limiti.filter((l) => !vivi.some((v) => v.tipo === l.tipo)), ...vivi].sort((a, b) => ORDINE[a.tipo] - ORDINE[b.tipo]);
+      this.annunciaConsumi(x);
+      return;
+    } else if (m['type'] === 'result') {
+      this.chiedi(c, 'impostazioni');
+      this.chiedi(c, 'contesto');
+      this.chiediConsumi(c);
+    } else return;
+    this.annuncia(idSessione, c);
+  }
+
+  private suRiga(idSessione: string, c: Conversazione, riga: string): void {
+    let m: Record<string, unknown>;
+    try { m = JSON.parse(riga) as Record<string, unknown>; } catch { return; }
+    if (m['type'] === 'control_request') { this.richiesta(idSessione, c, m); return; }
+    if (m['type'] === 'control_response') { this.risposta(idSessione, c, m); return; }
+    if (m['type'] === 'control_cancel_request') {
+      const id = String(m['request_id'] ?? '');
+      const v = c.trascrizione.trova(id);
+      c.inSospeso.delete(id);
+      if (v && 'stato' in v && v.stato === 'in-attesa') c.trascrizione.metti({ ...v, stato: 'annullato' } as VoceChat);
+      return;
+    }
+    c.trascrizione.riga(m);
+    if (m['type'] === 'system') this.lavori(idSessione, c, m);
+    // Di norma lo annuncia lo stato («requesting»); se manca, lo dice il primo messaggio di Claude fuori da ogni turno.
+    else if (m['type'] === 'assistant' && !testo(m['parent_tool_use_id']) && this.libero(c)) this.parteDaSolo(idSessione, c);
+    if (m['type'] === 'result') {
+      const riuscito = m['subtype'] === 'success' && m['is_error'] !== true;
+      if (!riuscito && !c.fermata) c.trascrizione.avviso('errore', typeof m['result'] === 'string' ? m['result'] : String(m['subtype'] ?? ''));
+      // Un turno partito da solo (la fine di un lavoro in background) non risponde a un messaggio mandato da qui.
+      if (oggetto(m['origin'])['kind'] === 'task-notification' || (c.turni === 0 && c.daSolo)) c.daSolo = false;
+      else c.turni = Math.max(0, c.turni - 1);
+      const libero = this.libero(c);
+      // Finché un lavoro in background continua, ciò che i suoi agenti hanno chiesto aspetta ancora una risposta, e la sessione non ha finito.
+      if (libero) { c.fermata = false; if (c.inSfondo === 0) this.annullaSospesi(c); }
+      this.stato(idSessione, c);
+      if (libero && c.inSfondo === 0) this.eventi(idSessione, { tipo: 'fine-turno' });
+    }
+    this.osserva(idSessione, c, m);
+  }
+
+  private libero(c: Conversazione): boolean { return c.turni === 0 && !c.daSolo; }
+
+  /** A turno concluso i lavori in background continuano: la sessione risulta al lavoro (un segnale ogni tanto, non a ogni passo). */
+  private segnaLavoro(idSessione: string, c: Conversazione): void {
+    if (c.segnoSfondo && this.adesso() - c.segnoSfondo < INTERVALLO_SEGNO_MS) return;
+    c.segnoSfondo = this.adesso();
+    this.eventi(idSessione, { tipo: 'strumento' });
+  }
+
+  /** Ciò che Claude Code fa fuori dal turno: i lavori in background, e i turni che partono da soli quando uno finisce. */
+  private lavori(idSessione: string, c: Conversazione, m: Record<string, unknown>): void {
+    const sotto = typeof m['subtype'] === 'string' ? m['subtype'] : '';
+    if (sotto === 'init') {
+      // La conversazione può avere un id diverso da quello chiesto: i registri degli agenti stanno sotto il suo.
+      const id = testo(m['session_id']);
+      if (c.base && ID.test(id)) c.base = join(dirname(c.base), id);
+    } else if (sotto === 'background_tasks_changed') {
+      // Contano subagent e workflow. Un comando lasciato in background (un server, per dire) può non finire mai, e Claude Code
+      // non lo ferma con l'interruzione: non tiene la sessione al lavoro, come nel terminale.
+      const quanti = (Array.isArray(m['tasks']) ? m['tasks'] : []).filter((x) => { const tipo = oggetto(x)['task_type']; return tipo === 'local_agent' || tipo === 'local_workflow'; }).length;
+      if (quanti === c.inSfondo) return;
+      c.inSfondo = quanti;
+      this.stato(idSessione, c);
+      if (c.attesaFine) { clearTimeout(c.attesaFine); c.attesaFine = undefined; }
+      if (quanti > 0) { if (this.libero(c)) this.segnaLavoro(idSessione, c); return; }
+      c.segnoSfondo = 0;
+      if (!this.libero(c)) return;
+      this.annullaSospesi(c);
+      const fine = () => { c.attesaFine = undefined; if (this.conversazioni.get(idSessione) === c && this.libero(c) && c.inSfondo === 0) this.eventi(idSessione, { tipo: 'fine-turno' }); };
+      // Fermati dall'utente non hanno altro da dire; finiti da soli, Claude Code di solito riparte per raccontarlo.
+      if (c.fermata) { c.fermata = false; fine(); }
+      else { c.attesaFine = setTimeout(fine, ATTESA_FINE_MS); c.attesaFine.unref?.(); }
+    } else if (sotto === 'status' && m['status'] === 'requesting' && this.libero(c)) this.parteDaSolo(idSessione, c);
+    else if (sotto.startsWith('task_') && this.libero(c) && c.inSfondo > 0) this.segnaLavoro(idSessione, c);
+  }
+
+  /** Un turno che Claude Code apre da solo, quando un lavoro in background finisce: si vede, e si può fermare. Lo chiude il suo «result». */
+  private parteDaSolo(idSessione: string, c: Conversazione): void {
+    c.daSolo = true;
+    c.fermata = false;
+    if (c.attesaFine) { clearTimeout(c.attesaFine); c.attesaFine = undefined; }
+    this.stato(idSessione, c);
+    this.eventi(idSessione, { tipo: 'strumento' });
+  }
+
+  private richiesta(idSessione: string, c: Conversazione, m: Record<string, unknown>): void {
+    const id = String(m['request_id'] ?? '');
+    const q = (m['request'] && typeof m['request'] === 'object' ? m['request'] : {}) as Record<string, unknown>;
+    if (q['subtype'] !== 'can_use_tool') {
+      // Richieste che AI Lab non sa servire: si risponde subito, o Claude Code resterebbe ad aspettare.
+      this.scrivi(c, { type: 'control_response', response: { subtype: 'error', request_id: id, error: 'Not supported by AI Lab' } });
+      return;
+    }
+    const strumento = String(q['tool_name'] ?? '');
+    const input = (q['input'] && typeof q['input'] === 'object' ? q['input'] : {}) as Record<string, unknown>;
+    const idStrumento = testo(q['tool_use_id']);
+    // A chiedere può essere un subagent o un agente di workflow, anche a turno concluso: lo dice agent_id.
+    const idAgente = testo(q['agent_id'], 120);
+    const chi = idAgente ? c.trascrizione.nomeAgente(idAgente) || 'subagent' : '';
+    c.inSospeso.set(id, { strumento, input, suggerimenti: q['permission_suggestions'] });
+    if (strumento === 'AskUserQuestion') c.trascrizione.metti({ tipo: 'domanda', id, idStrumento, domande: domandeDa(input), stato: 'in-attesa', risposte: {} });
+    else if (strumento === 'ExitPlanMode') c.trascrizione.metti({ tipo: 'piano', id, idStrumento, testo: typeof input['plan'] === 'string' ? input['plan'] : '', stato: 'in-attesa' });
+    else c.trascrizione.metti({ tipo: 'permesso', id, idStrumento, strumento, sintesi: sintesiStrumento(strumento, input), dettaglio: dettaglioStrumento(strumento, input), descrizione: typeof q['description'] === 'string' ? q['description'] : '', sempre: sempreDa(q['permission_suggestions']), chi, stato: 'in-attesa' });
+    if (strumento === 'Edit' || strumento === 'Write' || strumento === 'MultiEdit') void this.vediNelFile(idSessione, c, id, idStrumento, strumento, input);
+    // A turno concluso la sessione non risulta al lavoro: perché l'attesa si veda, prima deve tornarci.
+    if (this.libero(c)) this.eventi(idSessione, { tipo: 'strumento' });
+    // Un codice, non una frase: la traduce chi la mostra (banner, notifica).
+    this.eventi(idSessione, { tipo: 'attesa', motivo: strumento === 'AskUserQuestion' ? ATTESA_DOMANDA : ATTESA_PERMESSO + strumento });
+  }
+
+  /**
+   * Una modifica chiesta si mostra dentro il suo file, coi numeri di riga e le righe attorno, come nella CLI.
+   * Il file si legge adesso: finché aspetta il permesso non è ancora cambiato. Se non si riesce, resta la forma senza numeri.
+   */
+  private async vediNelFile(idSessione: string, c: Conversazione, id: string, idStrumento: string, strumento: string, input: Record<string, unknown>): Promise<void> {
+    const file = typeof input['file_path'] === 'string' ? input['file_path'] : '';
+    if (!file) return;
+    const contenuto = await this.leggi(isAbsolute(file) ? file : resolve(c.cartella, file)).catch(() => null);
+    if (contenuto === null || this.conversazioni.get(idSessione) !== c) return;
+    const dettaglio = dettaglioSulFile(strumento, input, contenuto);
+    if (!dettaglio) return;
+    // Nel frattempo può essere arrivata la risposta: una richiesta conclusa non si tocca; lo strumento sì, finché lavora.
+    const v = c.trascrizione.trova(id);
+    if (v?.tipo === 'permesso' && v.stato === 'in-attesa') c.trascrizione.metti({ ...v, dettaglio });
+    if (idStrumento) c.trascrizione.dettaglia(idStrumento, dettaglio);
+  }
+
+  private annullaSospesi(c: Conversazione): void {
+    for (const id of c.inSospeso.keys()) {
+      const v = c.trascrizione.trova(id);
+      if (v && 'stato' in v && v.stato === 'in-attesa') c.trascrizione.metti({ ...v, stato: 'annullato' } as VoceChat);
+    }
+    c.inSospeso.clear();
+  }
+
+  private scrivi(c: Conversazione, messaggio: unknown): void { c.processo?.scrivi(JSON.stringify(messaggio)); }
+
+  private stato(idSessione: string, c: Conversazione): void {
+    for (const a of this.ascoltaStati) a(idSessione, { occupato: !this.libero(c), inSfondo: c.inSfondo });
+  }
+
+  /**
+   * Il testo che arriva a pezzi va all'interfaccia al più ogni 50 ms, l'avanzamento di un subagent o di un workflow ogni 300;
+   * tutto il resto subito, dopo ciò che aspettava. I passi di un subagent vanno solo se l'interfaccia lo sta guardando.
+   */
+  private consegna(idSessione: string, v: VoceChat, padre: string): void {
+    const c = this.conversazioni.get(idSessione);
+    // Dei subagent che non si guardano passa solo lo stato dei lavori che lanciano a loro volta: serve a chi è entrato in uno di quelli.
+    if (padre && c?.guardato !== padre && !(v.tipo === 'strumento' && v.attivita)) return;
+    const chiave = idSessione + '|' + padre + '|' + v.id;
+    const pacco = { id: idSessione, voce: v, padre };
+    if (v.tipo === 'assistente' && v.inCorso) {
+      this.inArrivo.set(chiave, pacco);
+      this.orologio ??= setTimeout(() => this.svuota(), INTERVALLO_FLUSSO_MS);
+      return;
+    }
+    if (v.tipo === 'strumento' && v.attivita?.stato === 'in-corso' && c?.avanzano.has(chiave)) {
+      this.lenti.set(chiave, pacco);
+      this.orologioLento ??= setTimeout(() => this.svuotaLenti(), INTERVALLO_AVANZAMENTO_MS);
+      return;
+    }
+    if (v.tipo === 'strumento' && v.attivita) c?.avanzano.add(chiave);
+    this.inArrivo.delete(chiave);
+    this.lenti.delete(chiave);
+    this.svuota();
+    for (const a of this.ascoltaVoci) a(idSessione, v, padre);
+  }
+
+  private svuota(): void {
+    if (this.orologio) { clearTimeout(this.orologio); this.orologio = undefined; }
+    const pronti = [...this.inArrivo.values()];
+    this.inArrivo.clear();
+    for (const p of pronti) for (const a of this.ascoltaVoci) a(p.id, p.voce, p.padre);
+  }
+
+  private svuotaLenti(): void {
+    if (this.orologioLento) { clearTimeout(this.orologioLento); this.orologioLento = undefined; }
+    const pronti = [...this.lenti.values()];
+    this.lenti.clear();
+    for (const p of pronti) for (const a of this.ascoltaVoci) a(p.id, p.voce, p.padre);
+  }
+}

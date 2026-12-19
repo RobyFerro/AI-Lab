@@ -1,0 +1,165 @@
+{
+  "etichetta": "Chat with {{nome}}",
+  "scrivi": "Message Claude…",
+  "scriviInCoda": "Message Claude… it arrives when the current work ends",
+  "invia": "Send",
+  "inviaAiuto": "Enter to send, Shift+Enter for a new line",
+  "ferma": "Stop",
+  "fermaAiuto": "Stop the current work (Esc)",
+  "fermaSfondoAiuto": "Stop the background jobs",
+  "lavora": "Claude is working…",
+  "inSfondo_one": "One job is still running in the background…",
+  "inSfondo_other": "{{count}} jobs are still running in the background…",
+  "vuota": "Write a message to start.",
+  "avvio": "Starting Claude Code…",
+  "riprendo": "Resuming the conversation…",
+  "mostraTutto": "Show all",
+  "mostraMeno": "Show less",
+  "stato": {
+    "maiAvviata": "The session has not started yet.",
+    "daRiprendere": "The session is stopped: resume it to continue the conversation.",
+    "chiusa": "The session is closed.",
+    "errore": "The session stopped with an error."
+  },
+  "avvia": "Start",
+  "riprendi": "Resume",
+  "strumento": {
+    "inCorso": "running",
+    "errore": "error",
+    "fermato": "stopped by you",
+    "dettagli": "Show or hide the details of {{nome}}",
+    "ingresso": "IN",
+    "uscita": "OUT",
+    "nessunRisultato": "No result."
+  },
+  "attivita": {
+    "apri": "Open the steps of “{{nome}}”",
+    "agentiAiuto": "Show or hide the agents of “{{nome}}”",
+    "mostraScript": "Show the script",
+    "nascondiScript": "Hide the script",
+    "agente": "Agent {{numero}}",
+    "stato": {
+      "in-corso": "running",
+      "in-coda": "queued",
+      "finito": "done",
+      "fallito": "failed",
+      "fermato": "stopped"
+    },
+    "inSfondo": "in background",
+    "avvio": "Starting…",
+    "fine": {
+      "finito": "Done",
+      "fallito": "Failed",
+      "fermato": "Stopped"
+    },
+    "strumenti_one": "{{count}} tool use",
+    "strumenti_other": "{{count}} tool uses",
+    "agenti_one": "{{count}} agent",
+    "agenti_other": "{{count}} agents",
+    "token": "{{token}} tokens"
+  },
+  "dentro": {
+    "percorso": "Where you are",
+    "conversazione": "Conversation",
+    "indietro": "Go back (Esc)",
+    "compagni": "Agents of “{{nome}}”",
+    "guardi": "You are viewing the steps of “{{nome}}”.",
+    "torna": "Back to the conversation",
+    "carico": "Loading the steps…",
+    "vuoto": "No steps to show.",
+    "nonDisponibili": "The steps of this agent are no longer available. Here is what it reported:",
+    "lavora": "The agent is working…"
+  },
+  "permesso": {
+    "titolo": "Claude wants to use {{strumento}}",
+    "titoloAgente": "The agent “{{chi}}” wants to use {{strumento}}",
+    "titoloSubagent": "A subagent wants to use {{strumento}}",
+    "consenti": "Allow",
+    "sempre": {
+      "regola": "Always allow",
+      "modifiche": "Allow edits for this session",
+      "altro": "Allow and don’t ask again"
+    },
+    "sempreAiuto": {
+      "regola": "Stops asking for commands like this one: Claude Code saves the rule it suggests",
+      "modifiche": "From now on Claude edits files without asking, as long as the session stays open",
+      "altro": "Claude Code applies what it suggests so it doesn’t ask again"
+    },
+    "nega": "Deny",
+    "motivo": "Deny and tell Claude what to do instead (optional)",
+    "altre_one": "One more request is waiting after this one.",
+    "altre_other": "{{count}} more requests are waiting after this one."
+  },
+  "domanda": {
+    "titolo": "Claude asks you",
+    "altro": "Other…",
+    "altroEtichetta": "Another answer",
+    "rispondi": "Answer",
+    "risposta": "You answered: {{risposta}}",
+    "annullata": "Question cancelled"
+  },
+  "piano": {
+    "titolo": "Proposed plan",
+    "approva": "Approve the plan",
+    "continua": "Keep planning",
+    "stati": {
+      "approvato": "Plan approved",
+      "respinto": "Plan rejected",
+      "annullato": "Cancelled"
+    }
+  },
+  "avviso": {
+    "interrotto": "Stopped by you.",
+    "errore": "The turn failed: {{dettaglio}}",
+    "uscita": "Claude Code closed: {{dettaglio}}"
+  },
+  "modifica": {
+    "prima": "Before",
+    "dopo": "After",
+    "aggiunte_one": "{{count}} line added",
+    "aggiunte_other": "{{count}} lines added",
+    "tolte_one": "{{count}} line removed",
+    "tolte_other": "{{count}} lines removed",
+    "altre_one": "The change goes on for one more line, not shown.",
+    "altre_other": "The change goes on for {{count}} more lines, not shown."
+  },
+  "modalita": {
+    "titolo": "How Claude asks for permission",
+    "default": "Asks before acting",
+    "acceptEdits": "Edits files without asking",
+    "plan": "Plan only",
+    "auto": "Decides when to ask",
+    "bypassPermissions": "Doesn’t ask for permission",
+    "dontAsk": "Doesn’t ask: only does what’s already allowed"
+  },
+  "info": {
+    "etichetta": "Session status",
+    "modello": "Model in use",
+    "effort": "Effort: {{livello}}",
+    "contesto": "Context {{percento}}%",
+    "contestoTitolo": "Context used: {{token}} of {{finestra}} tokens",
+    "progetto": "Project and branch",
+    "durata": "Session open for {{durata}}",
+    "account": "Claude account",
+    "consumi": "Plan usage",
+    "limite": {
+      "sessione": "5h",
+      "settimana": "7d"
+    },
+    "limiteTitolo": {
+      "sessione": "5-hour limit",
+      "settimana": "7-day limit",
+      "modello": "Weekly {{nome}} limit"
+    },
+    "usato": "{{percento}}% used",
+    "siAzzera": "resets: {{quando}}"
+  },
+  "scritto": {
+    "nuovo_one": "New file, {{count}} line",
+    "nuovo_other": "New file, {{count}} lines",
+    "righe_one": "{{count}} line",
+    "righe_other": "{{count}} lines",
+    "altre_one": "The file goes on for one more line, not shown.",
+    "altre_other": "The file goes on for {{count}} more lines, not shown."
+  }
+}

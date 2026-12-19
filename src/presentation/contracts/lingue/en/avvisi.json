@@ -1,6 +1,8 @@
 {
   "attesa": {
-    "fiduciaCartella": "Claude Code is asking whether to trust the folder: answer in the terminal."
+    "fiduciaCartella": "Claude Code is asking whether to trust the folder: answer in the terminal.",
+    "domanda": "Claude has a question for you.",
+    "permesso": "Claude needs your permission to use {{strumento}}."
   },
   "report": {
     "shell": "A shell has no agent: there’s nothing to report.",

@@ -1,5 +1,6 @@
 import { testoCodificato, type TestoCodificato } from '../../Shared/TestoCodificato';
 import { eSceltaLingua, type SceltaLingua } from './Lingua';
+import { INTERFACCE_CLAUDE, type InterfacciaClaude } from '../../Shared/Agente';
 
 /** Le preferenze di AI Lab (valgono per tutta l'app, non per un progetto). Salvate come testo per chiave. */
 export type AgenteConPercorso = 'claude' | 'codex' | 'shell';
@@ -56,9 +57,9 @@ export const REGOLE_TERMINALE = {
 type ChiaveRegola = keyof typeof REGOLE_TERMINALE;
 const CHIAVI_TERMINALE = ['carattere', ...(Object.keys(REGOLE_TERMINALE) as ChiaveRegola[])] as const;
 
-export type ChiavePreferenza = `percorso.${AgenteConPercorso}` | 'notifiche' | 'lingua' | `terminale.${keyof Terminale}`;
+export type ChiavePreferenza = `percorso.${AgenteConPercorso}` | 'notifiche' | 'lingua' | 'claude.interfaccia' | `terminale.${keyof Terminale}`;
 
-export const CHIAVI: readonly ChiavePreferenza[] = ['percorso.claude', 'percorso.codex', 'percorso.shell', 'notifiche', 'lingua', ...CHIAVI_TERMINALE.map((k) => `terminale.${k}` as const)];
+export const CHIAVI: readonly ChiavePreferenza[] = ['percorso.claude', 'percorso.codex', 'percorso.shell', 'notifiche', 'lingua', 'claude.interfaccia', ...CHIAVI_TERMINALE.map((k) => `terminale.${k}` as const)];
 export const DIMENSIONE_MINIMA = REGOLE_TERMINALE.dimensione.min;
 export const DIMENSIONE_MASSIMA = REGOLE_TERMINALE.dimensione.max;
 export const DIMENSIONE_PREDEFINITA = REGOLE_TERMINALE.dimensione.predefinito;
@@ -70,6 +71,8 @@ export interface Preferenze {
   readonly notifiche: boolean;
   /** La lingua dell'interfaccia; «sistema» segue quella di Windows. */
   readonly lingua: SceltaLingua;
+  /** Come si aprono le sessioni Claude Code da ora in poi: terminale (la CLI) o chat. */
+  readonly interfacciaClaude: InterfacciaClaude;
   readonly terminale: Terminale;
 }
 
@@ -107,6 +110,7 @@ export function validaPreferenza(chiave: ChiavePreferenza, grezzo: string): Vali
   }
   if (chiave === 'notifiche') return valore === 'si' || valore === 'no' ? { ok: true, valore } : SI_NO;
   if (chiave === 'lingua') return valore === '' || eSceltaLingua(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('lingua', '«sistema» o il codice di una lingua, per esempio «en».') };
+  if (chiave === 'claude.interfaccia') return valore === '' || (INTERFACCE_CLAUDE as readonly string[]).includes(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('scelta', `uno fra: ${INTERFACCE_CLAUDE.join(', ')}.`, { valori: INTERFACCE_CLAUDE.join(', ') }) };
   if (valore === '') return { ok: true, valore };
   if (chiave === 'terminale.carattere') return CARATTERE.test(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('carattere', 'nomi di carattere separati da virgole, senza virgolette.') };
   const r = REGOLE_TERMINALE[chiave.slice('terminale.'.length) as ChiaveRegola];
@@ -128,6 +132,7 @@ export function preferenzeDa(salvate: Readonly<Record<string, string>>): Prefere
     percorsi: { claude: salvate['percorso.claude'] ?? '', codex: salvate['percorso.codex'] ?? '', shell: salvate['percorso.shell'] ?? '' },
     notifiche: salvate['notifiche'] !== 'no',
     lingua: eSceltaLingua(salvate['lingua'] ?? '') ? (salvate['lingua'] as SceltaLingua) : 'sistema',
+    interfacciaClaude: salvate['claude.interfaccia'] === 'chat' ? 'chat' : 'terminale',
     terminale: { carattere: salvate['terminale.carattere'] ?? '', ...t },
   };
 }

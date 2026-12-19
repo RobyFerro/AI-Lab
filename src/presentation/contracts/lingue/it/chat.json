@@ -1,0 +1,165 @@
+{
+  "etichetta": "Chat di {{nome}}",
+  "scrivi": "Scrivi a Claude…",
+  "scriviInCoda": "Scrivi a Claude… arriverà quando ha finito",
+  "invia": "Invia",
+  "inviaAiuto": "Invio per mandare, Maiusc+Invio per andare a capo",
+  "ferma": "Ferma",
+  "fermaAiuto": "Ferma il lavoro in corso (Esc)",
+  "fermaSfondoAiuto": "Ferma i lavori in background",
+  "lavora": "Claude sta lavorando…",
+  "inSfondo_one": "Un lavoro continua in background…",
+  "inSfondo_other": "{{count}} lavori continuano in background…",
+  "vuota": "Scrivi un messaggio per cominciare.",
+  "avvio": "Avvio Claude Code…",
+  "riprendo": "Riprendo la conversazione…",
+  "mostraTutto": "Mostra tutto",
+  "mostraMeno": "Mostra meno",
+  "stato": {
+    "maiAvviata": "La sessione non è ancora partita.",
+    "daRiprendere": "La sessione è ferma: riprendila per continuare la conversazione.",
+    "chiusa": "La sessione è chiusa.",
+    "errore": "La sessione si è fermata con un errore."
+  },
+  "avvia": "Avvia",
+  "riprendi": "Riprendi",
+  "strumento": {
+    "inCorso": "in corso",
+    "errore": "errore",
+    "fermato": "fermato da te",
+    "dettagli": "Mostra o nascondi i dettagli di {{nome}}",
+    "ingresso": "IN",
+    "uscita": "OUT",
+    "nessunRisultato": "Nessun risultato."
+  },
+  "attivita": {
+    "apri": "Apri i passi di «{{nome}}»",
+    "agentiAiuto": "Mostra o nascondi gli agenti di «{{nome}}»",
+    "mostraScript": "Mostra lo script",
+    "nascondiScript": "Nascondi lo script",
+    "agente": "Agente {{numero}}",
+    "stato": {
+      "in-corso": "in corso",
+      "in-coda": "in coda",
+      "finito": "finito",
+      "fallito": "non riuscito",
+      "fermato": "fermato"
+    },
+    "inSfondo": "in background",
+    "avvio": "Si avvia…",
+    "fine": {
+      "finito": "Finito",
+      "fallito": "Non riuscito",
+      "fermato": "Fermato"
+    },
+    "strumenti_one": "{{count}} strumento",
+    "strumenti_other": "{{count}} strumenti",
+    "agenti_one": "{{count}} agente",
+    "agenti_other": "{{count}} agenti",
+    "token": "{{token}} token"
+  },
+  "dentro": {
+    "percorso": "Dove ti trovi",
+    "conversazione": "Conversazione",
+    "indietro": "Torna indietro (Esc)",
+    "compagni": "Agenti di «{{nome}}»",
+    "guardi": "Stai guardando i passi di «{{nome}}».",
+    "torna": "Torna alla conversazione",
+    "carico": "Carico i passi…",
+    "vuoto": "Nessun passo da mostrare.",
+    "nonDisponibili": "I passi di questo agente non sono più disponibili. Ecco cosa ha riportato:",
+    "lavora": "L’agente sta lavorando…"
+  },
+  "permesso": {
+    "titolo": "Claude vuole usare {{strumento}}",
+    "titoloAgente": "L’agente «{{chi}}» vuole usare {{strumento}}",
+    "titoloSubagent": "Un subagent vuole usare {{strumento}}",
+    "consenti": "Consenti",
+    "sempre": {
+      "regola": "Consenti sempre",
+      "modifiche": "Consenti le modifiche in questa sessione",
+      "altro": "Consenti e non chiedere più"
+    },
+    "sempreAiuto": {
+      "regola": "Per comandi come questo non chiede più: Claude Code salva la regola che propone",
+      "modifiche": "Da qui in poi Claude modifica i file senza chiedere, finché la sessione resta aperta",
+      "altro": "Claude Code applica ciò che propone per non chiedere di nuovo"
+    },
+    "nega": "Rifiuta",
+    "motivo": "Rifiuta e di’ a Claude cosa fare invece (facoltativo)",
+    "altre_one": "Un’altra richiesta aspetta dopo questa.",
+    "altre_other": "Altre {{count}} richieste aspettano dopo questa."
+  },
+  "domanda": {
+    "titolo": "Claude ti chiede",
+    "altro": "Altro…",
+    "altroEtichetta": "Un’altra risposta",
+    "rispondi": "Rispondi",
+    "risposta": "Hai risposto: {{risposta}}",
+    "annullata": "Domanda annullata"
+  },
+  "piano": {
+    "titolo": "Piano proposto",
+    "approva": "Approva il piano",
+    "continua": "Continua a pianificare",
+    "stati": {
+      "approvato": "Piano approvato",
+      "respinto": "Piano respinto",
+      "annullato": "Annullato"
+    }
+  },
+  "avviso": {
+    "interrotto": "Interrotto da te.",
+    "errore": "Il turno non è riuscito: {{dettaglio}}",
+    "uscita": "Claude Code si è chiuso: {{dettaglio}}"
+  },
+  "modifica": {
+    "prima": "Prima",
+    "dopo": "Dopo",
+    "aggiunte_one": "{{count}} riga aggiunta",
+    "aggiunte_other": "{{count}} righe aggiunte",
+    "tolte_one": "{{count}} riga tolta",
+    "tolte_other": "{{count}} righe tolte",
+    "altre_one": "La modifica continua per un’altra riga, non mostrata.",
+    "altre_other": "La modifica continua per altre {{count}} righe, non mostrate."
+  },
+  "modalita": {
+    "titolo": "Come Claude chiede i permessi",
+    "default": "Chiede prima di agire",
+    "acceptEdits": "Modifica i file senza chiedere",
+    "plan": "Solo piano",
+    "auto": "Decide da solo quando chiedere",
+    "bypassPermissions": "Non chiede permessi",
+    "dontAsk": "Non chiede: fa solo ciò che è già consentito"
+  },
+  "info": {
+    "etichetta": "Stato della sessione",
+    "modello": "Modello in uso",
+    "effort": "Effort: {{livello}}",
+    "contesto": "Contesto {{percento}}%",
+    "contestoTitolo": "Contesto usato: {{token}} di {{finestra}} token",
+    "progetto": "Progetto e ramo",
+    "durata": "Sessione aperta da {{durata}}",
+    "account": "Account di Claude",
+    "consumi": "Consumi dell’abbonamento",
+    "limite": {
+      "sessione": "5h",
+      "settimana": "7g"
+    },
+    "limiteTitolo": {
+      "sessione": "Limite delle 5 ore",
+      "settimana": "Limite dei 7 giorni",
+      "modello": "Limite settimanale di {{nome}}"
+    },
+    "usato": "{{percento}}% usato",
+    "siAzzera": "si azzera: {{quando}}"
+  },
+  "scritto": {
+    "nuovo_one": "File nuovo, {{count}} riga",
+    "nuovo_other": "File nuovo, {{count}} righe",
+    "righe_one": "{{count}} riga",
+    "righe_other": "{{count}} righe",
+    "altre_one": "Il file continua per un’altra riga, non mostrata.",
+    "altre_other": "Il file continua per altre {{count}} righe, non mostrate."
+  }
+}

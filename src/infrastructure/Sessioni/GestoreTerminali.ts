@@ -17,10 +17,12 @@ import { accettaHookHttp, accettaPilota, versioneClaude } from './Agenti/Version
 import { impronta } from './Agenti/Impronta';
 import type { PilotaBrowser } from './Agenti/PilotaBrowser';
 import { trovaEseguibile } from './Eseguibili';
+import { ARGOMENTI_CHAT, percorsoRegistro, type ChatClaude } from './Chat/ChatClaude';
 
 const MAX_STORICO = 256_000;
 
-interface Processo { pty: IPty; storico: string; }
+/** Una sessione aperta: in un pseudo-terminale, o in chat (il processo lo tiene ChatClaude). */
+interface Processo { pty?: IPty; storico: string; }
 
 /** Tiene la coda dello storico; se il taglio cade dentro una sequenza OSC o DCS (es. un'immagine), ne scarta il resto, che riaprendo comparirebbe come testo. */
 export function taglia(storico: string): string {
@@ -50,6 +52,7 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
     private readonly suUscita: (idSessione: string, evento: EventoAgente) => void,
     private readonly canaleBrowser?: CanaleBrowser,
     private readonly pilota?: PilotaBrowser,
+    private readonly chat?: ChatClaude,
   ) {
     mkdirSync(cartellaTemporanea, { recursive: true });
     // Il nome porta l'impronta del contenuto: la cartella è comune a ogni AI Lab aperto, anche di versioni diverse.
@@ -88,6 +91,19 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
       writeFileSync(fileImpostazioniClaude, impostazioniHook(node, this.scriptHook, ambientePerImpostazioni(opzioni.ambiente ?? {}), mcp ? PERMESSI_BROWSER : [], hookHttp));
     }
 
+    const env = { ...(hookHttp ? fuoriDalProxy(applicaAmbiente(process.env, opzioni.ambiente ?? {})) : applicaAmbiente(process.env, opzioni.ambiente ?? {})), ADE_PIPE: this.canale.tubo, ADE_TOKEN: this.canale.token, ADE_SESSIONE: d.id };
+    if (d.agente === 'claude' && opzioni.interfaccia === 'chat' && this.chat) {
+      // In chat Claude Code non chiede di fidarsi della cartella (modalità programmatica): nessuna attesa iniziale.
+      this.processi.set(d.id, { storico: '' });
+      this.chat.avvia(d.id, { programma, argomenti: [...ARGOMENTI_CHAT, ...comando.argomenti], cartella: d.cartella, ambiente: env, conversazione: percorsoRegistro(d.cartella, d.idConversazione, env), ...(opzioni.riprendi ? { registro: percorsoRegistro(d.cartella, d.idConversazione, env) } : {}) }, (codice) => {
+        this.processi.delete(d.id);
+        this.pilota?.dimentica(d.id);
+        this.suUscita(d.id, { tipo: 'uscita', codice: codice ?? 1, interrotta: this.interrotte.delete(d.id) });
+      });
+      if (fileMcpPilota && programmaClaude) this.pilota?.registra(d.id, { programma: programmaClaude, fileMcp: fileMcpPilota, ambiente: ambienteDiServizio(process.env, opzioni.ambiente ?? {}) });
+      return Result.success({});
+    }
+
     try {
       const p = spawn(programma, [...comando.argomenti], {
         name: 'xterm-256color',
@@ -96,7 +112,7 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
         rows: Math.max(5, opzioni.righe),
         cwd: d.cartella,
         // Le variabili di AI Lab vanno per ultime: nessuna opzione può sostituirle.
-        env: { ...(hookHttp ? fuoriDalProxy(applicaAmbiente(process.env, opzioni.ambiente ?? {})) : applicaAmbiente(process.env, opzioni.ambiente ?? {})), ADE_PIPE: this.canale.tubo, ADE_TOKEN: this.canale.token, ADE_SESSIONE: d.id },
+        env,
       });
       const processo: Processo = { pty: p, storico: '' };
       this.processi.set(d.id, processo);
@@ -122,13 +138,14 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
     const p = this.processi.get(idSessione);
     if (!p) return;
     this.interrotte.add(idSessione);
-    p.pty.kill();
+    if (p.pty) p.pty.kill();
+    else this.chat?.chiudi(idSessione);
   }
   eVivo(idSessione: string): boolean { return this.processi.has(idSessione); }
 
-  scrivi(idSessione: string, dati: string): void { this.processi.get(idSessione)?.pty.write(dati); }
+  scrivi(idSessione: string, dati: string): void { this.processi.get(idSessione)?.pty?.write(dati); }
   dimensiona(idSessione: string, colonne: number, righe: number): void {
-    if (colonne > 0 && righe > 0) this.processi.get(idSessione)?.pty.resize(colonne, righe);
+    if (colonne > 0 && righe > 0) this.processi.get(idSessione)?.pty?.resize(colonne, righe);
   }
   storico(idSessione: string): string { return this.processi.get(idSessione)?.storico ?? ''; }
   suDati(ascoltatore: (id: string, dati: string) => void): void { this.ascoltatori.push(ascoltatore); }
@@ -136,5 +153,5 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
   /** Quanti processi di sessione sono vivi adesso: decide se la chiusura dell'app chiede conferma. */
   quantiVivi(): number { return this.processi.size; }
 
-  chiudiTutti(): void { for (const p of this.processi.values()) p.pty.kill(); }
+  chiudiTutti(): void { for (const p of this.processi.values()) p.pty?.kill(); this.chat?.chiudiTutti(); }
 }

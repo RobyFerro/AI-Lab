@@ -1,4 +1,4 @@
-import { eRiprendibile, type IdAgente } from '../../Shared/Agente';
+import { eRiprendibile, type IdAgente, type InterfacciaClaude } from '../../Shared/Agente';
 import type { ValoriAmbiente } from '../../Ambiente/Policies/OpzioniClaude';
 import { prossimoStato, statoAllaRiapertura, type EventoAgente, type StatoSessione } from '../Policies/CicloStato';
 
@@ -27,6 +27,8 @@ export interface DatiSessione {
   readonly archiviata?: boolean;
   /** Le opzioni di Claude (variabili d'ambiente) di questa sessione, sopra quelle del progetto e di AI Lab. */
   readonly ambiente?: ValoriAmbiente;
+  /** Con quale interfaccia è partita l'ultima volta (solo Claude Code); assente: terminale. */
+  readonly interfaccia?: InterfacciaClaude;
 }
 
 export class Sessione {
@@ -54,9 +56,9 @@ export class Sessione {
   /** Al prossimo avvio si riprende la conversazione invece di aprirne una nuova. */
   get riprendibile(): boolean { return eRiprendibile(this.dati.agente, this.dati.giaAvviata); }
 
-  segnaAvviata(riportaStato: boolean, adesso: string, inAttesa?: string): void {
+  segnaAvviata(riportaStato: boolean, adesso: string, inAttesa?: string, interfaccia?: InterfacciaClaude): void {
     const stato = prossimoStato(this.dati.stato, { tipo: 'avviata', riportaStato, inAttesa }, true);
-    this.dati = { ...this.dati, giaAvviata: true, stato, statoDal: adesso, motivo: stato === 'ti-aspetta' ? inAttesa : undefined };
+    this.dati = { ...this.dati, giaAvviata: true, stato, statoDal: adesso, motivo: stato === 'ti-aspetta' ? inAttesa : undefined, ...(interfaccia ? { interfaccia } : {}) };
   }
 
   /** Restituisce true se lo stato è cambiato. */

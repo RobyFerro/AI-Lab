@@ -1,9 +1,10 @@
-import type { AgenteWorkflowChat, AttivitaChat, DettaglioStrumento, DomandaChat, VoceChat } from '../../../application/Sessioni/IChat';
+import type { AgenteWorkflowChat, AttivitaChat, DettaglioStrumento, DomandaChat, StatoSfondoChat, VoceChat } from '../../../application/Sessioni/IChat';
 import { fileScritto, modificaDaPatch, modificaDaTesti } from './ModificheChat';
 
 // Traduce l'uscita di Claude Code in modalità programmatica (--output-format stream-json) e le righe del suo registro .jsonl
 // nelle voci della chat. Il formato non è documentato: si legge solo ciò che si conosce e il resto si ignora.
-// Provato con Claude Code 2.1.352 il 2026-12-18; subagent, workflow e lavori in background il 2026-12-19.
+// Provato con Claude Code 2.1.352 il 2026-12-18; subagent, workflow e lavori in background il 2026-12-19;
+// comandi con la barra, comandi di shell in background e immagini con la 2.1.353 il 2026-12-19.
 
 /** Oltre queste voci si tengono solo le ultime: una conversazione lunga non deve gonfiare la memoria. */
 export const MAX_VOCI = 600;
@@ -13,6 +14,14 @@ const MAX_DETTAGLIO = 20_000;
 /** Quante trascrizioni di subagent restano in memoria: le più vecchie si lasciano andare (stanno nel loro registro). */
 const MAX_FIGLI = 40;
 const MAX_AGENTI = 400;
+/** Quante immagini di un messaggio si mostrano in piccolo. */
+const MAX_IMMAGINI = 20;
+
+/** Un'immagine in piccolo (data URL) dai suoi byte in base64; vuoto se non si riesce. La fa chi sa leggere le immagini. */
+export type Miniatura = (tipo: string, dati: string) => string;
+/** Il modello che Claude Code dichiara per ciò che risponde di suo, senza chiamare un modello. */
+const DI_CLAUDE_CODE = '<synthetic>';
+const campoXml = (t: string, nome: string): string | undefined => new RegExp('<' + nome + '>([^]*?)</' + nome + '>').exec(t)?.[1];
 
 const tronca = (s: string, n: number) => (s.length > n ? s.slice(0, n) + '\n…' : s);
 const testo = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -107,7 +116,7 @@ function attivitaIniziale(nome: string, input: Oggetto): AttivitaChat | undefine
 }
 
 /** Come Claude Code chiama la fine di un lavoro (completed, failed, killed, stopped). */
-function statoAttivita(s: unknown): AttivitaChat['stato'] | undefined {
+function statoAttivita(s: unknown): StatoSfondoChat | undefined {
   const x = testo(s);
   if (x === 'completed') return 'finito';
   if (x === 'failed' || x === 'error') return 'fallito';
@@ -208,12 +217,14 @@ export class TrascrizioneChat {
   private readonly compiti = new Map<string, string>();
   /** Solo nella conversazione: lavori annunciati prima che si veda il loro strumento. */
   private readonly inAttesa = new Map<string, AttivitaChat>();
+  /** Solo nella conversazione: i lavori che sono comandi di shell (possono passare in background anche dopo). */
+  private readonly comandi = new Set<string>();
 
   /**
    * padre: lo strumento che ha lanciato il subagent di cui questa è la trascrizione; vuoto per la conversazione.
    * radice: la conversazione a cui il subagent appartiene.
    */
-  constructor(private readonly cambia: (v: VoceChat, padre: string) => void = () => undefined, private readonly padre = '', private readonly radice?: TrascrizioneChat) {}
+  constructor(private readonly cambia: (v: VoceChat, padre: string) => void = () => undefined, private readonly padre = '', private readonly radice?: TrascrizioneChat, private readonly miniatura: Miniatura = () => '') {}
 
   elenco(): VoceChat[] { return [...this.voci]; }
   trova(id: string): VoceChat | undefined { return this.voci.find((v) => v.id === id); }
@@ -233,11 +244,16 @@ export class TrascrizioneChat {
   }
   /** La trascrizione del subagent lanciato da questo strumento, se i suoi passi sono passati di qui. */
   figlio(idStrumento: string): TrascrizioneChat | undefined { return this.figli.get(idStrumento); }
+  /** Lo strumento che ha lanciato questo lavoro di Claude Code (un comando in background, un subagent). */
+  strumentoDiLavoro(idLavoro: string): Strumento | undefined {
+    const id = this.compiti.get(idLavoro);
+    return id ? this.strumento(id) : undefined;
+  }
 
   private figlioDi(idStrumento: string): TrascrizioneChat {
     let f = this.figli.get(idStrumento);
     if (!f) {
-      f = new TrascrizioneChat(this.cambia, idStrumento, this);
+      f = new TrascrizioneChat(this.cambia, idStrumento, this, this.miniatura);
       this.figli.set(idStrumento, f);
       if (this.figli.size > MAX_FIGLI) this.figli.delete(this.figli.keys().next().value as string);
     }
@@ -254,14 +270,19 @@ export class TrascrizioneChat {
     this.cambia(v, this.padre);
   }
 
-  utente(testoUtente: string): VoceChat {
-    const v: VoceChat = { tipo: 'utente', id: 'u-' + Date.now().toString(36) + '-' + this.progressivo++, testo: tronca(testoUtente, MAX_TESTO) };
+  utente(testoUtente: string, immagini: readonly string[] = []): VoceChat {
+    const v: VoceChat = { tipo: 'utente', id: 'u-' + Date.now().toString(36) + '-' + this.progressivo++, testo: tronca(testoUtente, MAX_TESTO), ...(immagini.length ? { immagini: immagini.slice(0, MAX_IMMAGINI) } : {}) };
     this.metti(v);
     return v;
   }
 
-  avviso(codice: 'interrotto' | 'errore' | 'uscita', dettaglio = ''): void {
-    this.metti({ tipo: 'avviso', id: 'x-' + Date.now().toString(36) + '-' + this.progressivo++, codice, dettaglio: tronca(dettaglio, 2_000) });
+  avviso(codice: 'interrotto' | 'errore' | 'uscita' | 'compattata' | 'non-cambiato', dettaglio = '', id = ''): void {
+    this.metti({ tipo: 'avviso', id: 'x-' + (id || Date.now().toString(36) + '-' + this.progressivo++), codice, dettaglio: tronca(dettaglio, 2_000) });
+  }
+
+  /** Ciò che Claude Code risponde di suo a un comando. */
+  private rispostaComando(t: string, id: string): void {
+    if (t.trim()) this.metti({ tipo: 'comando', id: 'c-' + (id || String(this.progressivo++)), testo: tronca(t.trim(), MAX_TESTO) });
   }
 
   /** Una riga dell'uscita di Claude Code o del suo registro, già letta come JSON. daRegistro: le richieste dell'utente vengono da lì. */
@@ -295,7 +316,9 @@ export class TrascrizioneChat {
     for (const v of [...this.voci]) {
       if (v.tipo !== 'strumento') continue;
       const attivita = v.attivita?.stato === 'in-corso' ? chiusa({ ...v.attivita, stato: 'fermato' }) : v.attivita;
-      if (v.stato === 'in-corso' || attivita !== v.attivita) this.metti({ ...v, stato: v.stato === 'in-corso' ? 'fermato' : v.stato, ...(attivita ? { attivita } : {}) });
+      // Un comando in background muore col processo di Claude Code che l'ha lanciato.
+      const sfondo = v.sfondo?.stato === 'in-corso' ? { ...v.sfondo, stato: 'fermato' as const } : v.sfondo;
+      if (v.stato === 'in-corso' || attivita !== v.attivita || sfondo !== v.sfondo) this.metti({ ...v, stato: v.stato === 'in-corso' ? 'fermato' : v.stato, ...(attivita ? { attivita } : {}), ...(sfondo ? { sfondo } : {}) });
     }
   }
 
@@ -323,6 +346,11 @@ export class TrascrizioneChat {
     const msg = oggetto(m['message']);
     const idMsg = testo(msg['id']);
     const blocchi = Array.isArray(msg['content']) ? msg['content'] : [];
+    // Ciò che Claude Code risponde senza chiamare un modello (l'uscita di un comando, un suo avviso) non è parola di Claude.
+    if (msg['model'] === DI_CLAUDE_CODE) {
+      this.rispostaComando(blocchi.map(oggetto).map((b) => (b['type'] === 'text' ? testo(b['text']) : '')).filter(Boolean).join('\n'), testo(m['uuid']) || idMsg);
+      return;
+    }
     for (const b of blocchi.map(oggetto)) {
       if (b['type'] === 'text') {
         const t = testo(b['text']);
@@ -354,17 +382,53 @@ export class TrascrizioneChat {
     }
   }
 
+  /** Nel registro un comando con la barra resta come riga di servizio: ciò che ha risposto, o il comando stesso se Claude Code non l'ha eseguito. */
+  private comandoDaRegistro(m: Oggetto): void {
+    const c = testo(m['content']);
+    const uscita = campoXml(c, 'local-command-stdout') ?? campoXml(c, 'local-command-stderr');
+    if (uscita !== undefined) this.rispostaComando(uscita, testo(m['uuid']));
+    else if (c.startsWith('/')) this.metti({ tipo: 'utente', id: 'u-' + (testo(m['uuid']) || String(this.progressivo++)), testo: tronca(c, MAX_TESTO) });
+  }
+
+  /** La conversazione riassunta per fare spazio: da quanti a quanti token (i nomi cambiano fra il flusso e il registro). */
+  private compattata(m: Oggetto): void {
+    const d = oggetto(m['compact_metadata'] ?? m['compactMetadata']);
+    const prima = numero(d['pre_tokens'] ?? d['preTokens']);
+    const dopo = numero(d['post_tokens'] ?? d['postTokens']);
+    const k = (n: number) => (n >= 1000 ? Math.round(n / 1000) + 'k' : String(n));
+    this.avviso('compattata', prima === undefined ? '' : dopo === undefined ? k(prima) : k(prima) + ' → ' + k(dopo), testo(m['uuid']));
+  }
+
+  /** Lo stato di un comando di shell in background, sullo strumento che l'ha lanciato. */
+  private sfondo(idStrumento: string, idLavoro: string, stato: StatoSfondoChat): void {
+    for (const t of [this, ...this.figli.values()]) {
+      const v = t.trova(idStrumento);
+      if (v?.tipo !== 'strumento') continue;
+      // Un comando già concluso non torna al lavoro (le notizie possono arrivare in disordine).
+      if (v.sfondo?.stato !== stato && !(v.sfondo && v.sfondo.stato !== 'in-corso')) t.metti({ ...v, sfondo: { id: v.sfondo?.id || idLavoro, stato } });
+      return;
+    }
+  }
+
   /**
-   * I lavori che Claude Code racconta a parte (task_started, task_progress, task_updated, task_notification): un subagent o un
-   * workflow si legano allo strumento che li ha lanciati. I comandi (local_bash) si vedono già come strumenti.
+   * Ciò che Claude Code racconta a parte. I lavori (task_started, task_progress, task_updated, task_notification): un subagent o un
+   * workflow si legano allo strumento che li ha lanciati; di un comando di shell si segue se continua in background e com'è finito.
    */
   private sistema(m: Oggetto): void {
     const sotto = testo(m['subtype']);
+    if (sotto === 'local_command') { this.comandoDaRegistro(m); return; }
+    if (sotto === 'compact_boundary') { this.compattata(m); return; }
     const idCompito = testo(m['task_id']);
     if (!sotto.startsWith('task_') || !idCompito) return;
     if (sotto === 'task_started') {
-      const tipo = m['task_type'] === 'local_agent' ? 'agente' : m['task_type'] === 'local_workflow' ? 'workflow' : undefined;
       const idStrumento = testo(m['tool_use_id']);
+      if (m['task_type'] === 'local_bash' && idStrumento) {
+        this.compiti.set(idCompito, idStrumento);
+        this.comandi.add(idCompito);
+        if (m['is_backgrounded'] === true) this.sfondo(idStrumento, idCompito, 'in-corso');
+        return;
+      }
+      const tipo = m['task_type'] === 'local_agent' ? 'agente' : m['task_type'] === 'local_workflow' ? 'workflow' : undefined;
       if (!tipo || !idStrumento) return;
       this.compiti.set(idCompito, idStrumento);
       this.attivita(idStrumento, (a) => ({
@@ -379,6 +443,14 @@ export class TrascrizioneChat {
     }
     const idStrumento = this.compiti.get(idCompito);
     if (!idStrumento) return;
+    if (this.comandi.has(idCompito)) {
+      const patch = oggetto(m['patch']);
+      // Un comando partito in primo piano può passare in background; uno in primo piano che finisce lo dice già il suo risultato.
+      if (sotto === 'task_updated' && patch['is_backgrounded'] === true) this.sfondo(idStrumento, idCompito, 'in-corso');
+      const stato = statoAttivita(sotto === 'task_updated' ? patch['status'] : sotto === 'task_notification' ? m['status'] : undefined);
+      if (stato && this.strumento(idStrumento)?.sfondo) this.sfondo(idStrumento, idCompito, stato);
+      return;
+    }
     if (sotto === 'task_progress') {
       this.attivita(idStrumento, (a) => a && {
         ...conConsumi(a, oggetto(m['usage'])),
@@ -429,6 +501,12 @@ export class TrascrizioneChat {
   private concluso(v: Strumento, b: Oggetto, m: Oggetto): VoceChat {
     const esito = this.esito(b);
     const dato = oggetto(m['tool_use_result'] ?? m['toolUseResult']);
+    // Lasciato in background: il risultato dice solo dov'è finita l'uscita (per Claude); com'è andata arriva dopo.
+    const idSfondo = unaRiga(dato['backgroundTaskId'], 80);
+    if (idSfondo && esito.stato === 'ok') {
+      (this.radice ?? this).compiti.set(idSfondo, v.id);
+      return { ...v, ...esito, uscita: '', sfondo: v.sfondo ?? { id: idSfondo, stato: 'in-corso' } };
+    }
     if (!v.attivita) return { ...v, ...esito, dettaglio: esito.stato === 'ok' ? dettaglioDopo(v.dettaglio, dato) : v.dettaglio };
     const base = v.attivita;
     if (esito.stato !== 'ok') return { ...v, ...esito, attivita: chiusa({ ...base, stato: esito.stato === 'fermato' ? 'fermato' : 'fallito' }) };
@@ -452,12 +530,26 @@ export class TrascrizioneChat {
     const c = oggetto(m['message'])['content'];
     if (typeof c === 'string') { this.testoUtente(c, m, daRegistro); return; }
     if (!Array.isArray(c)) return;
+    // Un messaggio è una voce sola: il testo (anche in più blocchi) con le immagini allegate.
+    const testi: string[] = [];
+    const immagini: string[] = [];
     for (const b of c.map(oggetto)) {
       if (b['type'] === 'tool_result') {
         const v = this.trova(testo(b['tool_use_id']));
         if (v?.tipo === 'strumento') { this.metti(this.concluso(v, b, m)); this.richiestaRisolta(v.id, b, m); }
-      } else if (b['type'] === 'text') this.testoUtente(testo(b['text']), m, daRegistro);
+      } else if (b['type'] === 'text') testi.push(testo(b['text']));
+      else if (b['type'] === 'image' && daRegistro && immagini.length < MAX_IMMAGINI) {
+        const s = oggetto(b['source']);
+        immagini.push(s['type'] === 'base64' ? this.miniatura(testo(s['media_type']), testo(s['data'])) : '');
+      }
     }
+    if (immagini.length) this.messaggioUtente(testi.join('\n'), m, immagini);
+    else for (const t of testi) this.testoUtente(t, m, daRegistro);
+  }
+
+  private messaggioUtente(t: string, m: Oggetto, immagini: readonly string[] = []): void {
+    // Nel registro di un subagent il primo messaggio è il compito che ha ricevuto.
+    this.metti({ tipo: 'utente', id: 'u-' + (testo(m['uuid']) || String(this.progressivo++)), testo: tronca(this.padre ? compitoPulito(t) : t, MAX_TESTO), ...(immagini.length ? { immagini } : {}) });
   }
 
   /**
@@ -488,8 +580,11 @@ export class TrascrizioneChat {
 
   /** Nel registro la fine di un lavoro in background resta come messaggio di servizio: da lì si sa com'è andata. */
   private notificaDaRegistro(t: string): void {
-    const campo = (nome: string) => new RegExp('<' + nome + '>([^]*?)</' + nome + '>').exec(t)?.[1]?.trim() ?? '';
+    const campo = (nome: string) => campoXml(t, nome)?.trim() ?? '';
     const stato = statoAttivita(campo('status'));
+    // Un comando di shell in background: resta com'è finito.
+    const strumento = stato ? this.strumento(campo('tool-use-id')) : undefined;
+    if (stato && strumento?.sfondo) { this.sfondo(strumento.id, strumento.sfondo.id, stato); return; }
     // I consumi stanno in fondo (<usage>), dopo ciò che l'agente ha riportato.
     const conto = (nome: string) => { const n = Number(campo(nome)); return Number.isFinite(n) && n > 0 ? n : undefined; };
     if (stato) this.attivita(campo('tool-use-id'), (a) => a && chiusa({
@@ -504,9 +599,17 @@ export class TrascrizioneChat {
   private testoUtente(t: string, m: Oggetto, daRegistro: boolean): void {
     if (t.startsWith('[Request interrupted by user')) { this.avviso('interrotto'); return; }
     if (t.startsWith('<task-notification>')) { if (daRegistro && !this.padre) this.notificaDaRegistro(t); return; }
-    // Messaggi di servizio (comandi, promemoria di sistema): non li ha scritti l'utente.
-    if (!daRegistro || !t.trim() || t.trimStart().startsWith('<')) return;
-    // Nel registro di un subagent il primo messaggio è il compito che ha ricevuto.
-    this.metti({ tipo: 'utente', id: 'u-' + (testo(m['uuid']) || String(this.progressivo++)), testo: tronca(this.padre ? compitoPulito(t) : t, MAX_TESTO) });
+    // Ciò che un comando ha risposto senza passare da un messaggio di Claude Code (la conversazione compattata, il modello cambiato).
+    const uscita = t.startsWith('<local-command-stdout>') ? campoXml(t, 'local-command-stdout') : undefined;
+    if (uscita !== undefined) { if (!this.padre) this.rispostaComando(uscita, testo(m['uuid'])); return; }
+    if (!daRegistro) return;
+    // Un comando con la barra, come l'ha scritto l'utente.
+    const comando = t.trimStart().startsWith('<command-') ? campoXml(t, 'command-name')?.trim() : undefined;
+    // /clear è la prima riga del registro della conversazione nuova: a schermo quella conversazione comincia vuota, e così si rilegge.
+    if (comando === '/clear') return;
+    if (comando?.startsWith('/')) { this.messaggioUtente((comando + ' ' + (campoXml(t, 'command-args') ?? '').trim()).trim(), m); return; }
+    // Messaggi di servizio (promemoria di sistema): non li ha scritti l'utente.
+    if (!t.trim() || t.trimStart().startsWith('<')) return;
+    this.messaggioUtente(t, m);
   }
 }

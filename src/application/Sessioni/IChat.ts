@@ -27,7 +27,13 @@ export interface DomandaChat {
 }
 
 /** Un avviso della chat: il codice si traduce nell'interfaccia, il dettaglio viene dall'agente così com'è. */
-export type CodiceAvvisoChat = 'interrotto' | 'errore' | 'uscita';
+export type CodiceAvvisoChat = 'interrotto' | 'errore' | 'uscita' | /** La conversazione è stata riassunta per fare spazio (il dettaglio dice da quanti a quanti token). */ 'compattata' | /** Un cambio di modalità, modello o effort che Claude Code non ha accettato. */ 'non-cambiato';
+
+/** Un'immagine allegata a un messaggio, come arriva dalla finestra: il tipo e i byte in base64. */
+export interface ImmagineChat { readonly tipo: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'; readonly dati: string }
+
+/** Com'è andato un comando di shell che Claude ha lasciato in background. */
+export type StatoSfondoChat = 'in-corso' | 'finito' | 'fallito' | 'fermato';
 
 /** Un agente di un workflow: chi è, a che punto è, e come ritrovarne i passi. */
 export interface AgenteWorkflowChat {
@@ -74,9 +80,11 @@ export interface AttivitaChat {
 export interface RifAgenteChat { readonly idStrumento: string; readonly idAgente: string; readonly idCorsa: string }
 
 export type VoceChat =
-  | { readonly tipo: 'utente'; readonly id: string; readonly testo: string }
+  | { readonly tipo: 'utente'; readonly id: string; readonly testo: string; /** Le immagini allegate, in piccolo (data URL); una voce vuota è un'immagine che non si è potuta rimpicciolire. */ readonly immagini?: readonly string[] }
   | { readonly tipo: 'assistente'; readonly id: string; readonly testo: string; readonly inCorso: boolean }
-  | { readonly tipo: 'strumento'; readonly id: string; readonly nome: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumento; /** fermato: rifiutato o interrotto da te. */ readonly stato: 'in-corso' | 'ok' | 'errore' | 'fermato'; readonly uscita: string; /** Il lavoro affidato ad altri, quando lo strumento lancia un subagent o un workflow. */ readonly attivita?: AttivitaChat }
+  /** Ciò che Claude Code risponde di suo a un comando (/context, /model…): non l'ha scritto il modello. */
+  | { readonly tipo: 'comando'; readonly id: string; readonly testo: string }
+  | { readonly tipo: 'strumento'; readonly id: string; readonly nome: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumento; /** fermato: rifiutato o interrotto da te. */ readonly stato: 'in-corso' | 'ok' | 'errore' | 'fermato'; readonly uscita: string; /** Il lavoro affidato ad altri, quando lo strumento lancia un subagent o un workflow. */ readonly attivita?: AttivitaChat; /** Il comando continua in background: id è quello che gli dà Claude Code. */ readonly sfondo?: { readonly id: string; readonly stato: StatoSfondoChat } }
   | { readonly tipo: 'permesso'; readonly id: string; readonly idStrumento: string; readonly strumento: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumento; readonly descrizione: string; /** Che cosa propone Claude Code per non chiedere più: salvare una regola, lasciar modificare i file per questa sessione, altro; vuoto se non propone nulla. */ readonly sempre: '' | 'regola' | 'modifiche' | 'altro'; /** Chi chiede: il nome dell'agente che lavora per Claude, o «subagent» se non se ne conosce il nome; vuoto se è Claude. */ readonly chi: string; readonly stato: 'in-attesa' | 'consentito' | 'consentito-sempre' | 'negato' | 'annullato' }
   | { readonly tipo: 'domanda'; readonly id: string; readonly idStrumento: string; readonly domande: readonly DomandaChat[]; readonly stato: 'in-attesa' | 'risposta' | 'annullato'; readonly risposte: Readonly<Record<string, string>> }
   | { readonly tipo: 'piano'; readonly id: string; readonly idStrumento: string; readonly testo: string; readonly stato: 'in-attesa' | 'approvato' | 'respinto' | 'annullato' }
@@ -88,11 +96,60 @@ export type RispostaChat =
   | { readonly tipo: 'nega'; readonly messaggio?: string }
   | { readonly tipo: 'rispondi'; readonly risposte: Readonly<Record<string, string>> };
 
+/** Un comando di shell che continua in background (un server, una build lunga). */
+export interface ComandoSfondoChat {
+  /** L'id che gli dà Claude Code: con quello lo si ferma e se ne legge l'uscita. */
+  readonly id: string;
+  readonly descrizione: string;
+  /** Il comando com'è stato lanciato; vuoto se non si è visto passare. */
+  readonly comando: string;
+  /** ISO; vuoto se Claude Code non lo dice. */
+  readonly avviatoIl: string;
+}
+
 export interface StatoChat {
   /** L'agente sta lavorando a un messaggio (o ne ha in coda), o a un turno partito da solo alla fine di un lavoro in background. */
   readonly occupato: boolean;
-  /** Quanti lavori continuano in background (subagent, workflow, comandi), anche a turno concluso. */
+  /** Quanti subagent e workflow continuano in background, anche a turno concluso: tengono la sessione al lavoro. */
   readonly inSfondo: number;
+  /** I comandi di shell in background: non tengono la sessione al lavoro (un server può non finire mai) e si fermano uno per uno. */
+  readonly comandi: readonly ComandoSfondoChat[];
+  /** Claude Code sta riassumendo la conversazione per fare spazio. */
+  readonly compatta: boolean;
+}
+
+/** Un modello che Claude Code offre: valore è ciò che gli si chiede (un alias come «sonnet», o un id), id è il modello che ne risulta. */
+export interface ModelloChat {
+  readonly valore: string;
+  readonly id: string;
+  readonly nome: string;
+  /** I livelli di effort che accetta; vuoto se non ne ha. */
+  readonly effort: readonly string[];
+  /** Sa decidere da solo quando chiedere i permessi (modalità auto). */
+  readonly auto: boolean;
+  /** Un modello di una generazione passata: sta in fondo all'elenco. */
+  readonly passato: boolean;
+}
+
+/** Un comando che Claude Code accetta al posto di un messaggio (/compact, /model, una skill…). */
+export interface ComandoChat {
+  /** Senza la barra. */
+  readonly nome: string;
+  readonly descrizione: string;
+  /** Come si scrivono gli argomenti, se ne ha (es. «<model>»). */
+  readonly argomenti: string;
+  readonly alias: readonly string[];
+}
+
+/** Ciò che si può cambiare a sessione aperta. valore: la modalità, il valore del modello, o il livello di effort (vuoto: quello predefinito). */
+export interface CambioChat { readonly tipo: 'modalita' | 'modello' | 'effort'; readonly valore: string }
+
+/** Ciò che l'agente ha cambiato della sessione e che AI Lab deve ricordare al prossimo avvio. */
+export interface CambioSessioneChat {
+  /** La conversazione è un'altra (/clear ne apre una nuova). */
+  readonly idConversazione?: string;
+  /** Il modello scelto dalla chat; vuoto: quello predefinito. */
+  readonly modello?: string;
 }
 
 /** Un limite di consumo dell'abbonamento: la finestra di 5 ore, quella di 7 giorni, o quella settimanale di un modello. */
@@ -121,6 +178,8 @@ export interface InfoChat {
   readonly contesto: { readonly percento: number; readonly token: number; readonly finestra: number } | null;
   readonly account: { readonly email: string; readonly organizzazione: string; readonly piano: string } | null;
   readonly limiti: readonly LimiteChat[];
+  /** I modelli fra cui scegliere, come li elenca Claude Code. */
+  readonly modelli: readonly ModelloChat[];
   /** ISO: da quando gira il processo di questa chat. */
   readonly avviataIl: string;
   readonly versione: string;
@@ -130,17 +189,28 @@ export interface InfoChat {
 export interface OrigineChat { readonly cartella: string; readonly idConversazione: string }
 
 export interface IChat {
-  /** Manda un messaggio; false se la sessione non è aperta in chat. */
-  invia(idSessione: string, testo: string): boolean;
+  /** Manda un messaggio, con le immagini allegate; false se la sessione non è aperta in chat. */
+  invia(idSessione: string, testo: string, immagini?: readonly ImmagineChat[]): boolean;
   rispondi(idSessione: string, idVoce: string, risposta: RispostaChat): void;
   /** Interrompe il turno in corso; la sessione resta aperta. */
   ferma(idSessione: string): void;
+  /** Cambia modalità dei permessi, modello o effort della sessione aperta, anche a turno in corso. */
+  imposta(idSessione: string, cambio: CambioChat): void;
+  /** I comandi con la barra che la sessione aperta accetta. */
+  comandi(idSessione: string): ComandoChat[];
+  /** Ferma un comando di shell in background. */
+  fermaComando(idSessione: string, idComando: string): void;
+  /** La fine dell'uscita di un comando in background; null se non si trova più. */
+  uscitaComando(idSessione: string, idComando: string): string | null;
   /** Le voci della sessione aperta; per una sessione ferma, quelle rilette dal registro (se c'è l'origine). */
-  storico(idSessione: string, origine?: OrigineChat): { voci: VoceChat[]; occupato: boolean; inSfondo: number; info: InfoChat | null };
+  storico(idSessione: string, origine?: OrigineChat): { voci: VoceChat[]; occupato: boolean; inSfondo: number; comandi: ComandoSfondoChat[]; compatta: boolean; info: InfoChat | null };
   /** I passi di un subagent o di un agente di workflow: dalla memoria se sta lavorando in questa chat, altrimenti dal suo registro. */
   agente(idSessione: string, rif: RifAgenteChat, origine?: OrigineChat): VoceChat[];
   /** padre: vuoto per la conversazione; altrimenti lo strumento che ha lanciato il subagent di cui la voce è un passo (arrivano solo quelli dell'ultimo subagent chiesto con agente). */
   suVoce(ascoltatore: (idSessione: string, voce: VoceChat, padre: string) => void): void;
   suStato(ascoltatore: (idSessione: string, stato: StatoChat) => void): void;
   suInfo(ascoltatore: (idSessione: string, info: InfoChat) => void): void;
+  /** La conversazione è ricominciata da capo (/clear): le voci di prima non valgono più. */
+  suAzzerata(ascoltatore: (idSessione: string) => void): void;
+  suSessione(ascoltatore: (idSessione: string, cambio: CambioSessioneChat) => void): void;
 }

@@ -39,7 +39,9 @@
   const durata = (ms: number) => (ms < 1000 ? `${ms} ms` : `${new Intl.NumberFormat(locale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(ms / 1000)} s`);
 
   // La vista nativa sta sopra tutto il DOM: va nascosta quando qualcosa le passerebbe sotto (dialoghi, menu, trascinamenti).
-  const coperta = () => !!ui.dialogo || !!document.querySelector('.cattura, [role="dialog"], [role="menu"], [role="listbox"]');
+  // Gli elenchi a comparsa della chat (data-in-posto) di norma restano nella loro colonna: nascondono la vista solo se arrivano a toccarla.
+  const tocca = (el: Element) => { const a = el.getBoundingClientRect(), b = posto.getBoundingClientRect(); return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom; };
+  const coperta = () => !!ui.dialogo || !!document.querySelector('.cattura, [role="dialog"], [role="menu"], [role="listbox"]:not([data-in-posto])') || [...document.querySelectorAll('[data-in-posto]')].some(tocca);
 
   onMount(() => {
     let ultimo = '';

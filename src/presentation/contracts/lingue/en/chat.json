@@ -8,6 +8,53 @@
   "fermaAiuto": "Stop the current work (Esc)",
   "fermaSfondoAiuto": "Stop the background jobs",
   "lavora": "Claude is working…",
+  "compatta": "Claude Code is summarizing the conversation to free up space…",
+  "allega": "Attach",
+  "allegaAiuto": "Attach images or files (you can also drop them here or paste them)",
+  "allegati": {
+    "etichetta": "Attached images",
+    "immagine": "pasted image",
+    "togli": "Remove {{nome}}",
+    "preparo": "Preparing the image…",
+    "troppe": "A message carries at most {{numero}} images: the others were not attached.",
+    "nonLetta": "“{{nome}}” cannot be attached: it is not an image that can be opened.",
+    "rilascia": "Drop here to attach",
+    "figura": "Attached image {{numero}}",
+    "figuraPersa": "Attached image: the preview is not available"
+  },
+  "comandi": {
+    "etichetta": "Claude Code commands",
+    "risposta": "Reply from Claude Code"
+  },
+  "sfondo": {
+    "titolo": "Background commands",
+    "quanti_one": "One background command",
+    "quanti_other": "{{count}} background commands",
+    "da": "for {{tempo}}",
+    "appena": "just started",
+    "mostraUscita": "Show output",
+    "nascondiUscita": "Hide output",
+    "uscitaDi": "Output of “{{nome}}”",
+    "ferma": "Stop",
+    "fermaAiuto": "Stop “{{nome}}”",
+    "leggo": "Reading the output…",
+    "nessunaUscita": "It has not written anything yet.",
+    "persa": "The output is no longer available.",
+    "chiudi": "Close the list",
+    "stato": {
+      "in-corso": "in the background",
+      "finito": "finished",
+      "fallito": "failed",
+      "fermato": "stopped"
+    }
+  },
+  "scelta": {
+    "modello": "Change model",
+    "effort": "Change effort",
+    "effortPredefinito": "Model default",
+    "finoAChiusura": "Applies as long as the session stays open.",
+    "modelloResta": "Applies right away and is kept the next times the session starts."
+  },
   "inSfondo_one": "One job is still running in the background…",
   "inSfondo_other": "{{count}} jobs are still running in the background…",
   "vuota": "Write a message to start.",
@@ -111,7 +158,10 @@
   "avviso": {
     "interrotto": "Stopped by you.",
     "errore": "The turn failed: {{dettaglio}}",
-    "uscita": "Claude Code closed: {{dettaglio}}"
+    "uscita": "Claude Code closed: {{dettaglio}}",
+    "compattata": "Conversation summarized to free up space.",
+    "compattataDa": "Conversation summarized to free up space: {{dettaglio}} tokens.",
+    "non-cambiato": "Claude Code did not accept the change. {{dettaglio}}"
   },
   "modifica": {
     "prima": "Before",

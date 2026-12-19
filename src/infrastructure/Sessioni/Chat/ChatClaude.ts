@@ -1,15 +1,15 @@
 import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
-import { dirname, isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import type { IChat, InfoChat, LimiteChat, OrigineChat, RifAgenteChat, RispostaChat, StatoChat, VoceChat } from '../../../application/Sessioni/IChat';
+import type { CambioChat, CambioSessioneChat, ComandoChat, ComandoSfondoChat, IChat, ImmagineChat, InfoChat, LimiteChat, ModelloChat, OrigineChat, RifAgenteChat, RispostaChat, StatoChat, VoceChat } from '../../../application/Sessioni/IChat';
 import { nomeModello } from '../../../domain/Consumi/Policies/Finestra';
 import type { EventoAgente } from '../../../domain/Sessioni/Policies/CicloStato';
 import { ATTESA_DOMANDA, ATTESA_PERMESSO } from '../../../application/Sessioni/IAvviatoreAgenti';
 import { cartellaClaude } from '../../Common/CartelleAgenti';
 import { nomeCartellaRegistri } from '../../Consumi/LettoreConversazioniClaude';
 import { lanciaClaude, type LanciaPilota, type ProcessoPilota } from '../Agenti/PilotaBrowser';
-import { attivitaDaStatoWorkflow, domandeDa, dettaglioStrumento, RIFIUTO_SENZA_MOTIVO, rifiutoConMotivo, sintesiStrumento, TrascrizioneChat } from './TrascrizioneChat';
+import { attivitaDaStatoWorkflow, domandeDa, dettaglioStrumento, RIFIUTO_SENZA_MOTIVO, rifiutoConMotivo, sintesiStrumento, TrascrizioneChat, type Miniatura } from './TrascrizioneChat';
 import { dettaglioSulFile } from './ModificheChat';
 
 /**
@@ -21,6 +21,12 @@ export const ARGOMENTI_CHAT: readonly string[] = ['-p', '--input-format', 'strea
 
 /** Quanto della fine del registro si rilegge per lo storico: i registri arrivano a centinaia di MB. */
 const CODA_REGISTRO = 2 * 1024 * 1024;
+/**
+ * Le righe pesanti (un messaggio con un'immagine, e la copia che Claude Code ne tiene accanto) non contano nella misura:
+ * altrimenti un paio di immagini basterebbero a lasciare fuori tutto il resto. Si allarga la lettura finché c'è abbastanza conversazione.
+ */
+const RIGA_PESANTE = 64 * 1024;
+const MAX_CODA_REGISTRO = 48 * 1024 * 1024;
 /** Ogni quanto si consegna all'interfaccia il testo che arriva a pezzi. */
 const INTERVALLO_FLUSSO_MS = 50;
 /** Ogni quanto si consegna l'avanzamento di un subagent o di un workflow: Claude Code lo racconta molte volte al secondo. */
@@ -42,8 +48,20 @@ const MAX_RIGA_AGENTE = 4 * 1024 * 1024;
 const MAX_LETTORI = 6;
 const MAX_STATO_WORKFLOW = 8 * 1024 * 1024;
 
-/** La richiesta con cui AI Lab si presenta: la risposta dice l'account e i modelli. */
+/** La richiesta con cui AI Lab si presenta: la risposta dice l'account, i modelli e i comandi. */
 const ID_PRESENTAZIONE = 'ailab-init';
+/** I cambi chiesti dall'utente (modalità, modello, effort): id = prefisso + numero. */
+const PREFISSO_CAMBIO = 'ailab-imposta-';
+/** Le modalità dei permessi che si possono scegliere a sessione aperta. Senza permessi (bypassPermissions) si entra solo dall'avvio. */
+export const MODALITA_CHAT: readonly string[] = ['default', 'acceptEdits', 'plan', 'auto', 'dontAsk'];
+const MAX_COMANDI = 400;
+const MAX_MODELLI = 60;
+/** Le immagini di un messaggio: quante, e quanto pesa ognuna in base64 (il limite di Claude è 5 MB di byte). */
+export const MAX_IMMAGINI_MESSAGGIO = 10;
+export const MAX_BASE64_IMMAGINE = 7 * 1024 * 1024;
+const TIPI_IMMAGINE: readonly string[] = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
+/** Quanto della fine dell'uscita di un comando in background si mostra. */
+const CODA_USCITA = 32 * 1024;
 /** Le letture per la barra informativa: id = prefisso + cosa + '-' + numero. */
 const PREFISSO_LETTURA = 'ailab-leggi-';
 type Lettura = 'impostazioni' | 'contesto' | 'consumi';
@@ -114,17 +132,20 @@ export function percorsoRegistro(cartella: string, idConversazione: string, env:
 }
 
 /** Le righe della fine di un registro (la prima, tagliata a metà, si scarta). Vuoto se il file non c'è. */
-export function leggiCodaRegistro(percorso: string, massimo = CODA_REGISTRO): string[] {
+export function leggiCodaRegistro(percorso: string, massimo = CODA_REGISTRO, tetto = MAX_CODA_REGISTRO): string[] {
   let fd: number | undefined;
   try {
     const size = statSync(percorso).size;
-    const n = Math.min(size, massimo);
     fd = openSync(percorso, 'r');
-    const buf = Buffer.alloc(n);
-    const letti = readSync(fd, buf, 0, n, size - n);
-    let t = buf.subarray(0, letti).toString('utf8');
-    if (size > n) t = t.slice(t.indexOf('\n') + 1);
-    return t.split('\n').filter((r) => r.trim());
+    for (let n = Math.min(size, massimo); ; n = Math.min(size, n * 2)) {
+      const buf = Buffer.alloc(n);
+      const letti = readSync(fd, buf, 0, n, size - n);
+      let t = buf.subarray(0, letti).toString('utf8');
+      if (size > n) t = t.slice(t.indexOf('\n') + 1);
+      const righe = t.split('\n').filter((r) => r.trim());
+      const leggere = righe.reduce((somma, r) => (r.length > RIGA_PESANTE ? somma : somma + r.length), 0);
+      if (n >= size || n >= tetto || leggere >= massimo / 2) return righe;
+    }
   } catch {
     return [];
   } finally {
@@ -132,9 +153,26 @@ export function leggiCodaRegistro(percorso: string, massimo = CODA_REGISTRO): st
   }
 }
 
+/** La fine di un file di testo; null se non si legge. */
+function leggiCoda(percorso: string, massimo: number): string | null {
+  let fd: number | undefined;
+  try {
+    const size = statSync(percorso).size;
+    const n = Math.min(size, massimo);
+    fd = openSync(percorso, 'r');
+    const buf = Buffer.alloc(n);
+    const t = buf.subarray(0, readSync(fd, buf, 0, n, size - n)).toString('utf8');
+    return size > n ? '…' + t.slice(t.indexOf('\n')) : t;
+  } catch {
+    return null;
+  } finally {
+    if (fd !== undefined) closeSync(fd);
+  }
+}
+
 /** cartellaAgenti: la cartella che Claude Code tiene accanto al registro (stesso nome, senza .jsonl), con subagent e workflow. */
-export function storicoDaRegistro(righe: readonly string[], cartellaAgenti = ''): VoceChat[] {
-  const t = new TrascrizioneChat();
+export function storicoDaRegistro(righe: readonly string[], cartellaAgenti = '', miniatura?: Miniatura): VoceChat[] {
+  const t = new TrascrizioneChat(undefined, '', undefined, miniatura);
   for (const r of righe) {
     let m: unknown;
     try { m = JSON.parse(r); } catch { continue; }
@@ -190,7 +228,20 @@ async function leggiFileDaModificare(percorso: string): Promise<string | undefin
 interface InSospeso { readonly strumento: string; readonly input: Record<string, unknown>; readonly suggerimenti: unknown }
 interface Conversazione {
   processo?: ProcessoPilota;
-  readonly trascrizione: TrascrizioneChat;
+  /** Cambia quando la conversazione ricomincia da capo (/clear). */
+  trascrizione: TrascrizioneChat;
+  /** La conversazione di Claude Code a cui il processo sta lavorando; vuoto se non si sa. */
+  idConversazione: string;
+  /** I comandi con la barra che Claude Code accetta, e quelli che dichiara solo per il terminale. */
+  comandi: ComandoChat[];
+  soloTerminale: ReadonlySet<string>;
+  /** I comandi di shell in background, come li elenca Claude Code. */
+  sfondo: { readonly id: string; readonly descrizione: string; readonly avviatoIl: string }[];
+  /** Dove Claude Code scrive l'uscita dei comandi in background (per id del lavoro): non esce da qui. */
+  readonly uscite: Map<string, string>;
+  compatta: boolean;
+  /** I cambi chiesti e non ancora confermati (per id della richiesta), con ciò che c'era prima: se Claude Code rifiuta, torna quello. */
+  readonly cambi: Map<string, { readonly cambio: CambioChat; readonly prima: string }>;
   readonly inSospeso: Map<string, InSospeso>;
   /** Messaggi mandati e non ancora conclusi (Claude Code li mette in coda). */
   turni: number;
@@ -223,6 +274,8 @@ interface DatiProcesso {
   modello: string;
   /** Id del modello → nome che gli dà Claude Code. */
   readonly modelli: Map<string, string>;
+  /** I modelli fra cui scegliere. */
+  scelte: ModelloChat[];
   effort: string;
   modalita: string;
   contesto: InfoChat['contesto'];
@@ -257,20 +310,28 @@ export class ChatClaude implements IChat {
   private orologioLento: ReturnType<typeof setTimeout> | undefined;
   private readonly lettori = new Map<string, Lettore>();
   private readonly ascoltaInfo: ((id: string, i: InfoChat) => void)[] = [];
+  private readonly ascoltaAzzerate: ((id: string) => void)[] = [];
+  private readonly ascoltaSessioni: ((id: string, c: CambioSessioneChat) => void)[] = [];
   /** I consumi sono dell'account, non della sessione: una lettura serve tutte le chat dello stesso account. */
   private readonly consumi = new Map<string, Consumi>();
   private orologio: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly eventi: (idSessione: string, e: EventoAgente) => void, private readonly lancia: LanciaPilota = lanciaClaude, private readonly adesso: () => number = Date.now, private readonly leggi: LeggiFile = leggiFileDaModificare) {}
+  /** miniatura: come rimpicciolire un'immagine allegata; la dà chi sa leggere le immagini (qui non si sa). */
+  constructor(private readonly eventi: (idSessione: string, e: EventoAgente) => void, private readonly lancia: LanciaPilota = lanciaClaude, private readonly adesso: () => number = Date.now, private readonly leggi: LeggiFile = leggiFileDaModificare, private miniatura: Miniatura = () => '') {}
+
+  /** Chi sa leggere le immagini arriva dopo (la finestra): da lì in poi quelle allegate si vedono in piccolo. */
+  usaMiniatura(m: Miniatura): void { this.miniatura = m; }
+  private readonly inPiccolo: Miniatura = (tipo, dati) => { try { return this.miniatura(tipo, dati); } catch { return ''; } };
 
   avvia(idSessione: string, a: AvvioChat, suUscita: (codice: number | null, dettaglio: string) => void): void {
     this.chiudi(idSessione);
     const base = (a.conversazione ?? a.registro ?? '').replace(/\.jsonl$/, '');
-    const trascrizione = new TrascrizioneChat((v, padre) => this.consegna(idSessione, v, padre));
+    const trascrizione = this.nuovaTrascrizione(idSessione);
     // Lo storico prima del processo: le righe nuove si aggiungono dopo.
-    if (a.registro) for (const v of storicoDaRegistro(leggiCodaRegistro(a.registro), base)) trascrizione.metti(v);
-    const dati: DatiProcesso = { modello: '', modelli: new Map(), effort: '', modalita: '', contesto: null, account: null, versione: '', avviataIl: new Date(this.adesso()).toISOString() };
-    const c: Conversazione = { trascrizione, cartella: a.cartella, inSospeso: new Map(), turni: 0, fermata: false, richieste: 0, dati, chieste: new Set(), nonServite: new Set(), contestoChiesto: 0, annunciata: '', base, inSfondo: 0, daSolo: false, guardato: '', avanzano: new Set(), segnoSfondo: 0 };
+    if (a.registro) for (const v of storicoDaRegistro(leggiCodaRegistro(a.registro), base, this.inPiccolo)) trascrizione.metti(v);
+    const dati: DatiProcesso = { modello: '', modelli: new Map(), scelte: [], effort: '', modalita: '', contesto: null, account: null, versione: '', avviataIl: new Date(this.adesso()).toISOString() };
+    const idConversazione = basename(base);
+    const c: Conversazione = { trascrizione, idConversazione: ID.test(idConversazione) ? idConversazione : '', comandi: [], soloTerminale: new Set(), sfondo: [], uscite: new Map(), compatta: false, cambi: new Map(), cartella: a.cartella, inSospeso: new Map(), turni: 0, fermata: false, richieste: 0, dati, chieste: new Set(), nonServite: new Set(), contestoChiesto: 0, annunciata: '', base, inSfondo: 0, daSolo: false, guardato: '', avanzano: new Set(), segnoSfondo: 0 };
     this.conversazioni.set(idSessione, c);
     c.processo = this.lancia({ programma: a.programma, fileMcp: '', ambiente: a.ambiente }, a.argomenti, a.cartella, {
       riga: (r) => { if (this.conversazioni.get(idSessione) === c) this.suRiga(idSessione, c, r); },
@@ -292,13 +353,20 @@ export class ChatClaude implements IChat {
   chiudi(idSessione: string): void { this.conversazioni.get(idSessione)?.processo?.chiudi(); }
   chiudiTutti(): void { for (const id of [...this.conversazioni.keys()]) this.chiudi(id); }
 
-  invia(idSessione: string, testo: string): boolean {
+  private nuovaTrascrizione(idSessione: string): TrascrizioneChat {
+    return new TrascrizioneChat((v, padre) => this.consegna(idSessione, v, padre), '', undefined, this.inPiccolo);
+  }
+
+  invia(idSessione: string, testo: string, immagini: readonly ImmagineChat[] = []): boolean {
     const c = this.conversazioni.get(idSessione);
-    if (!c || !testo.trim()) return false;
-    c.trascrizione.utente(testo);
+    const allegate = immagini.filter((i) => TIPI_IMMAGINE.includes(i.tipo) && i.dati.length > 0 && i.dati.length <= MAX_BASE64_IMMAGINE).slice(0, MAX_IMMAGINI_MESSAGGIO);
+    if (!c || (!testo.trim() && allegate.length === 0)) return false;
+    c.trascrizione.utente(testo, allegate.map((i) => this.inPiccolo(i.tipo, i.dati)));
     c.turni++;
     c.fermata = false;
-    this.scrivi(c, { type: 'user', message: { role: 'user', content: testo } });
+    // Senza immagini il messaggio è il suo testo, com'è sempre stato; con le immagini, il testo e poi loro.
+    const contenuto = allegate.length === 0 ? testo : [...(testo.trim() ? [{ type: 'text', text: testo }] : []), ...allegate.map((i) => ({ type: 'image', source: { type: 'base64', media_type: i.tipo, data: i.dati } }))];
+    this.scrivi(c, { type: 'user', message: { role: 'user', content: contenuto } });
     this.stato(idSessione, c);
     this.eventi(idSessione, { tipo: 'prompt' });
     return true;
@@ -331,11 +399,75 @@ export class ChatClaude implements IChat {
     this.annullaSospesi(c);
   }
 
-  storico(idSessione: string, origine?: OrigineChat): { voci: VoceChat[]; occupato: boolean; inSfondo: number; info: InfoChat | null } {
+  /**
+   * Modalità, modello ed effort si cambiano con una richiesta a Claude Code: vale da subito, anche a turno in corso, e resta finché il processo vive.
+   * La barra mostra subito ciò che si è scelto (Claude Code risponde alle richieste una per volta, e appena aperto ne ha altre in fila):
+   * se poi rifiuta, torna ciò che c'era e si dice perché.
+   */
+  imposta(idSessione: string, cambio: CambioChat): void {
     const c = this.conversazioni.get(idSessione);
-    if (c) { this.svuota(); this.svuotaLenti(); return { voci: c.trascrizione.elenco(), occupato: !this.libero(c), inSfondo: c.inSfondo, info: this.infoDi(c) }; }
+    if (!c) return;
+    const d = c.dati;
+    let richiesta: Record<string, unknown> | undefined;
+    let prima = '';
+    if (cambio.tipo === 'modalita') {
+      if (!MODALITA_CHAT.includes(cambio.valore) || cambio.valore === d.modalita) return;
+      richiesta = { subtype: 'set_permission_mode', mode: cambio.valore };
+      prima = d.modalita;
+      d.modalita = cambio.valore;
+    } else if (cambio.tipo === 'modello') {
+      const scelto = d.scelte.find((m) => m.valore === cambio.valore);
+      if (!scelto) return;
+      richiesta = { subtype: 'set_model', model: cambio.valore };
+      prima = d.modello;
+      d.modello = scelto.id || d.modello;
+    } else {
+      if (cambio.valore !== '' && !this.livelliEffort(c).includes(cambio.valore)) return;
+      // L'effort è un'impostazione: quella data così vale per la sessione e non tocca i file dell'utente; null torna al predefinito.
+      richiesta = { subtype: 'apply_flag_settings', settings: { effortLevel: cambio.valore || null } };
+      prima = d.effort;
+      d.effort = cambio.valore || d.effort;
+    }
+    const id = PREFISSO_CAMBIO + ++c.richieste;
+    c.cambi.set(id, { cambio, prima });
+    this.scrivi(c, { type: 'control_request', request_id: id, request: richiesta });
+    this.annuncia(idSessione, c);
+  }
+
+  /** I livelli di effort del modello in uso; se non lo si riconosce, quelli del primo modello che ne ha. */
+  private livelliEffort(c: Conversazione): readonly string[] {
+    const scelte = c.dati.scelte;
+    return (scelte.find((m) => m.id === c.dati.modello && m.valore !== 'default') ?? scelte.find((m) => m.id === c.dati.modello) ?? scelte.find((m) => m.effort.length > 0))?.effort ?? [];
+  }
+
+  comandi(idSessione: string): ComandoChat[] {
+    const c = this.conversazioni.get(idSessione);
+    return c ? c.comandi.filter((x) => !c.soloTerminale.has(x.nome)) : [];
+  }
+
+  fermaComando(idSessione: string, idComando: string): void {
+    const c = this.conversazioni.get(idSessione);
+    if (!c || !c.sfondo.some((x) => x.id === idComando)) return;
+    this.scrivi(c, { type: 'control_request', request_id: 'ailab-stop-' + ++c.richieste, request: { subtype: 'stop_task', task_id: idComando } });
+  }
+
+  uscitaComando(idSessione: string, idComando: string): string | null {
+    const percorso = this.conversazioni.get(idSessione)?.uscite.get(idComando);
+    return percorso ? leggiCoda(percorso, CODA_USCITA) : null;
+  }
+
+  private comandiInSfondo(c: Conversazione): ComandoSfondoChat[] {
+    return c.sfondo.map((x) => {
+      const v = c.trascrizione.strumentoDiLavoro(x.id);
+      return { ...x, comando: v?.dettaglio.tipo === 'comando' ? v.dettaglio.comando : '' };
+    });
+  }
+
+  storico(idSessione: string, origine?: OrigineChat): { voci: VoceChat[]; occupato: boolean; inSfondo: number; comandi: ComandoSfondoChat[]; compatta: boolean; info: InfoChat | null } {
+    const c = this.conversazioni.get(idSessione);
+    if (c) { this.svuota(); this.svuotaLenti(); return { voci: c.trascrizione.elenco(), occupato: !this.libero(c), inSfondo: c.inSfondo, comandi: this.comandiInSfondo(c), compatta: c.compatta, info: this.infoDi(c) }; }
     const registro = origine ? percorsoRegistro(origine.cartella, origine.idConversazione) : '';
-    return { voci: registro ? storicoDaRegistro(leggiCodaRegistro(registro), registro.replace(/\.jsonl$/, '')) : [], occupato: false, inSfondo: 0, info: null };
+    return { voci: registro ? storicoDaRegistro(leggiCodaRegistro(registro), registro.replace(/\.jsonl$/, ''), this.inPiccolo) : [], occupato: false, inSfondo: 0, comandi: [], compatta: false, info: null };
   }
 
   agente(idSessione: string, rif: RifAgenteChat, origine?: OrigineChat): VoceChat[] {
@@ -403,12 +535,14 @@ export class ChatClaude implements IChat {
   suVoce(a: (idSessione: string, voce: VoceChat, padre: string) => void): void { this.ascoltaVoci.push(a); }
   suStato(a: (idSessione: string, stato: StatoChat) => void): void { this.ascoltaStati.push(a); }
   suInfo(a: (idSessione: string, info: InfoChat) => void): void { this.ascoltaInfo.push(a); }
+  suAzzerata(a: (idSessione: string) => void): void { this.ascoltaAzzerate.push(a); }
+  suSessione(a: (idSessione: string, cambio: CambioSessioneChat) => void): void { this.ascoltaSessioni.push(a); }
 
   private infoDi(c: Conversazione): InfoChat {
     const d = c.dati;
     return {
       modello: d.modello, nomeModello: d.modelli.get(d.modello) ?? nomeModello(d.modello || null) ?? '', effort: d.effort, modalita: d.modalita,
-      contesto: d.contesto, account: d.account, limiti: this.consumi.get(d.account?.email ?? '')?.limiti ?? [], avviataIl: d.avviataIl, versione: d.versione,
+      contesto: d.contesto, account: d.account, limiti: this.consumi.get(d.account?.email ?? '')?.limiti ?? [], modelli: d.scelte, avviataIl: d.avviataIl, versione: d.versione,
     };
   }
 
@@ -418,6 +552,26 @@ export class ChatClaude implements IChat {
     if (impronta === c.annunciata) return;
     c.annunciata = impronta;
     for (const a of this.ascoltaInfo) a(idSessione, info);
+  }
+
+  /** I comandi con la barra come li elenca Claude Code: se ne tengono nome, descrizione breve, forma degli argomenti e alias. */
+  private leggiComandi(c: Conversazione, elenco: unknown): void {
+    if (!Array.isArray(elenco)) return;
+    const nome = /^[^\s/]{1,100}$/;
+    c.comandi = elenco.map(oggetto).filter((o) => nome.test(testo(o['name']))).slice(0, MAX_COMANDI).map((o) => ({
+      nome: testo(o['name']),
+      descrizione: testo(o['description'], 2000).replace(/\s+/g, ' ').trim().slice(0, 200),
+      argomenti: testo(o['argumentHint'], 200).replace(/\s+/g, ' ').trim(),
+      alias: (Array.isArray(o['aliases']) ? o['aliases'] : []).map((a) => testo(a)).filter((a) => nome.test(a)).slice(0, 8),
+    }));
+  }
+
+  /** La conversazione di Claude Code è un'altra: i registri degli agenti stanno sotto il suo id, e la sessione deve riprendere da lì. */
+  private cambiaConversazione(idSessione: string, c: Conversazione, id: string): void {
+    if (!ID.test(id) || id === c.idConversazione) return;
+    c.idConversazione = id;
+    if (c.base) c.base = join(dirname(c.base), id);
+    for (const a of this.ascoltaSessioni) a(idSessione, { idConversazione: id });
   }
 
   private chiedi(c: Conversazione, cosa: Lettura): void {
@@ -459,17 +613,47 @@ export class ChatClaude implements IChat {
         const a = oggetto(corpo['account']);
         const email = testo(a['email']);
         d.account = email ? { email, organizzazione: testo(a['organization']), piano: testo(a['subscriptionType'], 60) } : null;
+        const scelte: ModelloChat[] = [];
         for (const x of Array.isArray(corpo['models']) ? corpo['models'] : []) {
           const o = oggetto(x);
-          const modello = testo(o['resolvedModel']), nome = testo(o['displayName'], 60);
+          const modello = testo(o['resolvedModel']), nome = testo(o['displayName'], 60), valore = testo(o['value'], 80);
           if (modello && nome && o['value'] !== 'default' && !d.modelli.has(modello)) d.modelli.set(modello, nome);
+          if (valore && nome && scelte.length < MAX_MODELLI && !scelte.some((s) => s.valore === valore)) scelte.push({
+            valore, id: modello, nome,
+            effort: o['supportsEffort'] === true && Array.isArray(o['supportedEffortLevels']) ? o['supportedEffortLevels'].map((l) => testo(l, 20)).filter(Boolean).slice(0, 10) : [],
+            auto: o['supportsAutoMode'] === true, passato: o['overflow'] === true,
+          });
         }
+        d.scelte = scelte;
         d.modalita = testo(corpo['current_permission_mode'], 40) || d.modalita;
         d.versione = testo(corpo['claude_code_version'], 40) || d.versione;
+        this.leggiComandi(c, corpo['commands']);
       }
       this.chiedi(c, 'impostazioni');
       this.chiedi(c, 'contesto');
       this.chiediConsumi(c);
+    } else if (id.startsWith(PREFISSO_CAMBIO)) {
+      const chiesto = c.cambi.get(id);
+      c.cambi.delete(id);
+      if (!chiesto) return;
+      const cambio = chiesto.cambio;
+      if (!riuscita) {
+        // Rifiutato: torna ciò che c'era (se nel frattempo non si è chiesto altro), e si rilegge ciò che vale davvero.
+        if (c.cambi.size === 0) { if (cambio.tipo === 'modalita') d.modalita = chiesto.prima; else if (cambio.tipo === 'modello') d.modello = chiesto.prima; else d.effort = chiesto.prima; }
+        c.trascrizione.avviso('non-cambiato', testo(r['error'], 500));
+        c.chieste.delete('impostazioni');
+        this.chiedi(c, 'impostazioni');
+        this.annuncia(idSessione, c);
+        return;
+      }
+      if (cambio.tipo === 'modalita') d.modalita = testo(corpo['mode'], 40) || cambio.valore;
+      else if (cambio.tipo === 'modello') {
+        d.modello = testo(corpo['model']) || d.modello;
+        // Il modello scelto qui è quello della sessione: AI Lab lo ricorda per il prossimo avvio.
+        for (const a of this.ascoltaSessioni) a(idSessione, { modello: cambio.valore === 'default' ? '' : cambio.valore });
+      }
+      // Ciò che ne consegue (l'effort applicato, la finestra del modello nuovo) si rilegge, anche se una lettura era già in viaggio.
+      for (const cosa of ['impostazioni', 'contesto'] as const) { c.chieste.delete(cosa); this.chiedi(c, cosa); }
     } else if (id.startsWith(PREFISSO_LETTURA)) {
       const cosa = id.slice(PREFISSO_LETTURA.length).split('-')[0] as Lettura;
       c.chieste.delete(cosa);
@@ -477,8 +661,11 @@ export class ChatClaude implements IChat {
       if (cosa === 'impostazioni') {
         // Della risposta si leggono solo modello ed effort applicati: il resto sono le impostazioni dell'utente, ambiente compreso.
         const applicate = oggetto(corpo['applied']);
-        d.modello = testo(applicate['model']) || d.modello;
-        d.effort = testo(applicate['effort'], 20);
+        // Con un cambio ancora in viaggio questa lettura dice ciò che valeva prima: la si rifà quando il cambio è confermato.
+        if (c.cambi.size === 0) {
+          d.modello = testo(applicate['model']) || d.modello;
+          d.effort = testo(applicate['effort'], 20);
+        }
       } else if (cosa === 'contesto') {
         const percentuale = numero(corpo['percentage']);
         d.contesto = percentuale === undefined ? null : { percento: Math.max(0, Math.min(100, Math.round(percentuale))), token: numero(corpo['totalTokens']) ?? 0, finestra: numero(corpo['maxTokens']) ?? 0 };
@@ -528,6 +715,19 @@ export class ChatClaude implements IChat {
     try { m = JSON.parse(riga) as Record<string, unknown>; } catch { return; }
     if (m['type'] === 'control_request') { this.richiesta(idSessione, c, m); return; }
     if (m['type'] === 'control_response') { this.risposta(idSessione, c, m); return; }
+    // /clear: la conversazione ricomincia da capo. Le voci di prima restano nel registro di prima.
+    // L'id nuovo (quello del registro, da cui riprendere) non è in questa riga: «new_conversation_id» è l'id dell'evento,
+    // e «session_id» è ancora quello di prima. Lo dice la riga init che segue.
+    if (m['type'] === 'conversation_reset') {
+      this.svuota();
+      this.svuotaLenti();
+      c.inSospeso.clear();
+      c.avanzano.clear();
+      c.guardato = '';
+      c.trascrizione = this.nuovaTrascrizione(idSessione);
+      for (const a of this.ascoltaAzzerate) a(idSessione);
+      return;
+    }
     if (m['type'] === 'control_cancel_request') {
       const id = String(m['request_id'] ?? '');
       const v = c.trascrizione.trova(id);
@@ -536,6 +736,7 @@ export class ChatClaude implements IChat {
       return;
     }
     c.trascrizione.riga(m);
+    if (m['type'] === 'user') this.uscitaDiSfondo(c, oggetto(m['tool_use_result']));
     if (m['type'] === 'system') this.lavori(idSessione, c, m);
     // Di norma lo annuncia lo stato («requesting»); se manca, lo dice il primo messaggio di Claude fuori da ogni turno.
     else if (m['type'] === 'assistant' && !testo(m['parent_tool_use_id']) && this.libero(c)) this.parteDaSolo(idSessione, c);
@@ -556,6 +757,13 @@ export class ChatClaude implements IChat {
 
   private libero(c: Conversazione): boolean { return c.turni === 0 && !c.daSolo; }
 
+  /** Dove finisce l'uscita di un comando in background: lo dice Claude Code, e solo un file con quel nome si prende per buono. */
+  private uscitaDiSfondo(c: Conversazione, dato: Record<string, unknown>, id = testo(dato['backgroundTaskId'], 80), percorso = testo(dato['backgroundOutputPath'], 1000)): void {
+    if (!ID.test(id) || !isAbsolute(percorso) || basename(percorso) !== id + '.output') return;
+    c.uscite.set(id, percorso);
+    if (c.uscite.size > 200) c.uscite.delete(c.uscite.keys().next().value as string);
+  }
+
   /** A turno concluso i lavori in background continuano: la sessione risulta al lavoro (un segnale ogni tanto, non a ogni passo). */
   private segnaLavoro(idSessione: string, c: Conversazione): void {
     if (c.segnoSfondo && this.adesso() - c.segnoSfondo < INTERVALLO_SEGNO_MS) return;
@@ -567,14 +775,27 @@ export class ChatClaude implements IChat {
   private lavori(idSessione: string, c: Conversazione, m: Record<string, unknown>): void {
     const sotto = typeof m['subtype'] === 'string' ? m['subtype'] : '';
     if (sotto === 'init') {
-      // La conversazione può avere un id diverso da quello chiesto: i registri degli agenti stanno sotto il suo.
-      const id = testo(m['session_id']);
-      if (c.base && ID.test(id)) c.base = join(dirname(c.base), id);
+      // La conversazione può avere un id diverso da quello chiesto (e dopo /clear è un'altra).
+      this.cambiaConversazione(idSessione, c, testo(m['session_id']));
+      if (Array.isArray(m['terminal_slash_commands'])) c.soloTerminale = new Set(m['terminal_slash_commands'].map((x) => testo(x)).filter(Boolean));
+    } else if (sotto === 'commands_changed') this.leggiComandi(c, m['commands']);
+    else if (sotto === 'task_notification') this.uscitaDiSfondo(c, {}, testo(m['task_id'], 80), testo(m['output_file'], 1000));
+    else if (sotto === 'status' && (m['status'] === 'compacting') !== c.compatta) {
+      c.compatta = m['status'] === 'compacting';
+      this.stato(idSessione, c);
     } else if (sotto === 'background_tasks_changed') {
+      const lavori = (Array.isArray(m['tasks']) ? m['tasks'] : []).map(oggetto);
+      // I comandi di shell in background si elencano a parte: si vedono e si fermano uno per uno.
+      const sfondo = lavori.filter((x) => x['task_type'] === 'local_bash' && ID.test(testo(x['task_id']))).slice(0, 50).map((x) => {
+        const inizio = numero(x['start_time']);
+        return { id: testo(x['task_id']), descrizione: testo(x['description'], 300).replace(/\s+/g, ' ').trim(), avviatoIl: inizio && inizio > 0 && inizio < 8.64e15 ? new Date(inizio).toISOString() : '' };
+      });
+      const cambiati = JSON.stringify(sfondo) !== JSON.stringify(c.sfondo);
+      c.sfondo = sfondo;
       // Contano subagent e workflow. Un comando lasciato in background (un server, per dire) può non finire mai, e Claude Code
       // non lo ferma con l'interruzione: non tiene la sessione al lavoro, come nel terminale.
-      const quanti = (Array.isArray(m['tasks']) ? m['tasks'] : []).filter((x) => { const tipo = oggetto(x)['task_type']; return tipo === 'local_agent' || tipo === 'local_workflow'; }).length;
-      if (quanti === c.inSfondo) return;
+      const quanti = lavori.filter((x) => x['task_type'] === 'local_agent' || x['task_type'] === 'local_workflow').length;
+      if (quanti === c.inSfondo) { if (cambiati) this.stato(idSessione, c); return; }
       c.inSfondo = quanti;
       this.stato(idSessione, c);
       if (c.attesaFine) { clearTimeout(c.attesaFine); c.attesaFine = undefined; }
@@ -652,7 +873,7 @@ export class ChatClaude implements IChat {
   private scrivi(c: Conversazione, messaggio: unknown): void { c.processo?.scrivi(JSON.stringify(messaggio)); }
 
   private stato(idSessione: string, c: Conversazione): void {
-    for (const a of this.ascoltaStati) a(idSessione, { occupato: !this.libero(c), inSfondo: c.inSfondo });
+    for (const a of this.ascoltaStati) a(idSessione, { occupato: !this.libero(c), inSfondo: c.inSfondo, comandi: this.comandiInSfondo(c), compatta: c.compatta });
   }
 
   /**

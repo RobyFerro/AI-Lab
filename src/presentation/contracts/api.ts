@@ -232,18 +232,35 @@ export interface AttivitaChatDto {
 export interface RifAgenteChatDto { readonly idStrumento: string; readonly idAgente: string; readonly idCorsa: string }
 
 export type VoceChatDto =
-  | { readonly tipo: 'utente'; readonly id: string; readonly testo: string }
+  | { readonly tipo: 'utente'; readonly id: string; readonly testo: string; /** Le immagini allegate, in piccolo (data URL); una voce vuota è un'immagine che non si è potuta rimpicciolire. */ readonly immagini?: readonly string[] }
   | { readonly tipo: 'assistente'; readonly id: string; readonly testo: string; readonly inCorso: boolean }
-  | { readonly tipo: 'strumento'; readonly id: string; readonly nome: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumentoDto; /** fermato: rifiutato o interrotto da te. */ readonly stato: 'in-corso' | 'ok' | 'errore' | 'fermato'; readonly uscita: string; readonly attivita?: AttivitaChatDto }
+  /** Ciò che Claude Code risponde di suo a un comando (/context, /model…): non l'ha scritto il modello. */
+  | { readonly tipo: 'comando'; readonly id: string; readonly testo: string }
+  | { readonly tipo: 'strumento'; readonly id: string; readonly nome: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumentoDto; /** fermato: rifiutato o interrotto da te. */ readonly stato: 'in-corso' | 'ok' | 'errore' | 'fermato'; readonly uscita: string; readonly attivita?: AttivitaChatDto; /** Il comando continua in background: id è quello che gli dà Claude Code. */ readonly sfondo?: { readonly id: string; readonly stato: 'in-corso' | 'finito' | 'fallito' | 'fermato' } }
   | { readonly tipo: 'permesso'; readonly id: string; readonly idStrumento: string; readonly strumento: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumentoDto; readonly descrizione: string; /** Che cosa propone Claude Code per non chiedere più: salvare una regola, lasciar modificare i file per questa sessione, altro; vuoto se non propone nulla. */ readonly sempre: '' | 'regola' | 'modifiche' | 'altro'; /** Chi chiede: il nome dell'agente che lavora per Claude, o «subagent» se non se ne conosce il nome; vuoto se è Claude. */ readonly chi: string; readonly stato: 'in-attesa' | 'consentito' | 'consentito-sempre' | 'negato' | 'annullato' }
   | { readonly tipo: 'domanda'; readonly id: string; readonly idStrumento: string; readonly domande: readonly DomandaChatDto[]; readonly stato: 'in-attesa' | 'risposta' | 'annullato'; readonly risposte: Readonly<Record<string, string>> }
   | { readonly tipo: 'piano'; readonly id: string; readonly idStrumento: string; readonly testo: string; readonly stato: 'in-attesa' | 'approvato' | 'respinto' | 'annullato' }
-  | { readonly tipo: 'avviso'; readonly id: string; readonly codice: 'interrotto' | 'errore' | 'uscita'; readonly dettaglio: string };
+  | { readonly tipo: 'avviso'; readonly id: string; readonly codice: 'interrotto' | 'errore' | 'uscita' | 'compattata' | 'non-cambiato'; readonly dettaglio: string };
+/** Un'immagine allegata a un messaggio: il tipo e i byte in base64. */
+export interface ImmagineChatDto { readonly tipo: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'; readonly dati: string }
+/** Quante immagini porta un messaggio, e quanto può pesare ognuna (byte): oltre, Claude non le accetta. */
+export const MAX_IMMAGINI_CHAT = 10;
+export const MAX_BYTE_IMMAGINE_CHAT = 3_500_000;
+/** Un comando di shell che continua in background. */
+export interface ComandoSfondoChatDto { readonly id: string; readonly descrizione: string; /** Vuoto se non si è visto passare. */ readonly comando: string; /** ISO; vuoto se non si sa. */ readonly avviatoIl: string }
+/** Un modello fra cui scegliere: valore è ciò che si chiede a Claude Code, id il modello che ne risulta. */
+export interface ModelloChatDto { readonly valore: string; readonly id: string; readonly nome: string; /** I livelli di effort che accetta. */ readonly effort: readonly string[]; /** Sa decidere da solo quando chiedere i permessi. */ readonly auto: boolean; /** Di una generazione passata. */ readonly passato: boolean }
+/** Un comando con la barra che Claude Code accetta al posto di un messaggio; nome senza la barra. */
+export interface ComandoChatDto { readonly nome: string; readonly descrizione: string; readonly argomenti: string; readonly alias: readonly string[] }
+/** Ciò che si cambia a sessione aperta. valore: la modalità, il valore del modello, o il livello di effort (vuoto: il predefinito). */
+export interface CambioChatDto { readonly tipo: 'modalita' | 'modello' | 'effort'; readonly valore: string }
+/** Le modalità dei permessi che si possono scegliere a sessione aperta. */
+export const MODALITA_CHAT = ['default', 'acceptEdits', 'plan', 'auto', 'dontAsk'] as const;
 export type RispostaChatDto =
   | { readonly tipo: 'consenti'; readonly sempre?: boolean }
   | { readonly tipo: 'nega'; readonly messaggio?: string }
   | { readonly tipo: 'rispondi'; readonly risposte: Readonly<Record<string, string>> };
-export interface StatoChatDto { readonly occupato: boolean; /** Lavori che continuano in background anche a turno concluso. */ readonly inSfondo: number }
+export interface StatoChatDto { readonly occupato: boolean; /** Subagent e workflow che continuano in background anche a turno concluso. */ readonly inSfondo: number; /** I comandi di shell in background: si fermano uno per uno. */ readonly comandi: readonly ComandoSfondoChatDto[]; /** Claude Code sta riassumendo la conversazione per fare spazio. */ readonly compatta: boolean }
 /** Un limite di consumo dell'abbonamento: 5 ore («sessione»), 7 giorni («settimana») o settimanale di un modello (nome dice quale). */
 export interface LimiteChatDto { readonly tipo: 'sessione' | 'settimana' | 'modello'; readonly nome: string; readonly percento: number; readonly scade: string | null; readonly gravita: 'normale' | 'attenzione' | 'critico' }
 /** Ciò che Claude Code dice di sé e dell'abbonamento. Ogni dato può mancare (testo vuoto, null, elenco vuoto): allora non si mostra. */
@@ -255,6 +272,7 @@ export interface InfoChatDto {
   readonly contesto: { readonly percento: number; readonly token: number; readonly finestra: number } | null;
   readonly account: { readonly email: string; readonly organizzazione: string; readonly piano: string } | null;
   readonly limiti: readonly LimiteChatDto[];
+  readonly modelli: readonly ModelloChatDto[];
   /** ISO: da quando gira il processo di questa chat. */
   readonly avviataIl: string;
   readonly versione: string;
@@ -494,6 +512,11 @@ export const Canali = {
   chatFerma: 'chat:ferma',
   chatStorico: 'chat:storico',
   chatAgente: 'chat:agente',
+  chatImposta: 'chat:imposta',
+  chatComandi: 'chat:comandi',
+  chatFermaComando: 'chat:ferma-comando',
+  chatUscitaComando: 'chat:uscita-comando',
+  chatAzzerata: 'chat:azzerata',
   /** dal processo principale al renderer */
   chatVoce: 'chat:voce',
   chatStato: 'chat:stato',
@@ -629,13 +652,21 @@ export interface AdeApi {
     suRichiesta(ascoltatore: (idSessione: string) => void): () => void;
   };
   chat: {
-    /** false se la sessione non è aperta in chat. */
-    invia(idSessione: string, testo: string): Promise<boolean>;
+    /** Manda un messaggio, con le immagini allegate; false se la sessione non è aperta in chat. */
+    invia(idSessione: string, testo: string, immagini?: readonly ImmagineChatDto[]): Promise<boolean>;
+    /** Cambia modalità dei permessi, modello o effort: vale da subito; il risultato arriva con suInfo, un rifiuto come avviso. */
+    imposta(idSessione: string, cambio: CambioChatDto): void;
+    /** I comandi con la barra che la sessione accetta (vuoto se non è aperta). */
+    comandi(idSessione: string): Promise<ComandoChatDto[]>;
+    /** Ferma un comando di shell in background. */
+    fermaComando(idSessione: string, idComando: string): void;
+    /** La fine dell'uscita di un comando in background; null se non si trova più. */
+    uscitaComando(idSessione: string, idComando: string): Promise<string | null>;
     rispondi(idSessione: string, idVoce: string, risposta: RispostaChatDto): void;
     /** Interrompe il turno in corso; la sessione resta aperta. */
     ferma(idSessione: string): void;
     /** Le voci della sessione; per una sessione ferma, quelle rilette dal registro della conversazione. */
-    storico(idSessione: string): Promise<{ voci: VoceChatDto[]; occupato: boolean; inSfondo: number; info: InfoChatDto | null }>;
+    storico(idSessione: string): Promise<{ voci: VoceChatDto[]; occupato: boolean; inSfondo: number; comandi: ComandoSfondoChatDto[]; compatta: boolean; info: InfoChatDto | null }>;
     /** I passi di un subagent o di un agente di workflow. Da qui in poi quelli nuovi del subagent arrivano con suVoce (padre = il suo strumento). */
     agente(idSessione: string, rif: RifAgenteChatDto): Promise<VoceChatDto[]>;
     /** padre: vuoto per la conversazione, altrimenti lo strumento del subagent di cui la voce è un passo. */
@@ -643,6 +674,8 @@ export interface AdeApi {
     suStato(ascoltatore: (idSessione: string, stato: StatoChatDto) => void): () => void;
     /** Modello, effort, contesto, account e consumi: arrivano quando Claude Code li dice e a ogni cambiamento. */
     suInfo(ascoltatore: (idSessione: string, info: InfoChatDto) => void): () => void;
+    /** La conversazione è ricominciata da capo (/clear): le voci si rileggono. */
+    suAzzerata(ascoltatore: (idSessione: string) => void): () => void;
   };
   terminale: {
     scrivi(idSessione: string, dati: string): void;

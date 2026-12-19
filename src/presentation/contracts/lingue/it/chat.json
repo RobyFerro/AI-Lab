@@ -8,6 +8,53 @@
   "fermaAiuto": "Ferma il lavoro in corso (Esc)",
   "fermaSfondoAiuto": "Ferma i lavori in background",
   "lavora": "Claude sta lavorando…",
+  "compatta": "Claude Code riassume la conversazione per fare spazio…",
+  "allega": "Allega",
+  "allegaAiuto": "Allega immagini o file (puoi anche trascinarli qui o incollarli)",
+  "allegati": {
+    "etichetta": "Immagini allegate",
+    "immagine": "immagine incollata",
+    "togli": "Togli {{nome}}",
+    "preparo": "Preparo l’immagine…",
+    "troppe": "Un messaggio porta al massimo {{numero}} immagini: le altre non sono state allegate.",
+    "nonLetta": "«{{nome}}» non si può allegare: non è un’immagine che si riesce ad aprire.",
+    "rilascia": "Rilascia qui per allegare",
+    "figura": "Immagine allegata {{numero}}",
+    "figuraPersa": "Immagine allegata: l’anteprima non è disponibile"
+  },
+  "comandi": {
+    "etichetta": "Comandi di Claude Code",
+    "risposta": "Risposta di Claude Code"
+  },
+  "sfondo": {
+    "titolo": "Comandi in background",
+    "quanti_one": "Un comando in background",
+    "quanti_other": "{{count}} comandi in background",
+    "da": "da {{tempo}}",
+    "appena": "appena avviato",
+    "mostraUscita": "Mostra l’uscita",
+    "nascondiUscita": "Nascondi l’uscita",
+    "uscitaDi": "Uscita di «{{nome}}»",
+    "ferma": "Ferma",
+    "fermaAiuto": "Ferma «{{nome}}»",
+    "leggo": "Leggo l’uscita…",
+    "nessunaUscita": "Non ha ancora scritto nulla.",
+    "persa": "L’uscita non è più disponibile.",
+    "chiudi": "Chiudi l’elenco",
+    "stato": {
+      "in-corso": "in background",
+      "finito": "finito",
+      "fallito": "non riuscito",
+      "fermato": "fermato"
+    }
+  },
+  "scelta": {
+    "modello": "Cambia modello",
+    "effort": "Cambia effort",
+    "effortPredefinito": "Predefinito del modello",
+    "finoAChiusura": "Vale finché la sessione resta aperta.",
+    "modelloResta": "Vale da subito e resta ai prossimi avvii della sessione."
+  },
   "inSfondo_one": "Un lavoro continua in background…",
   "inSfondo_other": "{{count}} lavori continuano in background…",
   "vuota": "Scrivi un messaggio per cominciare.",
@@ -111,7 +158,10 @@
   "avviso": {
     "interrotto": "Interrotto da te.",
     "errore": "Il turno non è riuscito: {{dettaglio}}",
-    "uscita": "Claude Code si è chiuso: {{dettaglio}}"
+    "uscita": "Claude Code si è chiuso: {{dettaglio}}",
+    "compattata": "Conversazione riassunta per fare spazio.",
+    "compattataDa": "Conversazione riassunta per fare spazio: {{dettaglio}} token.",
+    "non-cambiato": "Claude Code non ha accettato il cambio. {{dettaglio}}"
   },
   "modifica": {
     "prima": "Prima",

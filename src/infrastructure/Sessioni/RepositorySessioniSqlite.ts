@@ -34,7 +34,7 @@ export class RepositorySessioniSqlite implements IRepositorySessioni {
     const d = s.istantanea;
     this.db.prepare(`insert into sessioni(id, id_progetto, nome, agente, cartella, id_conversazione, modello, argomenti, gia_avviata, stato, stato_dal, motivo, creata_il, fissata, archiviata, ambiente, interfaccia)
       values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-      on conflict(id) do update set nome = excluded.nome, cartella = excluded.cartella, id_conversazione = excluded.id_conversazione,
+      on conflict(id) do update set nome = excluded.nome, cartella = excluded.cartella, id_conversazione = excluded.id_conversazione, modello = excluded.modello,
         gia_avviata = excluded.gia_avviata, stato = excluded.stato, stato_dal = excluded.stato_dal, motivo = excluded.motivo, fissata = excluded.fissata, archiviata = excluded.archiviata, ambiente = excluded.ambiente, interfaccia = excluded.interfaccia`)
       .run(d.id, d.idProgetto, d.nome, d.agente, d.cartella, d.idConversazione, d.modello, d.argomenti, d.giaAvviata ? 1 : 0, d.stato, d.statoDal, d.motivo ?? null, d.creataIl, d.fissata ? 1 : 0, d.archiviata ? 1 : 0, JSON.stringify(d.ambiente ?? {}), d.interfaccia ?? '');
   }

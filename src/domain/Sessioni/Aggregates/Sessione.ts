@@ -89,6 +89,16 @@ export class Sessione {
     this.dati = { ...this.dati, nome };
   }
 
+  /** L'agente ha aperto un'altra conversazione mentre la sessione era viva (Claude Code: /clear): da qui in poi si riprende quella. */
+  continuaIn(idConversazione: string): void {
+    if (idConversazione !== this.dati.idConversazione) this.dati = { ...this.dati, idConversazione };
+  }
+
+  /** Il modello scelto a sessione aperta: vale anche al prossimo avvio. Arriva già normalizzato; vuoto = il predefinito dell'agente. */
+  usaModello(modello: string): void {
+    if (modello !== this.dati.modello) this.dati = { ...this.dati, modello };
+  }
+
   /** La conversazione non c'è più: la prossima partenza ne apre una nuova, con un id nuovo. */
   ricomincia(idConversazione: string): void {
     this.dati = { ...this.dati, idConversazione, giaAvviata: false };

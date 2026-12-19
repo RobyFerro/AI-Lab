@@ -99,6 +99,8 @@ A Claude Code session opens as a chat unless you pick **Terminal** under Setting
 
 Limits: images cannot be attached; `MultiEdit` changes have no line numbers and `NotebookEdit` is shown as raw data. For anything the chat lacks, switch the session to the terminal.
 
+Claude Code does not show its workspace trust dialog in a chat, because it runs non-interactively (`-p`): the settings, hooks and MCP servers of the project folder load without that question. Open in chat only folders you trust, or start the session in the terminal the first time.
+
 ## Report
 
 <p align="center"><img src=".github/readme/report.jpg" alt="The Report panel next to the terminal: tokens, context window, tokens per turn and latest actions." width="720"></p>

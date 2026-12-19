@@ -25,6 +25,10 @@
       "titolo": "Programs",
       "parole": "path claude code codex powershell shell program executable"
     },
+    "interfaccia": {
+      "titolo": "Claude Code interface",
+      "parole": "chat terminal cli gui interface view conversation messages extension vscode"
+    },
     "claude": {
       "titolo": "Claude Code options",
       "parole": "environment variables env experimental model subagent limits tokens options claude"
@@ -161,5 +165,17 @@
     "rossoGrassetto": "bold red",
     "corsivo": "italic",
     "sottolineato": "underlined"
+  },
+  "interfaccia": {
+    "aiuto": "Applies to Claude Code sessions that start from now on: open ones stay as they are until you stop and resume them. Codex and PowerShell stay in the terminal.",
+    "etichetta": "Interface of Claude Code sessions",
+    "terminale": {
+      "titolo": "Terminal",
+      "testo": "The Claude Code CLI in a real terminal, with its own commands and shortcuts."
+    },
+    "chat": {
+      "titolo": "Chat",
+      "testo": "A conversation with messages, tools and permissions you approve with a click, like the VS Code extension."
+    }
   }
 }

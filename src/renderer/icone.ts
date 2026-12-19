@@ -31,6 +31,8 @@ export const ICONE = {
   puntina: '<path d="M9.5 2.5l4 4-1.5.5-2.5 2.5-.5 3-6-6 3-.5 2.5-2.5z"/><path d="M5.5 10.5 2.5 13.5"/>',
   globo: '<circle cx="8" cy="8" r="6.25"/><path d="M1.75 8h12.5M8 1.75c1.9 1.9 2.75 4 2.75 6.25S9.9 12.35 8 14.25C6.1 12.35 5.25 10.25 5.25 8S6.1 3.65 8 1.75z"/>',
   filtro: '<path d="M2.5 3.5h11l-4.25 5v4l-2.5 1.25V8.5z"/>',
+  invia: '<path d="M8 12.75v-9.5M4 7.25l4-4 4 4"/>',
+  persona: '<circle cx="8" cy="5.25" r="2.5"/><path d="M3 13.5c.55-2.4 2.55-3.75 5-3.75s4.45 1.35 5 3.75"/>',
 } as const;
 
 export type NomeIcona = keyof typeof ICONE;

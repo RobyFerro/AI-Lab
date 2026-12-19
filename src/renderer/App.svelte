@@ -31,9 +31,10 @@
   import DialogoScorciatoie from './componenti/DialogoScorciatoie.svelte';
   import DialogoInformazioni from './componenti/DialogoInformazioni.svelte';
   import Terminale from './componenti/Terminale.svelte';
+  import Chat from './componenti/Chat.svelte';
   import PannelloBrowser from './componenti/PannelloBrowser.svelte';
   import { misure } from './misure.svelte';
-  import { agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive } from './stato.svelte';
+  import { agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive, inChat, infoChat } from './stato.svelte';
   import TesseraAgente from './componenti/TesseraAgente.svelte';
   import { percento, token, trascorso } from './formati';
   import { t } from './i18n.svelte';
@@ -50,6 +51,9 @@
   const errori = $derived(inStato('errore'));
   const fumetto = $derived(ui.fumetto ? ui.sessioni.find((s) => s.id === ui.fumetto) : undefined);
   const report = $derived(attiva && ui.report && ui.report.disponibile ? ui.report : null);
+  // In chat il contesto lo dice Claude Code stesso; dal registro è una stima (la finestra del modello non si legge dal nome).
+  const chatViva = $derived(!!attiva && inChat(attiva) && eViva(attiva));
+  const contestoChat = $derived(attiva && chatViva ? infoChat.di[attiva.id]?.contesto?.percento : undefined);
 
   function destro(p: 'report' | 'file' | 'commit') { ui.destro = ui.destro === p ? null : p; }
   const fileAttivo = $derived(ui.fileAperti.find((f) => f.chiave === ui.fileAttivo));
@@ -314,7 +318,7 @@
                 </div>
               {/if}
               <div class="corpo-slot">
-                <div class="posto-terminale"><Terminale sessione={s} visibile={!fileAttivo && (inDivisione || (!diviso && ui.attiva === s.id))} attivo={ui.attiva === s.id && !fileAttivo} /></div>
+                <div class="posto-terminale">{#if inChat(s)}<Chat sessione={s} visibile={!fileAttivo && (inDivisione || (!diviso && ui.attiva === s.id))} attivo={ui.attiva === s.id && !fileAttivo} />{:else}<Terminale sessione={s} visibile={!fileAttivo && (inDivisione || (!diviso && ui.attiva === s.id))} attivo={ui.attiva === s.id && !fileAttivo} />{/if}</div>
                 {#if browser.aperti[s.id]}
                   <Divisore nome="browser" verso={-1} etichetta={t('app:finestra.larghezzaBrowser')} />
                   <div class="posto-browser" style:width="min({misure.browser}px, 75%)"><PannelloBrowser sessione={s} visibile={visto} /></div>
@@ -374,7 +378,7 @@
       <span class="voce" title={t('app:barraStato.ramo')}><Icona nome="ramo" />{copia.ramo}{copia.avanti ? ` ↑${copia.avanti}` : ''}{copia.indietro ? ` ↓${copia.indietro}` : ''}</span>
     {/if}
     {#if attiva}<span>{agente(attiva.agente).nome}{report?.modello ? ` · ${report.modello}` : ''}</span>{/if}
-    {#if report}<span title={t('app:barraStato.contestoTitolo')}>{t('app:barraStato.contesto', { percento: percento(report.contesto, report.finestra) })}</span>{/if}
+    {#if contestoChat !== undefined}<span title={t('app:barraStato.contestoTitolo')}>{t('app:barraStato.contesto', { percento: contestoChat })}</span>{:else if report && !chatViva}<span title={t('app:barraStato.contestoTitolo')}>{t('app:barraStato.contesto', { percento: percento(report.contesto, report.finestra) })}</span>{/if}
     {#if ui.oggi && ui.oggi.token > 0}<span title={t('app:barraStato.oggiTitolo', { count: ui.oggi.sessioni })}>{t('app:barraStato.oggi', { token: token(ui.oggi.token) })}</span>{/if}
     <span class="voce" title={t('app:barraStato.pannelloTitolo')}><Icona nome="tastiera" />{t('app:barraStato.pannello')}</span>
   </footer>

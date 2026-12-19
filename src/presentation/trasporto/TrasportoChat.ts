@@ -1,0 +1,42 @@
+import { ipcMain, type BrowserWindow } from 'electron';
+import type { IChat, OrigineChat, RifAgenteChat, RispostaChat } from '../../application/Sessioni/IChat';
+import { Canali } from '../contracts/api';
+
+const RISPOSTE = new Set(['consenti', 'nega', 'rispondi']);
+
+/** Valida la risposta che arriva dalla finestra: solo le forme conosciute, solo testi. */
+function risposta(r: unknown): RispostaChat | undefined {
+  const o = r && typeof r === 'object' ? (r as Record<string, unknown>) : {};
+  if (!RISPOSTE.has(String(o['tipo']))) return undefined;
+  if (o['tipo'] === 'consenti') return { tipo: 'consenti', sempre: o['sempre'] === true };
+  if (o['tipo'] === 'nega') return { tipo: 'nega', ...(typeof o['messaggio'] === 'string' ? { messaggio: o['messaggio'].slice(0, 2000) } : {}) };
+  const risposte: Record<string, string> = {};
+  const x = o['risposte'] && typeof o['risposte'] === 'object' ? (o['risposte'] as Record<string, unknown>) : {};
+  for (const [k, v] of Object.entries(x)) if (typeof v === 'string') risposte[k.slice(0, 1000)] = v.slice(0, 4000);
+  return { tipo: 'rispondi', risposte };
+}
+
+const ID_RIF = /^[A-Za-z0-9_-]{1,120}$/;
+
+/** Di chi mostrare i passi: dalla finestra arrivano solo identificativi, e solo nella forma che hanno quelli di Claude Code. */
+function rif(r: unknown): RifAgenteChat | undefined {
+  const o = r && typeof r === 'object' ? (r as Record<string, unknown>) : {};
+  const s = (k: string) => (typeof o[k] === 'string' ? (o[k] as string) : '');
+  const x = { idStrumento: s('idStrumento'), idAgente: s('idAgente'), idCorsa: s('idCorsa') };
+  return ID_RIF.test(x.idStrumento) && (!x.idAgente || ID_RIF.test(x.idAgente)) && (!x.idCorsa || ID_RIF.test(x.idCorsa)) ? x : undefined;
+}
+
+/**
+ * La chat va e viene direttamente fra ChatClaude e la finestra, come i byte del terminale.
+ * origine: dove sta la conversazione di una sessione ferma, per mostrarne lo storico.
+ */
+export function registraTrasportoChat(chat: IChat, finestra: () => BrowserWindow | null, origine: (idSessione: string) => OrigineChat | undefined): void {
+  ipcMain.handle(Canali.chatInvia, (_e, id: string, testo: string) => chat.invia(String(id), String(testo ?? '').slice(0, 200_000)));
+  ipcMain.on(Canali.chatRispondi, (_e, id: string, idVoce: string, r: unknown) => { const x = risposta(r); if (x) chat.rispondi(String(id), String(idVoce), x); });
+  ipcMain.on(Canali.chatFerma, (_e, id: string) => chat.ferma(String(id)));
+  ipcMain.handle(Canali.chatStorico, (_e, id: string) => chat.storico(String(id), origine(String(id))));
+  ipcMain.handle(Canali.chatAgente, (_e, id: string, r: unknown) => { const x = rif(r); return x ? chat.agente(String(id), x, origine(String(id))) : []; });
+  chat.suVoce((id, voce, padre) => { const f = finestra(); if (f && !f.isDestroyed()) f.webContents.send(Canali.chatVoce, id, voce, padre); });
+  chat.suStato((id, stato) => { const f = finestra(); if (f && !f.isDestroyed()) f.webContents.send(Canali.chatStato, id, stato); });
+  chat.suInfo((id, info) => { const f = finestra(); if (f && !f.isDestroyed()) f.webContents.send(Canali.chatInfo, id, info); });
+}

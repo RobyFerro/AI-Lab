@@ -40,8 +40,12 @@ export interface PreferenzeDto {
   readonly lingua: SceltaLinguaDto;
   /** La lingua in uso: la scelta, o per «sistema» quella di Windows (inglese se non è conosciuta). */
   readonly linguaEffettiva: LinguaDto;
+  /** Come si aprono le sessioni Claude Code da ora in poi. */
+  readonly interfacciaClaude: InterfacciaClaudeDto;
   readonly terminale: TerminaleDto;
 }
+
+export type InterfacciaClaudeDto = 'terminale' | 'chat';
 
 /** Codice ISO 639 di una lingua dell'interfaccia: una delle cartelle in contracts/lingue. */
 export type LinguaDto = string;
@@ -64,7 +68,7 @@ export interface TerminaleDto {
   readonly contrasto: number;
 }
 
-export type ChiavePreferenzaDto = 'percorso.claude' | 'percorso.codex' | 'percorso.shell' | 'notifiche' | 'lingua' | `terminale.${keyof TerminaleDto}`;
+export type ChiavePreferenzaDto = 'percorso.claude' | 'percorso.codex' | 'percorso.shell' | 'notifiche' | 'lingua' | 'claude.interfaccia' | `terminale.${keyof TerminaleDto}`;
 
 export interface ImpostazioniDto {
   readonly progetto: ProgettoDto;
@@ -161,6 +165,99 @@ export interface SessioneDto {
   readonly fissata: boolean;
   /** In archivio: fuori dagli elenchi, si vede col filtro «Archiviate». */
   readonly archiviata: boolean;
+  /** Con quale interfaccia è partita l'ultima volta: vale finché la sessione è aperta. */
+  readonly interfaccia: InterfacciaClaudeDto;
+}
+
+/** La chat di una sessione Claude Code (stessa forma di application/Sessioni/IChat). */
+/** Un pezzo di una modifica a un file: le righe cambiate con quelle attorno. */
+export interface PezzoModificaDto {
+  /** La riga da cui il pezzo parte nel file, prima e dopo la modifica; zero tutte e due se la modifica non è stata ancora confrontata col file. */
+  readonly daPrima: number;
+  readonly daDopo: number;
+  /** Le righe col loro segno davanti: spazio se la riga resta, - se è tolta, + se è aggiunta. */
+  readonly righe: readonly string[];
+  /** Ciò che apre il blocco in cui il pezzo si trova (lo <script> di un componente, per dire): non si mostra, serve a colorare il codice nella lingua giusta. */
+  readonly premessa: string;
+}
+
+export type DettaglioStrumentoDto =
+  | { readonly tipo: 'comando'; readonly comando: string; /** A cosa serve, detto da Claude; può mancare. */ readonly descrizione: string }
+  | { readonly tipo: 'modifica'; readonly file: string; /** La modifica riga per riga, coi numeri di riga quando si conoscono. */ readonly pezzi: readonly PezzoModificaDto[]; readonly aggiunte: number; readonly tolte: number; /** Righe non mostrate, se la modifica è molto lunga. */ readonly altre: number }
+  | { readonly tipo: 'file'; readonly file: string; /** Il contenuto, o il suo inizio se è lungo. */ readonly testo: string; /** Il file non c'era: nasce con questo contenuto. */ readonly nuovo: boolean; /** Quante righe ha per intero. */ readonly righe: number }
+  | { readonly tipo: 'json'; readonly testo: string };
+export interface DomandaChatDto { readonly domanda: string; readonly titolo: string; readonly multipla: boolean; readonly opzioni: readonly { readonly etichetta: string; readonly descrizione: string }[] }
+/** Un agente di un workflow: chi è, a che punto è, e come ritrovarne i passi. */
+export interface AgenteWorkflowChatDto {
+  readonly indice: number;
+  /** L'id che gli dà Claude Code; vuoto finché è in coda. */
+  readonly id: string;
+  readonly etichetta: string;
+  readonly fase: string;
+  readonly modello: string;
+  readonly stato: 'in-coda' | 'in-corso' | 'finito' | 'fallito' | 'fermato';
+  readonly ultimoStrumento: string;
+  readonly strumenti: number;
+  readonly token: number;
+  readonly durataMs: number;
+  /** L'inizio del compito che ha ricevuto e di ciò che ha riportato. */
+  readonly compito: string;
+  readonly anteprima: string;
+}
+
+/** Il lavoro che uno strumento affida ad altri: un subagent, o un workflow coi suoi agenti. */
+export interface AttivitaChatDto {
+  readonly tipo: 'agente' | 'workflow';
+  readonly stato: 'in-corso' | 'finito' | 'fallito' | 'fermato';
+  /** Lavora mentre la conversazione va avanti. */
+  readonly inSfondo: boolean;
+  /** Il tipo di subagent (Explore, general-purpose…) o il nome del workflow. */
+  readonly nome: string;
+  readonly descrizione: string;
+  /** Il compito affidato al subagent, com'è stato scritto. */
+  readonly compito: string;
+  /** Cosa sta facendo adesso, detto da Claude Code. */
+  readonly ora: string;
+  readonly strumenti: number;
+  readonly token: number;
+  readonly durataMs: number;
+  /** Ciò che il subagent ha riportato alla fine. */
+  readonly relazione: string;
+  /** Come ritrovarne i passi: l'id del subagent, o quello della corsa del workflow. Vuoto se non si sa. */
+  readonly rif: string;
+  readonly agenti: readonly AgenteWorkflowChatDto[];
+}
+
+/** Di chi guardare i passi: il subagent lanciato da uno strumento, o un agente di un workflow (idCorsa e idAgente). */
+export interface RifAgenteChatDto { readonly idStrumento: string; readonly idAgente: string; readonly idCorsa: string }
+
+export type VoceChatDto =
+  | { readonly tipo: 'utente'; readonly id: string; readonly testo: string }
+  | { readonly tipo: 'assistente'; readonly id: string; readonly testo: string; readonly inCorso: boolean }
+  | { readonly tipo: 'strumento'; readonly id: string; readonly nome: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumentoDto; /** fermato: rifiutato o interrotto da te. */ readonly stato: 'in-corso' | 'ok' | 'errore' | 'fermato'; readonly uscita: string; readonly attivita?: AttivitaChatDto }
+  | { readonly tipo: 'permesso'; readonly id: string; readonly idStrumento: string; readonly strumento: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumentoDto; readonly descrizione: string; /** Che cosa propone Claude Code per non chiedere più: salvare una regola, lasciar modificare i file per questa sessione, altro; vuoto se non propone nulla. */ readonly sempre: '' | 'regola' | 'modifiche' | 'altro'; /** Chi chiede: il nome dell'agente che lavora per Claude, o «subagent» se non se ne conosce il nome; vuoto se è Claude. */ readonly chi: string; readonly stato: 'in-attesa' | 'consentito' | 'consentito-sempre' | 'negato' | 'annullato' }
+  | { readonly tipo: 'domanda'; readonly id: string; readonly idStrumento: string; readonly domande: readonly DomandaChatDto[]; readonly stato: 'in-attesa' | 'risposta' | 'annullato'; readonly risposte: Readonly<Record<string, string>> }
+  | { readonly tipo: 'piano'; readonly id: string; readonly idStrumento: string; readonly testo: string; readonly stato: 'in-attesa' | 'approvato' | 'respinto' | 'annullato' }
+  | { readonly tipo: 'avviso'; readonly id: string; readonly codice: 'interrotto' | 'errore' | 'uscita'; readonly dettaglio: string };
+export type RispostaChatDto =
+  | { readonly tipo: 'consenti'; readonly sempre?: boolean }
+  | { readonly tipo: 'nega'; readonly messaggio?: string }
+  | { readonly tipo: 'rispondi'; readonly risposte: Readonly<Record<string, string>> };
+export interface StatoChatDto { readonly occupato: boolean; /** Lavori che continuano in background anche a turno concluso. */ readonly inSfondo: number }
+/** Un limite di consumo dell'abbonamento: 5 ore («sessione»), 7 giorni («settimana») o settimanale di un modello (nome dice quale). */
+export interface LimiteChatDto { readonly tipo: 'sessione' | 'settimana' | 'modello'; readonly nome: string; readonly percento: number; readonly scade: string | null; readonly gravita: 'normale' | 'attenzione' | 'critico' }
+/** Ciò che Claude Code dice di sé e dell'abbonamento. Ogni dato può mancare (testo vuoto, null, elenco vuoto): allora non si mostra. */
+export interface InfoChatDto {
+  readonly modello: string;
+  readonly nomeModello: string;
+  readonly effort: string;
+  readonly modalita: string;
+  readonly contesto: { readonly percento: number; readonly token: number; readonly finestra: number } | null;
+  readonly account: { readonly email: string; readonly organizzazione: string; readonly piano: string } | null;
+  readonly limiti: readonly LimiteChatDto[];
+  /** ISO: da quando gira il processo di questa chat. */
+  readonly avviataIl: string;
+  readonly versione: string;
 }
 
 export interface ModificaDto { readonly percorso: string; readonly aggiunte: number | null; readonly rimozioni: number | null; readonly nuovo: boolean }
@@ -392,6 +489,15 @@ export const Canali = {
   terminaleScrivi: 'terminale:scrivi',
   terminaleDimensiona: 'terminale:dimensiona',
   terminaleStorico: 'terminale:storico',
+  chatInvia: 'chat:invia',
+  chatRispondi: 'chat:rispondi',
+  chatFerma: 'chat:ferma',
+  chatStorico: 'chat:storico',
+  chatAgente: 'chat:agente',
+  /** dal processo principale al renderer */
+  chatVoce: 'chat:voce',
+  chatStato: 'chat:stato',
+  chatInfo: 'chat:info',
   /** dal processo principale al renderer */
   terminaleDati: 'terminale:dati',
   sessioneCambiata: 'sessioni:cambiata',
@@ -521,6 +627,22 @@ export interface AdeApi {
     suStato(ascoltatore: (idSessione: string, stato: StatoBrowserDto) => void): () => void;
     /** Un agente ha usato il browser della sessione: il pannello va mostrato. */
     suRichiesta(ascoltatore: (idSessione: string) => void): () => void;
+  };
+  chat: {
+    /** false se la sessione non è aperta in chat. */
+    invia(idSessione: string, testo: string): Promise<boolean>;
+    rispondi(idSessione: string, idVoce: string, risposta: RispostaChatDto): void;
+    /** Interrompe il turno in corso; la sessione resta aperta. */
+    ferma(idSessione: string): void;
+    /** Le voci della sessione; per una sessione ferma, quelle rilette dal registro della conversazione. */
+    storico(idSessione: string): Promise<{ voci: VoceChatDto[]; occupato: boolean; inSfondo: number; info: InfoChatDto | null }>;
+    /** I passi di un subagent o di un agente di workflow. Da qui in poi quelli nuovi del subagent arrivano con suVoce (padre = il suo strumento). */
+    agente(idSessione: string, rif: RifAgenteChatDto): Promise<VoceChatDto[]>;
+    /** padre: vuoto per la conversazione, altrimenti lo strumento del subagent di cui la voce è un passo. */
+    suVoce(ascoltatore: (idSessione: string, voce: VoceChatDto, padre: string) => void): () => void;
+    suStato(ascoltatore: (idSessione: string, stato: StatoChatDto) => void): () => void;
+    /** Modello, effort, contesto, account e consumi: arrivano quando Claude Code li dice e a ogni cambiamento. */
+    suInfo(ascoltatore: (idSessione: string, info: InfoChatDto) => void): () => void;
   };
   terminale: {
     scrivi(idSessione: string, dati: string): void;

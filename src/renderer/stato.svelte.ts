@@ -1,4 +1,4 @@
-import type { LivelloAmbienteDto, ConversazioneEsternaDto, ChiavePreferenzaDto, PreferenzeDto, AgentiTrovatiDto, ConsumiOggiDto, CopiaDto, ErroreDto, ProgettoDto, ReportDto, RispostaIpc, SessioneDto, StatoBrowserDto, StatoSessioneDto } from '../presentation/contracts/api';
+import type { InfoChatDto, LivelloAmbienteDto, ConversazioneEsternaDto, ChiavePreferenzaDto, PreferenzeDto, AgentiTrovatiDto, ConsumiOggiDto, CopiaDto, ErroreDto, ProgettoDto, ReportDto, RispostaIpc, SessioneDto, StatoBrowserDto, StatoSessioneDto } from '../presentation/contracts/api';
 import { giornoLocale } from './formati';
 import { impostaLingua, t } from './i18n.svelte';
 
@@ -85,6 +85,9 @@ export const ui = $state({
   menuAperto: false,
 });
 
+/** Ciò che Claude Code dice di sé nelle sessioni aperte in chat (modello, contesto, consumi): lo scrive la chat, lo legge anche la barra di stato. */
+export const infoChat = $state<{ di: Record<string, InfoChatDto> }>({ di: {} });
+
 /** Il nome di uno stato di sessione nella lingua in uso. */
 export function etichettaStato(stato: StatoSessioneDto): string {
   return t(`stato.${stato}`);
@@ -102,6 +105,12 @@ export function agente(id: string) {
 
 export function eViva(s: SessioneDto): boolean {
   return s.stato === 'al-lavoro' || s.stato === 'ti-aspetta' || s.stato === 'turno-concluso' || s.stato === 'attiva';
+}
+
+/** La sessione si mostra in chat: aperta, com'è partita; ferma, come partirà (dalle impostazioni). Solo Claude Code. */
+export function inChat(s: SessioneDto): boolean {
+  if (s.agente !== 'claude') return false;
+  return eViva(s) ? s.interfaccia === 'chat' : ui.preferenze?.interfacciaClaude === 'chat';
 }
 
 /** Restituisce il valore, o mostra l'errore e restituisce undefined. */

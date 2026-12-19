@@ -25,6 +25,10 @@
       "titolo": "Programmi",
       "parole": "percorso path claude code codex powershell shell programma eseguibile"
     },
+    "interfaccia": {
+      "titolo": "Interfaccia di Claude Code",
+      "parole": "chat terminale cli gui interfaccia vista conversazione messaggi estensione vscode"
+    },
     "claude": {
       "titolo": "Opzioni di Claude Code",
       "parole": "variabili ambiente env sperimentali modello subagent limiti token opzioni claude"
@@ -161,5 +165,17 @@
     "rossoGrassetto": "rosso grassetto",
     "corsivo": "corsivo",
     "sottolineato": "sottolineato"
+  },
+  "interfaccia": {
+    "aiuto": "Vale per le sessioni Claude Code che partono da ora: quelle aperte restano come sono finché non le fermi e le riprendi. Codex e PowerShell restano nel terminale.",
+    "etichetta": "Interfaccia delle sessioni Claude Code",
+    "terminale": {
+      "titolo": "Terminale",
+      "testo": "La CLI di Claude Code in un terminale vero, con i suoi comandi e le sue scorciatoie."
+    },
+    "chat": {
+      "titolo": "Chat",
+      "testo": "Una conversazione con messaggi, strumenti e permessi da approvare con un clic, come l'estensione di VS Code."
+    }
   }
 }

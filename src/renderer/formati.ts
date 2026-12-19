@@ -40,6 +40,14 @@ export function orario(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleTimeString(locale(), { hour: '2-digit', minute: '2-digit' });
 }
 
+/** Una scadenza: l'ora se cade oggi, altrimenti giorno, mese e ora. */
+export function scadenza(iso: string, adesso: number): string {
+  const d = new Date(iso), oggi = new Date(adesso);
+  if (Number.isNaN(d.getTime())) return '';
+  const stessoGiorno = d.getFullYear() === oggi.getFullYear() && d.getMonth() === oggi.getMonth() && d.getDate() === oggi.getDate();
+  return stessoGiorno ? orario(iso) : d.toLocaleDateString(locale(), { day: 'numeric', month: 'short' }) + ', ' + orario(iso);
+}
+
 export function giornoLocale(adesso = Date.now()): string {
   const d = new Date(adesso);
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;

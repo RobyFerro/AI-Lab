@@ -28,10 +28,12 @@ export class AvviaSessioneHandler implements RequestHandler<AvviaSessioneCommand
     const programma = programmaScelto(this.p, preferenze, sessione.agente);
     // Le opzioni di Claude dei tre livelli valgono solo per Claude Code.
     const ambiente = sessione.agente === 'claude' ? ambienteDellaSessione(this.p, sessione) : {};
-    const avvio = this.p.avviatoreAgenti.avvia(sessione, { riprendi: sessione.riprendibile, colonne: c.colonne, righe: c.righe, ...(programma ? { programma } : {}), ...(Object.keys(ambiente).length ? { ambiente } : {}) });
+    // L'interfaccia si sceglie a ogni avvio dalle preferenze: una sessione aperta resta com'è finché non riparte.
+    const interfaccia = sessione.agente === 'claude' ? preferenze.interfacciaClaude : 'terminale';
+    const avvio = this.p.avviatoreAgenti.avvia(sessione, { riprendi: sessione.riprendibile, colonne: c.colonne, righe: c.righe, interfaccia, ...(programma ? { programma } : {}), ...(Object.keys(ambiente).length ? { ambiente } : {}) });
     if (!avvio.ok) return Result.failure(avvio.error);
 
-    sessione.segnaAvviata(agenteRiportaStato(sessione.agente), this.p.orologio.adesso(), avvio.value.inAttesa);
+    sessione.segnaAvviata(agenteRiportaStato(sessione.agente), this.p.orologio.adesso(), avvio.value.inAttesa, interfaccia);
     this.p.repositorySessioni.salva(sessione);
     const vista = vistaSessione(sessione);
     this.p.avvisiInterfaccia.sessioneCambiata(vista, preferenze.notifiche);

@@ -3,7 +3,7 @@ import { percorsoScelto, preferenzeDa, validaPreferenza, TEMI_TERMINALE } from '
 
 describe('Preferenze', () => {
   it('Senza niente di salvato valgono i predefiniti', () => {
-    expect(preferenzeDa({})).toEqual({ percorsi: { claude: '', codex: '', shell: '' }, notifiche: true, lingua: 'sistema', terminale: { carattere: '', dimensione: 13, peso: 'normale', interlinea: 1, spaziatura: 0, cursore: 'blocco', lampeggio: true, tema: 'ailab-scuro', storico: 10000, copiaSelezione: false, grassettoBrillante: true, contrasto: 1 } });
+    expect(preferenzeDa({})).toEqual({ percorsi: { claude: '', codex: '', shell: '' }, notifiche: true, lingua: 'sistema', interfacciaClaude: 'chat', terminale: { carattere: '', dimensione: 13, peso: 'normale', interlinea: 1, spaziatura: 0, cursore: 'blocco', lampeggio: true, tema: 'ailab-scuro', storico: 10000, copiaSelezione: false, grassettoBrillante: true, contrasto: 1 } });
   });
   it('Un percorso deve essere completo e portare a un programma; vuoto torna al PATH', () => {
     expect(validaPreferenza('percorso.codex', ' C:\\Strumenti\\codex.cmd ')).toEqual({ ok: true, valore: 'C:\\Strumenti\\codex.cmd' });
@@ -17,6 +17,14 @@ describe('Preferenze', () => {
     expect(validaPreferenza('terminale.dimensione', '25').ok).toBe(false);
     expect(validaPreferenza('terminale.dimensione', '14')).toEqual({ ok: true, valore: '14' });
     expect(validaPreferenza('notifiche', 'forse').ok).toBe(false);
+  });
+  it('Claude Code si usa in chat, o nel terminale se lo si sceglie', () => {
+    expect(validaPreferenza('claude.interfaccia', 'chat')).toEqual({ ok: true, valore: 'chat' });
+    expect(validaPreferenza('claude.interfaccia', 'finestra').ok).toBe(false);
+    expect(validaPreferenza('claude.interfaccia', 'terminale')).toEqual({ ok: true, valore: 'terminale' });
+    expect(preferenzeDa({ 'claude.interfaccia': 'terminale' }).interfacciaClaude).toBe('terminale');
+    expect(preferenzeDa({ 'claude.interfaccia': 'chat' }).interfacciaClaude).toBe('chat');
+    expect(preferenzeDa({ 'claude.interfaccia': 'altro' }).interfacciaClaude).toBe('chat');
   });
   it('Il percorso scelto vale solo per gli agenti che lo hanno', () => {
     const p = preferenzeDa({ 'percorso.claude': 'C:\\c\\claude.exe', notifiche: 'no' });

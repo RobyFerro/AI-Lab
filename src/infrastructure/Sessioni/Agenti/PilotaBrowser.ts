@@ -22,7 +22,8 @@ export interface EsitoPilota {
 }
 
 export interface ProcessoPilota { scrivi(riga: string): void; chiudi(): void }
-export interface AscoltoPilota { riga(testo: string): void; fine(dettaglio: string): void }
+/** fine: il processo è finito; codice è il suo codice d'uscita, null se non è nemmeno partito. */
+export interface AscoltoPilota { riga(testo: string): void; fine(dettaglio: string, codice?: number | null): void }
 export type LanciaPilota = (avvio: AvvioPilota, argomenti: readonly string[], cartella: string, ascolto: AscoltoPilota) => ProcessoPilota;
 
 export interface LimitiPilota {
@@ -63,7 +64,7 @@ export const lanciaClaude: LanciaPilota = (avvio, argomenti, cartella, ascolto) 
     : spawn(avvio.programma, [...argomenti], opzioni);
   let finito = false;
   let errori = '';
-  const fine = (d: string) => { if (!finito) { finito = true; ascolto.fine(d); } };
+  const fine = (d: string, codice: number | null) => { if (!finito) { finito = true; ascolto.fine(d, codice); } };
   let buf = '';
   figlio.stdout.setEncoding('utf8');
   figlio.stdout.on('data', (c: string) => {
@@ -74,8 +75,8 @@ export const lanciaClaude: LanciaPilota = (avvio, argomenti, cartella, ascolto) 
   figlio.stderr.setEncoding('utf8');
   figlio.stderr.on('data', (c: string) => { errori = (errori + c).slice(-600); });
   figlio.stdin.on('error', () => undefined);
-  figlio.on('error', (e) => fine(e.message));
-  figlio.on('close', (codice) => fine(errori.trim() || 'exit code ' + String(codice)));
+  figlio.on('error', (e) => fine(e.message, null));
+  figlio.on('close', (codice) => fine(errori.trim() || 'exit code ' + String(codice), codice));
   return {
     scrivi: (riga) => { if (!finito) figlio.stdin.write(riga + '\n'); },
     chiudi: () => {

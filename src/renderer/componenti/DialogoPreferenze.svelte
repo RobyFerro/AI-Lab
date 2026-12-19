@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** La pagina aperta l'ultima volta: le impostazioni si riaprono lì. */
-  let ultimaPagina: 'aspetto' | 'comportamento' | 'agenti' | 'claude' | 'notifiche' | 'lingua' = 'aspetto';
+  let ultimaPagina: 'aspetto' | 'comportamento' | 'agenti' | 'interfaccia' | 'claude' | 'notifiche' | 'lingua' = 'aspetto';
 </script>
 
 <script lang="ts">
@@ -19,11 +19,12 @@
   const chiudi = () => (ui.dialogo = null);
 
   // Le sezioni, come nelle impostazioni degli IDE JetBrains: albero a sinistra con ricerca, una pagina per volta a destra.
-  type IdPagina = 'aspetto' | 'comportamento' | 'agenti' | 'claude' | 'notifiche' | 'lingua';
+  type IdPagina = 'aspetto' | 'comportamento' | 'agenti' | 'interfaccia' | 'claude' | 'notifiche' | 'lingua';
   const PAGINE = $derived<{ id: IdPagina; gruppo: string | null; titolo: string; parole: string }[]>([
     { id: 'aspetto', gruppo: t('impostazioni:gruppi.terminale'), titolo: t('impostazioni:pagine.aspetto.titolo'), parole: t('impostazioni:pagine.aspetto.parole') },
     { id: 'comportamento', gruppo: t('impostazioni:gruppi.terminale'), titolo: t('impostazioni:pagine.comportamento.titolo'), parole: t('impostazioni:pagine.comportamento.parole') },
     { id: 'agenti', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.agenti.titolo'), parole: t('impostazioni:pagine.agenti.parole') },
+    { id: 'interfaccia', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.interfaccia.titolo'), parole: t('impostazioni:pagine.interfaccia.parole') },
     { id: 'claude', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.claude.titolo'), parole: t('impostazioni:pagine.claude.parole') },
     { id: 'notifiche', gruppo: null, titolo: t('impostazioni:pagine.notifiche.titolo'), parole: t('impostazioni:pagine.notifiche.parole') },
     { id: 'lingua', gruppo: null, titolo: t('lingua.titolo'), parole: t('lingua.parole') },
@@ -202,6 +203,17 @@
               </div>
             {/each}
           </div>
+        {:else if pagina === 'interfaccia'}
+          <div class="interfacce" role="radiogroup" aria-label={t('impostazioni:interfaccia.etichetta')}>
+            {#each ['chat', 'terminale'] as const as id (id)}
+              <button class="interfaccia" role="radio" aria-checked={p.interfacciaClaude === id} onclick={() => void imposta('claude.interfaccia', id)}>
+                <span class="forte">{t(`impostazioni:interfaccia.${id}.titolo`)}</span>
+                <span class="secondario">{t(`impostazioni:interfaccia.${id}.testo`)}</span>
+              </button>
+            {/each}
+          </div>
+          {#if errori['claude.interfaccia']}<p class="errore" role="alert">{errori['claude.interfaccia']}</p>{/if}
+          <p class="aiuto">{t('impostazioni:interfaccia.aiuto')}</p>
         {:else if pagina === 'claude'}
           {#if avvisoClaude}<div class="banda" role="alert">{t('impostazioni:claude.avviso')}</div>{/if}
         {:else if pagina === 'notifiche'}
@@ -296,4 +308,8 @@
   .azioni-agente { display: flex; gap: 6px; }
   .piede { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); }
   .spazio { flex: 1; }
+  .interfacce { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .interfaccia { display: grid; gap: 4px; align-content: start; text-align: left; padding: 12px 14px; border-radius: 8px; border: 1px solid var(--ctl); background: transparent; cursor: pointer; }
+  .interfaccia:hover { background: var(--hover); }
+  .interfaccia[aria-checked='true'] { border-color: var(--blue); background: var(--sel); }
 </style>

@@ -5,6 +5,7 @@ import { CanaleHook } from './CanaleHook';
 import { CanaleBrowser } from './CanaleBrowser';
 import { GestoreTerminali } from './GestoreTerminali';
 import { PilotaBrowser } from './Agenti/PilotaBrowser';
+import { ChatClaude } from './Chat/ChatClaude';
 import { RepositorySessioniSqlite } from './RepositorySessioniSqlite';
 import { RepositoryConversazioniNascosteSqlite } from './RepositoryConversazioniNascosteSqlite';
 
@@ -20,13 +21,15 @@ export function registraSessioniInfrastructure(db: DatabaseSync, cartellaTempora
   const canaleHook = new CanaleHook(eventiAgenti.emetti);
   const canaleBrowser = new CanaleBrowser();
   const pilota = new PilotaBrowser(cartellaTemporanea);
-  const terminali = new GestoreTerminali(canaleHook, cartellaTemporanea, eventiAgenti.emetti, canaleBrowser, pilota);
+  const chat = new ChatClaude(eventiAgenti.emetti);
+  const terminali = new GestoreTerminali(canaleHook, cartellaTemporanea, eventiAgenti.emetti, canaleBrowser, pilota, chat);
   return {
     porte: { repositorySessioni: new RepositorySessioniSqlite(db), repositoryConversazioniNascoste: new RepositoryConversazioniNascosteSqlite(db), avviatoreAgenti: terminali, rilevatoreAgenti: new RilevatoreAgentiPath() },
     terminali,
     canaleHook,
     canaleBrowser,
     pilota,
+    chat,
     eventiAgenti,
   };
 }

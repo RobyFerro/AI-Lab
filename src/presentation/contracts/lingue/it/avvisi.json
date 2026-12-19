@@ -1,6 +1,8 @@
 {
   "attesa": {
-    "fiduciaCartella": "Claude Code chiede se fidarsi della cartella: rispondi nel terminale."
+    "fiduciaCartella": "Claude Code chiede se fidarsi della cartella: rispondi nel terminale.",
+    "domanda": "Claude ha una domanda per te.",
+    "permesso": "Claude chiede il permesso di usare {{strumento}}."
   },
   "report": {
     "shell": "Una shell non ha un agente: non c'è nulla da riportare.",

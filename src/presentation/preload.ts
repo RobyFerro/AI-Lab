@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { Canali, type AdeApi, type SessioneDto, type StatoBrowserDto } from './contracts/api';
+import { Canali, type AdeApi, type SessioneDto, type StatoBrowserDto, type InfoChatDto, type StatoChatDto, type VoceChatDto } from './contracts/api';
 
 function ascolta<T extends unknown[]>(canale: string, a: (...x: T) => void): () => void {
   const f = (_e: unknown, ...x: unknown[]) => a(...(x as T));
@@ -92,6 +92,16 @@ const api: AdeApi = {
     conferma: (id, idConferma, consenti) => ipcRenderer.send(Canali.browserConferma, id, idConferma, consenti),
     suStato: (a) => ascolta<[string, StatoBrowserDto]>(Canali.browserStato, a),
     suRichiesta: (a) => ascolta<[string]>(Canali.browserRichiesta, a),
+  },
+  chat: {
+    invia: (id, testo) => ipcRenderer.invoke(Canali.chatInvia, id, testo),
+    rispondi: (id, idVoce, risposta) => ipcRenderer.send(Canali.chatRispondi, id, idVoce, risposta),
+    ferma: (id) => ipcRenderer.send(Canali.chatFerma, id),
+    storico: (id) => ipcRenderer.invoke(Canali.chatStorico, id),
+    agente: (id, rif) => ipcRenderer.invoke(Canali.chatAgente, id, rif),
+    suVoce: (a) => ascolta<[string, VoceChatDto, string]>(Canali.chatVoce, a),
+    suStato: (a) => ascolta<[string, StatoChatDto]>(Canali.chatStato, a),
+    suInfo: (a) => ascolta<[string, InfoChatDto]>(Canali.chatInfo, a),
   },
   terminale: {
     scrivi: (id, dati) => ipcRenderer.send(Canali.terminaleScrivi, id, dati),

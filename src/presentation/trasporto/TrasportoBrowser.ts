@@ -3,10 +3,16 @@ import { Canali, type AzioneScheda, type ComandoBrowser, type LimitiDto } from '
 import type { BrowserSessioni } from '../browser/BrowserSessioni';
 
 const COMANDI: readonly ComandoBrowser[] = ['indietro', 'avanti', 'ricarica', 'ferma', 'ferma-agente', 'restituisci'];
+const numero = (n: unknown): boolean => typeof n === 'number' && Number.isFinite(n);
 const limitiValidi = (l: unknown): LimitiDto | null => {
   if (!l || typeof l !== 'object') return null;
-  const { x, y, width, height } = l as Record<string, unknown>;
-  return [x, y, width, height].every((n) => typeof n === 'number' && Number.isFinite(n)) ? { x: x as number, y: y as number, width: width as number, height: height as number } : null;
+  const { x, y, width, height, cornice } = l as Record<string, unknown>;
+  if (![x, y, width, height].every(numero)) return null;
+  const c = cornice && typeof cornice === 'object' ? cornice as Record<string, unknown> : null;
+  return {
+    x: x as number, y: y as number, width: width as number, height: height as number,
+    ...(c && numero(c.larghezza) && numero(c.altezza) ? { cornice: { larghezza: c.larghezza as number, altezza: c.altezza as number } } : {}),
+  };
 };
 
 /** Il pannello del browser nel renderer: dove disegnarlo e i comandi della sua barra. Non sono casi d'uso: non toccano dati. */

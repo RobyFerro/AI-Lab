@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte';
-  import type { ConfermaBrowserDto, SessioneDto, VoceRegistroBrowserDto } from '../../presentation/contracts/api';
+  import type { ConfermaBrowserDto, LimitiDto, SessioneDto, VoceRegistroBrowserDto } from '../../presentation/contracts/api';
   import Icona from './Icona.svelte';
   import { browser, ui } from '../stato.svelte';
   import { locale, t } from '../i18n.svelte';
@@ -8,6 +8,7 @@
   /** Il browser della sessione. La pagina è una vista nativa disegnata sopra la finestra: qui c'è la barra e il posto che le si lascia. */
   let { sessione, visibile }: { sessione: SessioneDto; visibile: boolean } = $props();
   let posto: HTMLDivElement;
+  let radice: HTMLDivElement;
   let indirizzo = $state('');
   let scrivendo = $state(false);
   const stato = $derived(browser.stati[sessione.id]);
@@ -45,10 +46,11 @@
     let giro = 0;
     const segui = () => {
       giro = requestAnimationFrame(segui);
-      let limiti: { x: number; y: number; width: number; height: number } | null = null;
+      let limiti: LimitiDto | null = null;
       if (visibile && stato?.url && !coperta()) {
         const r = posto.getBoundingClientRect();
-        if (r.width > 4 && r.height > 4) limiti = { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height) };
+        const c = radice.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4) limiti = { x: Math.round(r.left), y: Math.round(r.top), width: Math.round(r.width), height: Math.round(r.height), cornice: { larghezza: Math.round(c.width), altezza: Math.round(c.height) } };
       }
       const chiave = JSON.stringify(limiti);
       if (chiave !== ultimo) { ultimo = chiave; window.ade.browser.limiti(sessione.id, limiti); }
@@ -65,7 +67,7 @@
   }
 </script>
 
-<section class="browser" aria-label={t('app-terminale:browser.etichetta', { nome: sessione.nome })}>
+<section class="browser" bind:this={radice} aria-label={t('app-terminale:browser.etichetta', { nome: sessione.nome })}>
   <div class="schede" role="tablist" aria-label={t('app-terminale:browser.schede')}>
     {#each stato?.schede ?? [] as s (s.id)}
       <div class="scheda" class:sel={s.id === stato?.attiva} role="presentation">

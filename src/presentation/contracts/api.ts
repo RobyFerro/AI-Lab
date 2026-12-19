@@ -134,7 +134,11 @@ export interface VoceRegistroBrowserDto {
   /** Quanto è passato dalla fine della chiamata precedente: il tempo del modello fra un'azione e l'altra. */
   readonly attesa: number | null;
 }
-export interface LimitiDto { readonly x: number; readonly y: number; readonly width: number; readonly height: number }
+export interface LimitiDto {
+  readonly x: number; readonly y: number; readonly width: number; readonly height: number;
+  /** La misura di tutto il pannello del browser: cambia solo quando la persona ridimensiona il pannello o la finestra. */
+  readonly cornice?: { readonly larghezza: number; readonly altezza: number };
+}
 /** ferma = ferma il caricamento; ferma-agente = l'agente si ferma (pausa); restituisci = l'agente può riprendere. */
 export type ComandoBrowser = 'indietro' | 'avanti' | 'ricarica' | 'ferma' | 'ferma-agente' | 'restituisci';
 

@@ -57,6 +57,8 @@ interface Scheda {
   fattore: number;
   /** Il ref più alto dato in questa scheda: i ref nuovi partono da qui, anche in un documento nuovo, così non si riusano mai. */
   prossimoRef: number;
+  /** L'agente ha fissato la misura della pagina con resize_window: vale finché la persona non cambia misura al pannello. */
+  misuraFissa?: boolean;
   /** L'ultimo viaggio del puntatore dell'agente in questa scheda (pixel CSS): dice dov'è, anche a metà strada, quando la pagina cambia. */
   volo?: Volo;
 }
@@ -72,6 +74,8 @@ interface BrowserSessione {
   limiti: LimitiDto | null;
   /** L'ultima misura vista dal pannello: le schede nascoste la tengono, fuori dall'area visibile. */
   misura: { width: number; height: number };
+  /** L'ultima misura vista di tutto il pannello: cambia solo quando la persona ridimensiona il pannello o la finestra. */
+  cornice?: { larghezza: number; altezza: number };
   agenteFino: number;
   readonly immagini: Map<string, Buffer>;
   prossimaImmagine: number;
@@ -87,7 +91,7 @@ interface BrowserSessione {
   inCorso: number;
   /** Fino a quando gli input che arrivano alla pagina sono quelli inviati dall'agente, non della persona. */
   /** I clic e le rotelle che l'agente ha appena inviato e che la vista deve ancora riportare (tipo e scadenza): solo questi non sono della persona. */
-  mieiInput: { tipo: string; scade: number }[];
+  mieiInput: { tipo: string; scade: number; tasto?: string }[];
   ultimoEsc: number;
   /** L'obiettivo che il pilota sta eseguendo (browser_task), con le chiamate al browser fatte nel frattempo. */
   compito: { chiamate: number; negate: number; pagine: { url: string; titolo: string; testo: string }[] } | null;
@@ -150,19 +154,24 @@ export class BrowserSessioni {
     });
     // La persona che clicca, scorre o scrive nella pagina mentre l'agente lavora prende il controllo; Esc due volte lo ferma.
     // Gli input inviati dall'agente arrivano anch'essi come input-event, ma solo nella finestra di invio; i tasti dell'agente
-    // (protocollo di Chrome) non passano da before-input-event, quelli veri sì.
+    // (protocollo di Chrome) di solito non passano da before-input-event, ma alcuni sì (Tab, che la pagina non consuma):
+    // anche quelli sono segnati, col nome del tasto.
     wc.on('input-event', (_e, i) => {
       if (i.type !== 'mouseDown' && i.type !== 'mouseWheel') return;
       const b = this.browserDi(id);
       const ora = Date.now();
       b.mieiInput = b.mieiInput.filter((x) => x.scade > ora);
-      const mio = b.mieiInput.findIndex((x) => x.tipo === i.type);
+      const mio = b.mieiInput.findIndex((x) => x.tipo === i.type && x.tasto === undefined);
       // Un clic dell'agente vale una volta; una sua rotellata arriva a pezzi, e copre tutti i pezzi finché non scade.
       if (mio < 0) this.presaUtente(id, scheda); else if (i.type === 'mouseDown') b.mieiInput.splice(mio, 1);
     });
     wc.on('before-input-event', (_e, i) => {
       if (i.type !== 'keyDown') return;
       const b = this.browserDi(id);
+      const adesso = Date.now();
+      b.mieiInput = b.mieiInput.filter((x) => x.scade > adesso);
+      const mio = b.mieiInput.findIndex((x) => x.tipo === 'keyDown' && x.tasto === i.key.toLowerCase());
+      if (mio >= 0) { b.mieiInput.splice(mio, 1); return; }
       if (i.key === 'Escape') {
         const ora = Date.now();
         if (ora - b.ultimoEsc < 1000) { b.ultimoEsc = 0; this.ferma(id, 'esc'); } else b.ultimoEsc = ora;
@@ -282,6 +291,16 @@ export class BrowserSessioni {
   limiti(id: string, l: LimitiDto | null): void {
     const b = this.browserDi(id);
     b.limiti = l ? { x: Math.round(l.x), y: Math.round(l.y), width: Math.max(1, Math.round(l.width)), height: Math.max(1, Math.round(l.height)) } : null;
+    // La persona ha cambiato misura al pannello: la misura fissata dall'agente con resize_window decade, e la pagina torna
+    // ad adattarsi. Si guarda la cornice di tutto il pannello: una banda o il registro che compaiono tolgono posto alla
+    // pagina ma non la cambiano. Due pixel di tolleranza, per gli arrotondamenti.
+    if (l?.cornice) {
+      const c = { larghezza: Math.round(l.cornice.larghezza), altezza: Math.round(l.cornice.altezza) };
+      if (b.cornice && (Math.abs(b.cornice.larghezza - c.larghezza) > 2 || Math.abs(b.cornice.altezza - c.altezza) > 2)) {
+        for (const s of b.schede) if (s.misuraFissa) { s.misuraFissa = false; void cdp(s, 'Emulation.clearDeviceMetricsOverride').catch(() => undefined); }
+      }
+      b.cornice = c;
+    }
     this.aggiornaViste(id);
   }
 
@@ -593,9 +612,10 @@ export class BrowserSessioni {
       }
       case 'resize_window': {
         const w = Number(a.width), h = Number(a.height);
-        if (!w || !h) { await cdp(s, 'Emulation.clearDeviceMetricsOverride'); return testo('Viewport reset to the size of the browser pane.'); }
+        if (!w || !h) { await cdp(s, 'Emulation.clearDeviceMetricsOverride'); s.misuraFissa = false; return testo('Viewport reset to the size of the browser pane.'); }
         await cdp(s, 'Emulation.setDeviceMetricsOverride', { width: Math.round(w), height: Math.round(h), deviceScaleFactor: 0, mobile: false });
-        return testo(`Viewport set to ${Math.round(w)}x${Math.round(h)} (the page renders at this size inside the pane; width or height 0 resets).`);
+        s.misuraFissa = true;
+        return testo(`Viewport set to ${Math.round(w)}x${Math.round(h)} (the page renders at this size inside the pane until the person resizes the pane; width or height 0 resets).`);
       }
       case 'upload_image': return this.carica(b, s, a);
       case 'computer': return this.computer(id, b, s, a, ctx);
@@ -675,8 +695,9 @@ export class BrowserSessioni {
   /** Un input dell'agente, segnato come suo: gli input-event che genera non devono sembrare della persona. */
   private async input(b: BrowserSessione, s: Scheda, metodo: string, p: Record<string, unknown>): Promise<void> {
     // La vista riporta come input-event anche gli input del protocollo: li segno prima di inviarli, uno per uno.
-    const tipo = metodo === 'Input.dispatchMouseEvent' ? ({ mousePressed: 'mouseDown', mouseWheel: 'mouseWheel' } as Record<string, string>)[String(p.type)] : undefined;
-    const segno = tipo ? { tipo, scade: Date.now() + 2000 } : undefined;
+    const tasto = metodo === 'Input.dispatchKeyEvent' && (p.type === 'keyDown' || p.type === 'rawKeyDown') ? String(p.key ?? '').toLowerCase() : undefined;
+    const tipo = tasto !== undefined ? 'keyDown' : metodo === 'Input.dispatchMouseEvent' ? ({ mousePressed: 'mouseDown', mouseWheel: 'mouseWheel' } as Record<string, string>)[String(p.type)] : undefined;
+    const segno = tipo ? { tipo, scade: Date.now() + 2000, ...(tasto !== undefined ? { tasto } : {}) } : undefined;
     if (segno) b.mieiInput.push(segno);
     await cdp(s, metodo, p);
     if (segno?.tipo === 'mouseWheel') segno.scade = Date.now() + 400;

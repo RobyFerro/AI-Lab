@@ -94,7 +94,11 @@ const api: AdeApi = {
     suRichiesta: (a) => ascolta<[string]>(Canali.browserRichiesta, a),
   },
   chat: {
-    invia: (id, testo) => ipcRenderer.invoke(Canali.chatInvia, id, testo),
+    invia: (id, testo, immagini) => ipcRenderer.invoke(Canali.chatInvia, id, testo, immagini),
+    imposta: (id, cambio) => ipcRenderer.send(Canali.chatImposta, id, cambio),
+    comandi: (id) => ipcRenderer.invoke(Canali.chatComandi, id),
+    fermaComando: (id, idComando) => ipcRenderer.send(Canali.chatFermaComando, id, idComando),
+    uscitaComando: (id, idComando) => ipcRenderer.invoke(Canali.chatUscitaComando, id, idComando),
     rispondi: (id, idVoce, risposta) => ipcRenderer.send(Canali.chatRispondi, id, idVoce, risposta),
     ferma: (id) => ipcRenderer.send(Canali.chatFerma, id),
     storico: (id) => ipcRenderer.invoke(Canali.chatStorico, id),
@@ -102,6 +106,7 @@ const api: AdeApi = {
     suVoce: (a) => ascolta<[string, VoceChatDto, string]>(Canali.chatVoce, a),
     suStato: (a) => ascolta<[string, StatoChatDto]>(Canali.chatStato, a),
     suInfo: (a) => ascolta<[string, InfoChatDto]>(Canali.chatInfo, a),
+    suAzzerata: (a) => ascolta<[string]>(Canali.chatAzzerata, a),
   },
   terminale: {
     scrivi: (id, dati) => ipcRenderer.send(Canali.terminaleScrivi, id, dati),

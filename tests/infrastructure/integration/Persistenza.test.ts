@@ -47,6 +47,23 @@ describe('Persistenza su SQLite', () => {
     db.close();
   });
 
+  it('Il modello scelto a sessione aperta e la conversazione in cui continua si salvano su una sessione che esiste già', () => {
+    const c = mkdtempSync(join(tmpdir(), 'ade-test-'));
+    cartelle.push(c);
+    const file = join(c, 'ade.db');
+    let db = apriDatabase(file);
+    new RepositoryProgettiSqlite(db).salva(Progetto.nuovo('p1', 'Negozio', 'C:\\repos\\negozio', true, '2026-12-15'));
+    const s = Sessione.nuova({ id: 's1', idProgetto: 'p1', nome: 'prima', agente: 'claude', cartella: 'C:\\repos\\negozio', idConversazione: 'c1', modello: 'haiku', argomenti: '--verbose', creataIl: '2026-12-15' });
+    s.segnaAvviata(true, 'T1');
+    new RepositorySessioniSqlite(db).salva(s);
+    s.usaModello('sonnet'); s.continuaIn('c2');
+    new RepositorySessioniSqlite(db).salva(s);
+    db.close();
+    db = apriDatabase(file);
+    expect(new RepositorySessioniSqlite(db).trova('s1')?.istantanea).toMatchObject({ modello: 'sonnet', idConversazione: 'c2', giaAvviata: true, argomenti: '--verbose' });
+    db.close();
+  });
+
   it('Una sessione tolta non torna alla riapertura; le altre restano', () => {
     const c = mkdtempSync(join(tmpdir(), 'ade-test-'));
     cartelle.push(c);

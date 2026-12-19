@@ -1,26 +1,30 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
-  import type { InfoChatDto, RifAgenteChatDto, RispostaChatDto, SessioneDto, VoceChatDto } from '../../presentation/contracts/api';
+  import type { ComandoSfondoChatDto, InfoChatDto, RifAgenteChatDto, RispostaChatDto, SessioneDto, VoceChatDto } from '../../presentation/contracts/api';
   import { aggiornaSessione, esito, eViva, impostaPreferenza, infoChat, togliSessione, ui } from '../stato.svelte';
   import { t } from '../i18n.svelte';
   import Icona from './Icona.svelte';
   import BarraChat from './chat/BarraChat.svelte';
+  import Compositore from './chat/Compositore.svelte';
   import RichiestaChat from './chat/RichiestaChat.svelte';
   import TestoChat from './chat/TestoChat.svelte';
   import VoceChat from './chat/VoceChat.svelte';
 
   // La sessione Claude Code in chat: la stessa conversazione del terminale, disegnata da AI Lab.
-  // Sopra scorre la conversazione; sotto, in ordine: ciò che Claude ti chiede, dove scrivi, e lo stato (modello, contesto, consumi).
+  // Sopra scorre la conversazione; sotto, in ordine: ciò che Claude ti chiede, dove scrivi (con allegati, comandi e modalità), e lo stato (modello, contesto, consumi).
   // Dalla riga di un subagent o di un agente di workflow si entra nei suoi passi: la conversazione lascia il posto a quelli, e si torna indietro.
   let { sessione, visibile, attivo = visibile }: { sessione: SessioneDto; visibile: boolean; attivo?: boolean } = $props();
 
   type Richiesta = Extract<VoceChatDto, { tipo: 'permesso' | 'domanda' | 'piano' }>;
-  const MODALITA = ['default', 'acceptEdits', 'plan', 'auto', 'bypassPermissions', 'dontAsk'];
 
   let voci = $state<VoceChatDto[]>([]);
   let occupato = $state(false);
   /** Lavori che continuano in background (subagent, workflow) anche a turno concluso. */
   let inSfondo = $state(0);
+  /** I comandi di shell che Claude ha lasciato in background: non tengono la sessione al lavoro, e si fermano uno per uno. */
+  let comandiSfondo = $state.raw<ComandoSfondoChatDto[]>([]);
+  /** Claude Code sta riassumendo la conversazione per fare spazio (/compact, o da solo quando il contesto è pieno). */
+  let compatta = $state(false);
   /**
    * Dove si sta guardando quando non è la conversazione: i passi di un subagent, o di un agente di un workflow.
    * Si scende anche di più livelli (un subagent che ne lancia un altro); a schermo c'è l'ultimo.
@@ -35,7 +39,9 @@
   let soloCartella = $state(false);
   let erroreScelta = $state('');
   let elenco = $state<HTMLDivElement>();
-  let campo = $state<HTMLTextAreaElement>();
+  let compositore = $state<ReturnType<typeof Compositore>>();
+  /** Si sta trascinando un file sopra la chat. */
+  let trascinando = $state(false);
   /** L'utente è in fondo all'elenco: i messaggi nuovi lo tengono lì; se ha risalito, non lo si sposta. */
   let inFondo = true;
 
@@ -113,6 +119,8 @@
     voci = s.voci;
     occupato = s.occupato;
     inSfondo = s.inSfondo;
+    comandiSfondo = s.comandi;
+    compatta = s.compatta;
     mettiInfo(s.info);
     void scendi(true);
   }
@@ -132,7 +140,7 @@
     const s = esito(r);
     if (s) aggiornaSessione(s);
     await ricarica();
-    campo?.focus();
+    compositore?.fuoco();
   }
 
   async function scegliPercorso() {
@@ -142,21 +150,27 @@
     if (!erroreScelta) void avvia();
   }
 
-  async function invia() {
-    const x = testo;
-    if (!x.trim() || !viva) return;
-    testo = '';
-    inFondo = true;
-    const ok = await window.ade.chat.invia(sessione.id, x);
-    if (!ok) testo = x;
-    adattaCampo();
-  }
   function rispondi(idVoce: string, r: RispostaChatDto) {
     window.ade.chat.rispondi(sessione.id, idVoce, r);
     // La richiesta sparisce e il fuoco con lei: torna dove si stava (da dentro un agente, Esc deve ancora riportare indietro).
-    if (dentro.length) indietro?.focus(); else campo?.focus();
+    if (dentro.length) indietro?.focus(); else compositore?.fuoco();
   }
   function ferma() { window.ade.chat.ferma(sessione.id); }
+
+  // Un file trascinato sulla chat si allega al messaggio che si sta scrivendo (non mentre si guardano i passi di un agente: lì non si scrive).
+  function sopra(e: DragEvent) {
+    if (!viva || cima || !e.dataTransfer?.types.includes('Files')) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+    trascinando = true;
+  }
+  function rilascia(e: DragEvent) {
+    trascinando = false;
+    const file = [...(e.dataTransfer?.files ?? [])];
+    if (!file.length || !viva || cima) return;
+    e.preventDefault();
+    compositore?.aggiungi(file);
+  }
 
   const chiave = (r: RifAgenteChatDto) => r.idStrumento + '|' + r.idCorsa + '|' + r.idAgente;
   /** Rilegge i passi dell'agente a schermo. inizio: appena entrati si va in fondo se lavora ancora, in cima se ha finito. */
@@ -193,22 +207,14 @@
     await tick();
     if (elenco) elenco.scrollTop = scorri;
     suScorri();
-    if (dentro.length) indietro?.focus(); else campo?.focus();
+    if (dentro.length) indietro?.focus(); else compositore?.fuoco();
   }
 
-  function tasti(e: KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void invia(); }
-  }
   function tastiArea(e: KeyboardEvent) {
     if (e.key !== 'Escape') return;
     // Dentro un agente Esc torna indietro; nella conversazione ferma il turno (i lavori in background si fermano col tasto, non per sbaglio).
     if (dentro.length) { e.preventDefault(); void esci(); }
     else if (occupato) { e.preventDefault(); ferma(); }
-  }
-  function adattaCampo() {
-    if (!campo) return;
-    campo.style.height = 'auto';
-    campo.style.height = Math.min(campo.scrollHeight, 240) + 'px';
   }
 
   onMount(() => {
@@ -223,13 +229,15 @@
       if (i >= 0) l.voci[i] = v; else l.voci.push(v);
       void scendi();
     });
-    const via2 = window.ade.chat.suStato((id, s) => { if (id === sessione.id) { occupato = s.occupato; inSfondo = s.inSfondo; } });
+    const via2 = window.ade.chat.suStato((id, s) => { if (id === sessione.id) { occupato = s.occupato; inSfondo = s.inSfondo; comandiSfondo = [...s.comandi]; compatta = s.compatta; } });
     const via3 = window.ade.chat.suInfo((id, i) => { if (id === sessione.id) mettiInfo(i); });
+    // /clear: la conversazione ricomincia. Ciò che c'era a schermo (anche i passi di un agente) non è più di questa conversazione.
+    const via4 = window.ade.chat.suAzzerata((id) => { if (id === sessione.id) { dentro = []; void ricarica(); } });
     // Lo spazio della conversazione cambia (una richiesta sotto, un avviso sopra, la finestra): chi era in fondo resta in fondo.
     const misura = new ResizeObserver(() => { if (inFondo && elenco) elenco.scrollTop = elenco.scrollHeight; });
     if (elenco) misura.observe(elenco);
     if (ui.daAvviare[sessione.id]) { delete ui.daAvviare[sessione.id]; void avvia(); }
-    return () => { via1(); via2(); via3(); misura.disconnect(); delete infoChat.di[sessione.id]; };
+    return () => { via1(); via2(); via3(); via4(); misura.disconnect(); delete infoChat.di[sessione.id]; };
   });
 
   // Fermata la sessione, non lavora più nessuno e Claude Code non dice più nulla di sé; riaperta altrove (es. riavvio), si rilegge lo storico.
@@ -238,10 +246,10 @@
     const v = viva;
     if (v === eraViva) return;
     eraViva = v;
-    if (!v) { occupato = false; inSfondo = 0; mettiInfo(null); }
+    if (!v) { occupato = false; inSfondo = 0; comandiSfondo = []; compatta = false; mettiInfo(null); }
     else void ricarica();
   });
-  $effect(() => { if (visibile && attivo) queueMicrotask(() => campo?.focus()); });
+  $effect(() => { if (visibile && attivo) queueMicrotask(() => compositore?.fuoco()); });
 
   // I passi di un agente al lavoro si rileggono ogni tanto (quelli di un workflow stanno solo nel suo registro), e una volta ancora quando finisce.
   let seguito = '';
@@ -262,7 +270,7 @@
 
 <!-- Il fuoco resta nell'area anche con un clic sulla conversazione: così Esc funziona senza dover prima scegliere un comando. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-<div class="area" class:nascosta={!visibile} tabindex="-1" role="region" aria-label={t('chat:etichetta', { nome: sessione.nome })} onkeydown={tastiArea}>
+<div class="area" class:nascosta={!visibile} tabindex="-1" role="region" aria-label={t('chat:etichetta', { nome: sessione.nome })} onkeydown={tastiArea} ondragover={sopra} ondragleave={() => (trascinando = false)} ondrop={rilascia}>
   {#if cima}
     <div class="fascia">
       <nav class="percorso" aria-label={t('chat:dentro.percorso')}>
@@ -290,7 +298,7 @@
   <div class="elenco" bind:this={elenco} onscroll={suScorri} aria-busy={cima ? inCorsoCima : occupato}>
     <div class="colonna">
       {#each inFila as v (v.id)}
-        <VoceChat voce={v} cartella={sessione.cartella} apri={entra} breve={!!cima} sospeso={sospesi.has(v.id)} />
+        <VoceChat voce={v} cartella={sessione.cartella} apri={entra} breve={!!cima} sospeso={sospesi.has(v.id)} uscitaSfondo={cima ? undefined : (id) => window.ade.chat.uscitaComando(sessione.id, id)} />
       {:else}
         {#if cima}
           {#if !cima.caricato}<p class="nota secondario">{t('chat:dentro.carico')}</p>
@@ -303,7 +311,7 @@
       {:else if !occupato && inSfondo > 0 && !richiesta}
         <div class="lavora"><span class="marchio gira" aria-hidden="true">✻</span><span role="status">{t('chat:inSfondo', { count: inSfondo })}</span>{#if daQuanto}<span class="tempo secondario" aria-hidden="true">{daQuanto}</span>{/if}</div>
       {:else if occupato && !scrive && !richiesta}
-        <div class="lavora"><span class="marchio gira" aria-hidden="true">✻</span><span role="status">{t('chat:lavora')}</span>{#if daQuanto}<span class="tempo secondario" aria-hidden="true">{daQuanto}</span>{/if}</div>
+        <div class="lavora"><span class="marchio gira" aria-hidden="true">✻</span><span role="status">{compatta ? t('chat:compatta') : t('chat:lavora')}</span>{#if daQuanto}<span class="tempo secondario" aria-hidden="true">{daQuanto}</span>{/if}</div>
       {/if}
     </div>
   </div>
@@ -320,15 +328,7 @@
           <button class="btn" onclick={() => void esci(0)}>{t('chat:dentro.torna')}</button>
         </div>
       {:else if viva}
-        <div class="compositore">
-          <textarea bind:this={campo} bind:value={testo} rows="1" placeholder={occupato ? t('chat:scriviInCoda') : t('chat:scrivi')} aria-label={t('chat:scrivi')} onkeydown={tasti} oninput={adattaCampo}></textarea>
-          <div class="riga">
-            {#if info?.modalita}<span class="modalita secondario" title={t('chat:modalita.titolo')}>{MODALITA.includes(info.modalita) ? t('chat:modalita.' + info.modalita) : info.modalita}</span>{/if}
-            <span class="spazio"></span>
-            {#if occupato || inSfondo > 0}<button class="tondo" aria-label={t('chat:ferma')} title={occupato ? t('chat:fermaAiuto') : t('chat:fermaSfondoAiuto')} onclick={ferma}><Icona nome="ferma" dim={14} /></button>{/if}
-            <button class="tondo invia" aria-label={t('chat:invia')} title={t('chat:inviaAiuto')} disabled={!testo.trim()} onclick={() => void invia()}><Icona nome="invia" dim={15} /></button>
-          </div>
-        </div>
+        <Compositore bind:this={compositore} bind:testo {sessione} {info} {occupato} {inSfondo} {comandiSfondo} {trascinando} {ferma} inviato={() => (inFondo = true)} />
       {:else}
         <div class="ferma-scheda">
           <p>
@@ -401,18 +401,8 @@
   .ritorno { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
   .dove { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .piede .colonna { gap: 8px; }
-  .compositore { display: grid; gap: 2px; padding: 10px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
-  .compositore:focus-within { border-color: var(--claude); }
-  textarea { min-height: 22px; max-height: 240px; padding: 2px 6px 2px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--text); font: 13.5px/1.5 var(--ui); }
-  textarea::placeholder { color: var(--text2); }
-  .riga { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-  .modalita { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
-  .spazio { flex: 1; }
   .tondo { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--ctl); border-radius: 50%; background: transparent; cursor: pointer; }
   .tondo:hover { background: var(--hover); }
-  .tondo.invia { border-color: var(--claude); background: var(--claude); color: #fff; }
-  .tondo.invia:hover { filter: brightness(1.1); }
-  .tondo.invia:disabled { border-color: var(--raised); background: var(--raised); color: var(--text2); filter: none; cursor: default; }
   .ferma-scheda { display: grid; gap: 10px; justify-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
   .ferma-scheda p { margin: 0; }
   .bottoni { display: flex; gap: 8px; }

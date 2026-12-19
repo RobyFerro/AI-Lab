@@ -54,6 +54,8 @@
   // In chat il contesto lo dice Claude Code stesso; dal registro è una stima (la finestra del modello non si legge dal nome).
   const chatViva = $derived(!!attiva && inChat(attiva) && eViva(attiva));
   const contestoChat = $derived(attiva && chatViva ? infoChat.di[attiva.id]?.contesto?.percento : undefined);
+  // In chat il modello si cambia a sessione aperta: vale quello che dice Claude Code ora, non l'ultimo scritto nel registro.
+  const modelloInUso = $derived((attiva && chatViva ? infoChat.di[attiva.id]?.nomeModello : '') || report?.modello || '');
 
   function destro(p: 'report' | 'file' | 'commit') { ui.destro = ui.destro === p ? null : p; }
   const fileAttivo = $derived(ui.fileAperti.find((f) => f.chiave === ui.fileAttivo));
@@ -377,7 +379,7 @@
     {#if copia?.ramo}
       <span class="voce" title={t('app:barraStato.ramo')}><Icona nome="ramo" />{copia.ramo}{copia.avanti ? ` ↑${copia.avanti}` : ''}{copia.indietro ? ` ↓${copia.indietro}` : ''}</span>
     {/if}
-    {#if attiva}<span>{agente(attiva.agente).nome}{report?.modello ? ` · ${report.modello}` : ''}</span>{/if}
+    {#if attiva}<span>{agente(attiva.agente).nome}{modelloInUso ? ` · ${modelloInUso}` : ''}</span>{/if}
     {#if contestoChat !== undefined}<span title={t('app:barraStato.contestoTitolo')}>{t('app:barraStato.contesto', { percento: contestoChat })}</span>{:else if report && !chatViva}<span title={t('app:barraStato.contestoTitolo')}>{t('app:barraStato.contesto', { percento: percento(report.contesto, report.finestra) })}</span>{/if}
     {#if ui.oggi && ui.oggi.token > 0}<span title={t('app:barraStato.oggiTitolo', { count: ui.oggi.sessioni })}>{t('app:barraStato.oggi', { token: token(ui.oggi.token) })}</span>{/if}
     <span class="voce" title={t('app:barraStato.pannelloTitolo')}><Icona nome="tastiera" />{t('app:barraStato.pannello')}</span>

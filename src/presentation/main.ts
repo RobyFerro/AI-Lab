@@ -3,6 +3,8 @@ import { app, BrowserWindow, shell } from 'electron';
 import { creaMediator } from '../application/ApplicationRegistration';
 import type { Porte } from '../application/Porte';
 import { RegistraEventoAgenteCommand } from '../application/Sessioni/Commands/RegistraEventoAgente/RegistraEventoAgenteCommand';
+import { AllineaSessioneCommand } from '../application/Sessioni/Commands/AllineaSessione/AllineaSessioneCommand';
+import { miniaturaImmagine } from './trasporto/MiniaturaImmagine';
 import { RiapriSessioniCommand } from '../application/Sessioni/Commands/RiapriSessioni/RiapriSessioniCommand';
 import { registraInfrastruttura } from '../infrastructure/InfrastructureRegistration';
 import { dimenticaLettureGit } from '../infrastructure/Versioni/LettoreGitCli';
@@ -75,6 +77,10 @@ app.whenReady().then(async () => {
   const mediator = creaMediator(porte);
 
   infra.eventiAgenti.suEvento((id, evento) => { void mediator.invia(new RegistraEventoAgenteCommand(id, evento)); });
+  // Ciò che cambia in chat e deve valere al prossimo avvio: la conversazione dopo /clear, il modello scelto.
+  infra.chat.suSessione((id, cambio) => { void mediator.invia(new AllineaSessioneCommand(id, cambio)); });
+  // Le immagini allegate in chat si mostrano in piccolo: le legge Electron, non l'infrastruttura.
+  infra.chat.usaMiniatura(miniaturaImmagine);
   await infra.canaleHook.avvia();
   const browser = new BrowserSessioni(() => finestra, infra.pilota);
   infra.canaleBrowser.gestore = (id, strumento, argomenti, abbandono) => browser.esegui(id, strumento, argomenti, abbandono);

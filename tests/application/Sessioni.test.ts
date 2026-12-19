@@ -10,6 +10,7 @@ import { TogliSessioneCommand } from '../../src/application/Sessioni/Commands/To
 import { porteFinte } from './PorteFinte';
 import { ConversazioniEsterneQuery } from '../../src/application/Sessioni/Queries/ConversazioniEsterne/ConversazioniEsterneQuery';
 import { RiprendiConversazioneCommand } from '../../src/application/Sessioni/Commands/RiprendiConversazione/RiprendiConversazioneCommand';
+import { AllineaSessioneCommand } from '../../src/application/Sessioni/Commands/AllineaSessione/AllineaSessioneCommand';
 import { RinominaSessioneCommand } from '../../src/application/Sessioni/Commands/RinominaSessione/RinominaSessioneCommand';
 import { ArchiviaSessioneCommand } from '../../src/application/Sessioni/Commands/ArchiviaSessione/ArchiviaSessioneCommand';
 import { FissaSessioneCommand } from '../../src/application/Sessioni/Commands/FissaSessione/FissaSessioneCommand';
@@ -130,6 +131,36 @@ describe('Sessioni', () => {
     expect(!vuoto.ok && vuoto.error.code).toBe('SES_001');
     const manca = await m.invia(new RinominaSessioneCommand('nessuna', 'x'));
     expect(!manca.ok && manca.error.code).toBe('SES_003');
+  });
+  it('La sessione segue ciò che cambia in chat: la conversazione dopo /clear e il modello scelto, per il prossimo avvio', async () => {
+    const { f, m, idProgetto } = await preparato();
+    const s = await m.invia(new CreaSessioneCommand(idProgetto, 'una', 'claude'));
+    const altra = await m.invia(new CreaSessioneCommand(idProgetto, 'altra', 'claude'));
+    if (!s.ok || !altra.ok) throw new Error();
+    await m.invia(new AvviaSessioneCommand(s.value.id, 80, 24));
+    const notifiche = f.notifiche.length;
+    expect((await m.invia(new AllineaSessioneCommand(s.value.id, { idConversazione: 'conv-nuova' }))).ok).toBe(true);
+    expect(f.sessioni.get(s.value.id)?.istantanea).toMatchObject({ idConversazione: 'conv-nuova', giaAvviata: true });
+    expect(f.notifiche.length).toBe(notifiche + 1);
+    await m.invia(new AllineaSessioneCommand(s.value.id, { modello: ' sonnet ' }));
+    expect(f.sessioni.get(s.value.id)?.istantanea.modello).toBe('sonnet');
+    // Ciò che non è nella forma giusta, o che è già di un'altra sessione, non si prende; e senza cambi non si avvisa nessuno.
+    const avvisi = f.notifiche.length;
+    await m.invia(new AllineaSessioneCommand(s.value.id, { idConversazione: '../altrove', modello: 'con spazi' }));
+    await m.invia(new AllineaSessioneCommand(s.value.id, { idConversazione: altra.value.idConversazione }));
+    await m.invia(new AllineaSessioneCommand(s.value.id, { idConversazione: 'conv-nuova', modello: 'sonnet' }));
+    expect(f.sessioni.get(s.value.id)?.istantanea).toMatchObject({ idConversazione: 'conv-nuova', modello: 'sonnet' });
+    expect(f.notifiche.length).toBe(avvisi);
+    const manca = await m.invia(new AllineaSessioneCommand('nessuna', { modello: 'opus' }));
+    expect(!manca.ok && manca.error.code).toBe('SES_003');
+  });
+  it('Una shell non ha conversazione né modello da seguire', async () => {
+    const { f, m, idProgetto } = await preparato();
+    const s = await m.invia(new CreaSessioneCommand(idProgetto, 'sh', 'shell'));
+    if (!s.ok) throw new Error();
+    const prima = f.sessioni.get(s.value.id)?.istantanea;
+    expect((await m.invia(new AllineaSessioneCommand(s.value.id, { idConversazione: 'c9', modello: 'opus' }))).ok).toBe(true);
+    expect(f.sessioni.get(s.value.id)?.istantanea).toBe(prima);
   });
   it('Una sessione si fissa e si toglie dalle fissate', async () => {
     const { f, m, idProgetto } = await preparato();

@@ -66,7 +66,7 @@ In a terminal tab AI Lab starts the agent inside a pseudo-terminal (node-pty and
 ## Features
 
 - **State next to every session.** Working, waiting for you, turn finished. A session stopped on a permission prompt or a question raises a Windows notification when AI Lab is not in the foreground; clicking it opens that session. See [Sessions](#sessions).
-- **Chat or terminal for Claude Code.** A conversation with permission requests, diffs and subagents you can open, or the CLI itself in a real terminal. See [Chat](#chat).
+- **Chat or terminal for Claude Code.** A conversation with permission requests, diffs, attachments, slash commands and subagents you can open, or the CLI itself in a real terminal. See [Chat](#chat).
 - **Side by side.** Up to four sessions in the same view (`Ctrl+\`).
 - **Pick up where you left off.** Closing AI Lab ends the processes; reopening it brings back the tabs and restarts the sessions that were running, and Claude Code resumes each conversation with `--resume`.
 - **Session report.** Input and output tokens, cache, context window in use, tokens per turn, last actions and subagents, updated while the agent works. See [Report](#report).
@@ -95,9 +95,13 @@ A Claude Code session opens as a chat unless you pick **Terminal** under Setting
 - **Permission requests** appear above the message box with the choices Claude Code proposes (keys `1`, `2`, `3`); you can refuse and say why.
 - **File changes.** `Edit` and `Write` are shown as in the CLI: line numbers, removed lines in red and added lines in green, changed words marked, syntax highlighted by Shiki with the VS Code grammars. Changes longer than 400 lines are cut.
 - **Subagents and workflows.** A line shows what each one is doing, with tool uses, tokens and duration; click it to read its steps. A workflow lists its agents by phase.
+- **Attachments.** Drop images on the chat, paste them, or pick them with the paperclip: up to 10 per message, sent to Claude as images. PNG and JPEG files up to 3.5 MB and 2000 px go as they are; other formats and larger images are converted first. Any other file or folder is not uploaded: it is added to the message as an `@path` mention, and Claude Code reads it from disk.
+- **Slash commands.** Typing `/` lists the commands Claude Code reports for the session, skills and plugins included: arrows to move, `Tab` to complete, `Enter` to run. What a command answers is shown in the conversation. After `/clear` the session continues in the new conversation, and the previous one is listed in the tree like any conversation without a session.
+- **Background commands.** A shell command Claude leaves running in the background is listed next to the message box: you can read its output while it runs and stop it without stopping anything else. It does not keep the session in the working state.
+- **Mode, model and effort.** The permission mode is changed from the message box, model and effort from the status bar, also while Claude is working. The model is kept the next times the session starts; mode and effort last until the session stops.
 - **Status bar.** Model, effort, context in use, project and branch, session duration, account, and the usage limits Claude Code reports with their reset time.
 
-Limits: images cannot be attached; `MultiEdit` changes have no line numbers and `NotebookEdit` is shown as raw data. For anything the chat lacks, switch the session to the terminal.
+Limits: a message starting with `!` is not run as a shell command, it goes to Claude as text; commands that Claude Code reserves for its terminal interface, `/help` among them, answer that they are not available; a model set by typing `/model` is not kept at the next start; the mode without permission requests cannot be picked from the chat; `MultiEdit` changes have no line numbers and `NotebookEdit` is shown as raw data. For anything the chat lacks, switch the session to the terminal.
 
 Claude Code does not show its workspace trust dialog in a chat, because it runs non-interactively (`-p`): the settings, hooks and MCP servers of the project folder load without that question. Open in chat only folders you trust, or start the session in the terminal the first time.
 
@@ -142,7 +146,7 @@ The interface is available in English and Italian. By default it follows the Win
 - **Its own data** in `%APPDATA%\ade`: projects, sessions, preferences (SQLite).
 - **Per-session files** in `%TEMP%\ade`: the hook settings and MCP configuration passed to Claude Code.
 - **Claude Code's logs**, read only, for the report and the chat history.
-- **Your repositories**, through Git when you create a worktree, commit, pull, push or restore a file. In a chat AI Lab also reads the file Claude Code asks to change, to show the change with its line numbers.
+- **Your repositories**, through Git when you create a worktree, commit, pull, push or restore a file. In a chat AI Lab also reads the file Claude Code asks to change, to show the change with its line numbers, and the output file Claude Code writes for a background command.
 
 AI Lab has no server, no account and no telemetry, and it does not update itself. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you pull or push, and from the pages opened in the browser pane.
 

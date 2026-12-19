@@ -50,7 +50,7 @@ describe('Trascrizione della chat', () => {
     const righe = [
       { type: 'user', uuid: 'u1', message: { role: 'user', content: 'Ciao' } },
       { type: 'user', uuid: 'u2', isMeta: true, message: { role: 'user', content: 'meta' } },
-      { type: 'user', uuid: 'u3', message: { role: 'user', content: '<command-name>/clear</command-name>' } },
+      { type: 'user', uuid: 'u3', message: { role: 'user', content: '<system-reminder>promemoria</system-reminder>' } },
       { type: 'assistant', uuid: 'a1', message: { id: 'm1', content: [{ type: 'text', text: 'Salve' }] } },
       { type: 'assistant', uuid: 'a2', isSidechain: true, message: { id: 'm2', content: [{ type: 'text', text: 'altro' }] } },
     ].map((r) => JSON.stringify(r));
@@ -181,6 +181,10 @@ describe('Chat di Claude Code', () => {
         { tipo: 'settimana', nome: '', percento: 92, scade: '2026-12-24T12:00:00.000Z', gravita: 'critico' },
         { tipo: 'modello', nome: 'Fable', percento: 30, scade: '2026-12-24T12:00:00.000Z', gravita: 'normale' },
       ],
+      modelli: [
+        { valore: 'default', id: 'claude-opus-5-5', nome: 'Default (recommended)', effort: [], auto: false, passato: false },
+        { valore: 'fable', id: 'claude-fable-5-2', nome: 'Fable 5.2', effort: [], auto: false, passato: false },
+      ],
       avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352',
     };
     expect(f.info.at(-1)).toEqual(attesa);
@@ -229,7 +233,7 @@ describe('Chat di Claude Code', () => {
     f.riga({ type: 'system', subtype: 'init', model: 'claude-haiku-5-5', permissionMode: 'default', claude_code_version: '2.1.352' });
     f.riga({ type: 'result', subtype: 'success', is_error: false });
     expect(lettureChieste(f, da)).toEqual([]);
-    expect(f.info.at(-1)).toEqual({ modello: 'claude-haiku-5-5', nomeModello: 'Haiku 5.5', effort: '', modalita: 'default', contesto: null, account: null, limiti: [], avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352' });
+    expect(f.info.at(-1)).toEqual({ modello: 'claude-haiku-5-5', nomeModello: 'Haiku 5.5', effort: '', modalita: 'default', contesto: null, account: null, limiti: [], modelli: [], avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352' });
   });
 
   it('Uno strumento rifiutato o fermato da te non è un errore: resta il tuo motivo, non il testo di servizio', () => {

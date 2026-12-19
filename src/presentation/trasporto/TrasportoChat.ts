@@ -1,6 +1,7 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import type { IChat, OrigineChat, RifAgenteChat, RispostaChat } from '../../application/Sessioni/IChat';
 import { Canali } from '../contracts/api';
+import { cambio, immagini } from './IngressiChat';
 
 const RISPOSTE = new Set(['consenti', 'nega', 'rispondi']);
 
@@ -31,7 +32,11 @@ function rif(r: unknown): RifAgenteChat | undefined {
  * origine: dove sta la conversazione di una sessione ferma, per mostrarne lo storico.
  */
 export function registraTrasportoChat(chat: IChat, finestra: () => BrowserWindow | null, origine: (idSessione: string) => OrigineChat | undefined): void {
-  ipcMain.handle(Canali.chatInvia, (_e, id: string, testo: string) => chat.invia(String(id), String(testo ?? '').slice(0, 200_000)));
+  ipcMain.handle(Canali.chatInvia, (_e, id: string, testo: string, allegate: unknown) => chat.invia(String(id), String(testo ?? '').slice(0, 200_000), immagini(allegate)));
+  ipcMain.on(Canali.chatImposta, (_e, id: string, c: unknown) => { const x = cambio(c); if (x) chat.imposta(String(id), x); });
+  ipcMain.handle(Canali.chatComandi, (_e, id: string) => chat.comandi(String(id)));
+  ipcMain.on(Canali.chatFermaComando, (_e, id: string, idComando: string) => { if (ID_RIF.test(String(idComando))) chat.fermaComando(String(id), String(idComando)); });
+  ipcMain.handle(Canali.chatUscitaComando, (_e, id: string, idComando: string) => (ID_RIF.test(String(idComando)) ? chat.uscitaComando(String(id), String(idComando)) : null));
   ipcMain.on(Canali.chatRispondi, (_e, id: string, idVoce: string, r: unknown) => { const x = risposta(r); if (x) chat.rispondi(String(id), String(idVoce), x); });
   ipcMain.on(Canali.chatFerma, (_e, id: string) => chat.ferma(String(id)));
   ipcMain.handle(Canali.chatStorico, (_e, id: string) => chat.storico(String(id), origine(String(id))));
@@ -39,4 +44,5 @@ export function registraTrasportoChat(chat: IChat, finestra: () => BrowserWindow
   chat.suVoce((id, voce, padre) => { const f = finestra(); if (f && !f.isDestroyed()) f.webContents.send(Canali.chatVoce, id, voce, padre); });
   chat.suStato((id, stato) => { const f = finestra(); if (f && !f.isDestroyed()) f.webContents.send(Canali.chatStato, id, stato); });
   chat.suInfo((id, info) => { const f = finestra(); if (f && !f.isDestroyed()) f.webContents.send(Canali.chatInfo, id, info); });
+  chat.suAzzerata((id) => { const f = finestra(); if (f && !f.isDestroyed()) f.webContents.send(Canali.chatAzzerata, id); });
 }

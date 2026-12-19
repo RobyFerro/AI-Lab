@@ -2,13 +2,16 @@
   import type { InfoChatDto, LimiteChatDto, SessioneDto } from '../../../presentation/contracts/api';
   import { copiaDi, ui } from '../../stato.svelte';
   import { minuti, scadenza, token } from '../../formati';
+  import { livelliEffort, modelloInUso } from '../../chatScrittura';
   import { t } from '../../i18n.svelte';
   import Icona from '../Icona.svelte';
+  import SceltaChat, { type OpzioneScelta } from './SceltaChat.svelte';
 
   /**
    * La barra sotto il campo dove si scrive: ciò che nel terminale sta nella riga di stato di Claude Code.
    * Sopra chi lavora e dove (modello, effort, contesto, progetto e ramo, da quanto, account); sotto quanto resta dell'abbonamento.
    * Ogni dato compare solo se Claude Code lo ha detto; a sessione ferma restano progetto e ramo.
+   * Modello ed effort si cambiano da qui, fra quelli che Claude Code offre: vale da subito, anche mentre lavora.
    */
   let { sessione, info }: { sessione: SessioneDto; info: InfoChatDto | null } = $props();
 
@@ -16,6 +19,19 @@
   const progetto = $derived(ui.progetti.find((p) => p.id === sessione.idProgetto));
   const copia = $derived(copiaDi(sessione));
   const livello = $derived(info ? LIVELLI.indexOf(info.effort) + 1 : 0);
+  // I modelli fra cui scegliere: quelli di oggi, poi (staccati) quelli delle generazioni passate.
+  const modelli = $derived.by((): OpzioneScelta[] => {
+    const tutti = info?.modelli ?? [];
+    const voce = (m: (typeof tutti)[number], separa: boolean): OpzioneScelta => ({ valore: m.valore, nome: m.nome, nota: m.id && m.id !== m.nome ? m.id : undefined, separa });
+    const passati = tutti.filter((m) => m.passato);
+    return [...tutti.filter((m) => !m.passato).map((m) => voce(m, false)), ...passati.map((m, i) => voce(m, i === 0))];
+  });
+  const inUso = $derived(info ? modelloInUso(info) : undefined);
+  const efforts = $derived.by((): OpzioneScelta[] => {
+    const livelli = info ? livelliEffort(info) : [];
+    return livelli.length ? [...livelli.map((l) => ({ valore: l, nome: l })), { valore: '', nome: t('chat:scelta.effortPredefinito'), separa: true }] : [];
+  });
+  const imposta = (tipo: 'modello' | 'effort', valore: string) => window.ade.chat.imposta(sessione.id, { tipo, valore });
   const durata = $derived(info ? minuti(Math.max(0, Math.floor((ui.adesso - Date.parse(info.avviataIl)) / 60000))) : '');
   const nomeLimite = (l: LimiteChatDto) => (l.tipo === 'modello' ? l.nome : t('chat:info.limite.' + l.tipo));
   const quando = (l: LimiteChatDto) => (l.scade ? scadenza(l.scade, ui.adesso) : '');
@@ -26,9 +42,19 @@
   <div class="barra" role="group" aria-label={t('chat:info.etichetta')}>
     <div class="riga">
       {#if info?.nomeModello}
-        <span class="dato" title={t('chat:info.modello')}><span class="forte">{info.nomeModello}</span></span>
+        {#if modelli.length > 1}
+          <span class="dato"><SceltaChat etichetta={t('chat:scelta.modello')} valore={inUso?.valore ?? ''} opzioni={modelli} nota={t('chat:scelta.modelloResta')} scegli={(v) => imposta('modello', v)}><span class="forte tronca">{info.nomeModello}</span></SceltaChat></span>
+        {:else}
+          <span class="dato" title={t('chat:info.modello')}><span class="forte">{info.nomeModello}</span></span>
+        {/if}
       {/if}
-      {#if info?.effort}
+      {#if info?.effort && efforts.length}
+        <span class="dato">
+          <SceltaChat etichetta={t('chat:scelta.effort')} valore={info.effort} opzioni={efforts} nota={t('chat:scelta.finoAChiusura')} scegli={(v) => imposta('effort', v)}>
+            <span class="tacche" aria-hidden="true">{#each LIVELLI as l, i (l)}<i class:piena={i < livello}></i>{/each}</span>{info.effort}
+          </SceltaChat>
+        </span>
+      {:else if info?.effort}
         <span class="dato" title={t('chat:info.effort', { livello: info.effort })}>
           <span class="tacche" aria-hidden="true">{#each LIVELLI as l, i (l)}<i class:piena={i < livello}></i>{/each}</span>{info.effort}
         </span>

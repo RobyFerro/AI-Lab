@@ -37,8 +37,12 @@ const MASSIMO_TESTO = 2000;
 const testo = (x: unknown, massimo = MASSIMO_TESTO) => String(x ?? '').slice(0, massimo);
 const descriviErrore = (e: unknown) => testo(e instanceof Error ? (e.stack ?? e.message) : e);
 
+/** Tutte le forme sotto cui Node può vedere i file dell'estensione: com'è scritta, il percorso reale di Node (giunzioni risolte,
+ * nomi brevi come RUNNER~1 lasciati) e quello del sistema (nomi lunghi). */
 function cartelleDi(cartella: string): string[] {
-  try { const reale = realpathSync.native(cartella); return reale === cartella ? [cartella] : [cartella, reale]; } catch { return [cartella]; }
+  const forme = [cartella];
+  for (const leggi of [realpathSync, realpathSync.native]) { try { forme.push(leggi(cartella)); } catch { /* cartella mancante */ } }
+  return [...new Set(forme)];
 }
 
 export const StatusBarAlignment = { Left: 1, Right: 2 } as const;
@@ -82,7 +86,8 @@ export class Runtime {
     if (!file) return undefined;
     for (const [id, a] of this.estensioni) {
       for (const c of a.cartelle) {
-        const r = relative(c, file);
+        // Su Windows maiuscole e minuscole non contano: il percorso reale può differire solo in quelle.
+        const r = process.platform === 'win32' ? relative(c.toLowerCase(), file.toLowerCase()) : relative(c, file);
         if (r && !r.startsWith('..') && !isAbsolute(r)) return id;
       }
     }

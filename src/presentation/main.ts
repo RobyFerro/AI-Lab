@@ -22,6 +22,7 @@ import { Canali } from './contracts/api';
 import { registraTrasportoTerminale } from './trasporto/TrasportoTerminale';
 import { registraTrasportoBrowser } from './trasporto/TrasportoBrowser';
 import { registraTrasportoChat } from './trasporto/TrasportoChat';
+import { registraAggiornamenti } from './trasporto/Aggiornamenti';
 import { BrowserSessioni } from './browser/BrowserSessioni';
 import { PreferenzeQuery } from '../application/Preferenze/Queries/Preferenze/PreferenzeQuery';
 import type { Preferenze } from '../application/Preferenze/PreferenzeCorrenti';
@@ -107,6 +108,7 @@ app.whenReady().then(async () => {
   });
 
   finestra = creaFinestra();
+  registraAggiornamenti(() => finestra, () => { chiusuraConfermata = true; });
   finestra.on('resize', () => browser.riposiziona());
   // Tornando sulla finestra si rilegge Git da capo: copre gli eventi del disco che la sorveglianza può aver perso.
   finestra.on('focus', dimenticaLettureGit);

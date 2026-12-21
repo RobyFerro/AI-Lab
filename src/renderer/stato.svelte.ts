@@ -1,4 +1,4 @@
-import type { InfoChatDto, LivelloAmbienteDto, ConversazioneEsternaDto, ChiavePreferenzaDto, PreferenzeDto, AgentiTrovatiDto, ConsumiOggiDto, CopiaDto, ErroreDto, ProgettoDto, ReportDto, RispostaIpc, SessioneDto, StatoBrowserDto, StatoSessioneDto } from '../presentation/contracts/api';
+import type { StatoAggiornamentoDto, ComandoSfondoChatDto, InfoChatDto, LivelloAmbienteDto, ConversazioneEsternaDto, ChiavePreferenzaDto, PreferenzeDto, AgentiTrovatiDto, ConsumiOggiDto, CopiaDto, ErroreDto, ProgettoDto, ReportDto, RispostaIpc, SessioneDto, StatoBrowserDto, StatoSessioneDto } from '../presentation/contracts/api';
 import { giornoLocale } from './formati';
 import { impostaLingua, t } from './i18n.svelte';
 
@@ -61,7 +61,7 @@ export const ui = $state({
   avviso: null as ErroreDto | null,
   /** Pannelli: a sinistra l'albero, a destra uno strumento della sessione. */
   sinistro: true,
-  destro: null as null | 'report' | 'file' | 'commit',
+  destro: null as null | 'report' | 'file' | 'commit' | 'sfondo' | 'note',
   /** La cronologia Git in basso. */
   cronologia: false,
   /** Cresce a ogni commit fatto da AI Lab: chi mostra lo stato Git si rilegge. */
@@ -87,6 +87,28 @@ export const ui = $state({
 
 /** Ciò che Claude Code dice di sé nelle sessioni aperte in chat (modello, contesto, consumi): lo scrive la chat, lo legge anche la barra di stato. */
 export const infoChat = $state<{ di: Record<string, InfoChatDto> }>({ di: {} });
+/** Ciò che ogni sessione in chat ha lasciato in background (comandi di shell, agenti e workflow), per il pannello di destra. */
+/** L'aggiornamento di AI Lab: lo stato lo manda il processo principale. */
+export const aggiornamento = $state<{ stato: StatoAggiornamentoDto | null }>({ stato: null });
+
+/** Chiede conferma, poi chiude AI Lab e installa la versione già scaricata. */
+export function chiediAggiornamento(): void {
+  const s = aggiornamento.stato;
+  if (s?.fase !== 'pronto') return;
+  const vive = ui.sessioni.filter(eViva).length;
+  const sporchi = ui.fileAperti.filter((f) => f.sporco).length;
+  ui.dialogo = {
+    tipo: 'conferma',
+    titolo: t('app:aggiornamento.titolo'),
+    // Come alla chiusura: i file con modifiche non salvate si perdono, va detto.
+    testo: (vive ? t('app:aggiornamento.testoSessioni', { versione: s.versione, count: vive }) : t('app:aggiornamento.testo', { versione: s.versione }))
+      + (sporchi ? ' ' + t('app:aggiornamento.nonSalvati', { count: sporchi }) : ''),
+    pulsante: t('app:aggiornamento.installa'),
+    conferma: () => { ricordaSessioniVive(); window.ade.aggiornamenti.installa(); },
+  };
+}
+
+export const sfondoChat = $state<{ di: Record<string, { readonly comandi: readonly ComandoSfondoChatDto[]; readonly agenti: number }> }>({ di: {} });
 
 /** Il nome di uno stato di sessione nella lingua in uso. */
 export function etichettaStato(stato: StatoSessioneDto): string {

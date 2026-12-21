@@ -1,6 +1,6 @@
 import { ipcMain, type BrowserWindow } from 'electron';
 import type { IChat, OrigineChat, RifAgenteChat, RispostaChat } from '../../application/Sessioni/IChat';
-import { Canali } from '../contracts/api';
+import { AZIONI_MCP_CHAT, Canali } from '../contracts/api';
 import { cambio, immagini } from './IngressiChat';
 
 const RISPOSTE = new Set(['consenti', 'nega', 'rispondi']);
@@ -37,6 +37,11 @@ export function registraTrasportoChat(chat: IChat, finestra: () => BrowserWindow
   ipcMain.handle(Canali.chatComandi, (_e, id: string) => chat.comandi(String(id)));
   ipcMain.on(Canali.chatFermaComando, (_e, id: string, idComando: string) => { if (ID_RIF.test(String(idComando))) chat.fermaComando(String(id), String(idComando)); });
   ipcMain.handle(Canali.chatUscitaComando, (_e, id: string, idComando: string) => (ID_RIF.test(String(idComando)) ? chat.uscitaComando(String(id), String(idComando)) : null));
+  ipcMain.handle(Canali.chatMcp, (_e, id: string) => chat.mcp(String(id)));
+  ipcMain.handle(Canali.chatAgisciMcp, (_e, id: string, nome: unknown, azione: unknown) => {
+    const a = AZIONI_MCP_CHAT.find((x) => x === azione);
+    return a && typeof nome === 'string' && nome.length <= 200 ? chat.agisciMcp(String(id), nome, a) : { esito: 'errore', motivo: '' };
+  });
   ipcMain.on(Canali.chatRispondi, (_e, id: string, idVoce: string, r: unknown) => { const x = risposta(r); if (x) chat.rispondi(String(id), String(idVoce), x); });
   ipcMain.on(Canali.chatFerma, (_e, id: string) => chat.ferma(String(id)));
   ipcMain.handle(Canali.chatStorico, (_e, id: string) => chat.storico(String(id), origine(String(id))));

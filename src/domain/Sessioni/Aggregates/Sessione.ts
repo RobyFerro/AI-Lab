@@ -1,5 +1,6 @@
 import { eRiprendibile, type IdAgente, type InterfacciaClaude } from '../../Shared/Agente';
 import type { ValoriAmbiente } from '../../Ambiente/Policies/OpzioniClaude';
+import { nomeDaMessaggio } from '../Policies/NomeAutomatico';
 import { prossimoStato, statoAllaRiapertura, type EventoAgente, type StatoSessione } from '../Policies/CicloStato';
 
 export interface DatiSessione {
@@ -29,6 +30,8 @@ export interface DatiSessione {
   readonly ambiente?: ValoriAmbiente;
   /** Con quale interfaccia è partita l'ultima volta (solo Claude Code); assente: terminale. */
   readonly interfaccia?: InterfacciaClaude;
+  /** Creata senza nome: ne ha uno provvisorio, e prende quello del primo messaggio. Rinominarla a mano lo fissa. */
+  readonly nomeAutomatico?: boolean;
 }
 
 export class Sessione {
@@ -86,7 +89,16 @@ export class Sessione {
   }
 
   rinomina(nome: string): void {
-    this.dati = { ...this.dati, nome };
+    this.dati = { ...this.dati, nome, nomeAutomatico: false };
+  }
+
+  /** Una sessione creata senza nome prende quello del primo messaggio che lo dà; true se il nome è cambiato. */
+  nominaDalMessaggio(testo: string): boolean {
+    if (!this.dati.nomeAutomatico) return false;
+    const nome = nomeDaMessaggio(testo);
+    if (!nome) return false;
+    this.dati = { ...this.dati, nome, nomeAutomatico: false };
+    return true;
   }
 
   /** L'agente ha aperto un'altra conversazione mentre la sessione era viva (Claude Code: /clear): da qui in poi si riprende quella. */

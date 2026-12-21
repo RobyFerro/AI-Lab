@@ -17,6 +17,7 @@ import type { IScrittoreFile } from './File/IScrittoreFile';
 import type { IPreparatoreWorktree } from './Versioni/IPreparatoreWorktree';
 import type { IRilevatoreAgenti } from './Sessioni/IRilevatoreAgenti';
 import type { ILettoreConsumi } from './Consumi/ILettoreConsumi';
+import type { INoteSessioni } from './Sessioni/INoteSessioni';
 
 /** Tutto ciò di cui gli handler hanno bisogno. Il composition root (presentation/main.ts) lo compone. */
 export interface Porte {
@@ -38,6 +39,7 @@ export interface Porte {
   readonly preparatoreWorktree: IPreparatoreWorktree;
   readonly rilevatoreAgenti: IRilevatoreAgenti;
   readonly lettoreConsumi: ILettoreConsumi;
+  readonly noteSessioni: INoteSessioni;
   readonly generatoreId: IGeneratoreId;
   readonly orologio: IOrologio;
   readonly log: ILog;

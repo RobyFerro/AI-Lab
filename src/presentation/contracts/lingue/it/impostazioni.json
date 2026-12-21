@@ -36,6 +36,10 @@
     "notifiche": {
       "titolo": "Notifiche",
       "parole": "notifica windows avviso aspetta primo piano"
+    },
+    "chat": {
+      "titolo": "Aspetto della chat",
+      "parole": "chat carattere font testo codice dimensione grandezza zoom larghezza colonna stile"
     }
   },
   "aspetto": {
@@ -177,5 +181,14 @@
       "titolo": "Chat",
       "testo": "Una conversazione con messaggi, strumenti e permessi da approvare con un clic, come l'estensione di VS Code."
     }
+  },
+  "chat": {
+    "carattere": "Carattere del testo",
+    "carattereAiuto": "Vuoto: quello di AI Lab. Più nomi separati da virgole: si usa il primo installato.",
+    "codice": "Carattere del codice",
+    "codiceAiuto": "Per comandi, diff e blocchi di codice. Vuoto: JetBrains Mono, poi Consolas.",
+    "dimensione": "Grandezza",
+    "larghezza": "Larghezza della colonna",
+    "anteprima": "Così si legge un messaggio, con `codice` in mezzo."
   }
 }

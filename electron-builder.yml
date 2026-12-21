@@ -1,4 +1,6 @@
-# Pacchetto per Windows: installer NSIS x64, senza firma e senza aggiornamento automatico (decisione del 16/12/2026).
+# Pacchetto per Windows: installer NSIS x64, senza firma.
+# Aggiornamento automatico dalle release GitHub (decisione del 21/12/2026, rivede quella del 16/12): electron-builder
+# scrive latest.yml e il .blockmap accanto all'installer, e app-update.yml dentro il pacchetto; la release li allega tutti.
 # appId invariato dal nome ADE: è l'identità dell'installazione, così il nuovo installer sostituisce il vecchio.
 appId: it.ade.app
 productName: AI Lab
@@ -15,7 +17,11 @@ asarUnpack:
 # node-pty porta già i binari precompilati per win32-x64: nessun compilatore sulla macchina di build.
 npmRebuild: false
 electronDist: node_modules/electron/dist
-publish: null
+# Solo per scrivere app-update.yml e latest.yml: la pubblicazione la fa il workflow di rilascio (--publish never).
+publish:
+  provider: github
+  owner: RobyFerro
+  repo: AI-Lab
 win:
   # Icona: build/icona/*.svg, resa in build/icon.ico (senza sfondo; 16–24 px dalla variante senza nodi, 32–256 dalla piena).
   icon: build/icon.ico

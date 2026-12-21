@@ -150,6 +150,8 @@ export interface CambioSessioneChat {
   readonly idConversazione?: string;
   /** Il modello scelto dalla chat; vuoto: quello predefinito. */
   readonly modello?: string;
+  /** Un messaggio appena mandato dalla chat (ne può venire il nome della sessione). */
+  readonly messaggio?: string;
 }
 
 /** Un limite di consumo dell'abbonamento: la finestra di 5 ore, quella di 7 giorni, o quella settimanale di un modello. */
@@ -162,6 +164,23 @@ export interface LimiteChat {
   readonly scade: string | null;
   readonly gravita: 'normale' | 'attenzione' | 'critico';
 }
+
+/** Un server MCP come lo vede Claude Code. Della configurazione non esce nulla (comandi, argomenti e indirizzi possono portare credenziali). */
+export interface ServerMcpChat {
+  readonly nome: string;
+  /** connected, pending, needs-auth, failed, disabled (come li dice Claude Code; altri si mostrano così come sono). */
+  readonly stato: string;
+  /** Da dove viene: user, project, local, plugin, claudeai, dynamic… */
+  readonly origine: string;
+  /** Gli strumenti che offre; null se Claude Code non li ha ancora detti. */
+  readonly strumenti: number | null;
+  readonly versione: string;
+  /** Perché non è collegato, se Claude Code lo dice. */
+  readonly errore: string;
+}
+export type AzioneMcpChat = 'riconnetti' | 'attiva' | 'disattiva';
+/** fatto; errore (col motivo di Claude Code, se lo dice); tempo: Claude Code non ha risposto in tempo, e può ancora finire. */
+export interface EsitoMcpChat { readonly esito: 'fatto' | 'errore' | 'tempo'; readonly motivo: string }
 
 /**
  * Ciò che Claude Code dice di sé e dell'abbonamento, per la barra della chat.
@@ -183,6 +202,8 @@ export interface InfoChat {
   /** ISO: da quando gira il processo di questa chat. */
   readonly avviataIl: string;
   readonly versione: string;
+  /** I server MCP della sessione: dall'avvio, e aggiornati ogni volta che si chiede l'elenco. */
+  readonly mcp: readonly ServerMcpChat[];
 }
 
 /** Dove sta la conversazione di una sessione ferma: serve a rileggerne lo storico dal registro dell'agente. */
@@ -202,6 +223,12 @@ export interface IChat {
   fermaComando(idSessione: string, idComando: string): void;
   /** La fine dell'uscita di un comando in background; null se non si trova più. */
   uscitaComando(idSessione: string, idComando: string): string | null;
+  /** Chiede a Claude Code lo stato dei server MCP; null se la sessione non è aperta in chat. */
+  mcp(idSessione: string): Promise<readonly ServerMcpChat[] | null>;
+  /**
+   * Riconnette un server MCP, o lo attiva o disattiva: per Claude Code la scelta resta per la cartella della sessione, anche ai prossimi avvii.
+   */
+  agisciMcp(idSessione: string, nome: string, azione: AzioneMcpChat): Promise<EsitoMcpChat>;
   /** Le voci della sessione aperta; per una sessione ferma, quelle rilette dal registro (se c'è l'origine). */
   storico(idSessione: string, origine?: OrigineChat): { voci: VoceChat[]; occupato: boolean; inSfondo: number; comandi: ComandoSfondoChat[]; compatta: boolean; info: InfoChat | null };
   /** I passi di un subagent o di un agente di workflow: dalla memoria se sta lavorando in questa chat, altrimenti dal suo registro. */

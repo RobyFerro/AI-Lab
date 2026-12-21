@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { Canali, type AdeApi, type SessioneDto, type StatoBrowserDto, type InfoChatDto, type StatoChatDto, type VoceChatDto } from './contracts/api';
+import { Canali, type AdeApi, type SessioneDto, type StatoBrowserDto, type StatoAggiornamentoDto, type InfoChatDto, type StatoChatDto, type VoceChatDto } from './contracts/api';
 
 function ascolta<T extends unknown[]>(canale: string, a: (...x: T) => void): () => void {
   const f = (_e: unknown, ...x: unknown[]) => a(...(x as T));
@@ -22,11 +22,13 @@ const api: AdeApi = {
     elenco: () => ipcRenderer.invoke(Canali.sessioniElenco),
     agenti: () => ipcRenderer.invoke(Canali.sessioniAgenti),
     modelli: () => ipcRenderer.invoke(Canali.sessioniModelli),
-    crea: (idProgetto, nome, agente, cartella, modello, argomenti) => ipcRenderer.invoke(Canali.sessioniCrea, idProgetto, nome, agente, cartella ?? '', modello ?? null, argomenti ?? ''),
+    crea: (idProgetto, nome, agente, cartella, modello, argomenti, nomeAutomatico) => ipcRenderer.invoke(Canali.sessioniCrea, idProgetto, nome, agente, cartella ?? '', modello ?? null, argomenti ?? '', nomeAutomatico === true),
     avvia: (id, colonne, righe, daCapo) => ipcRenderer.invoke(Canali.sessioniAvvia, id, colonne, righe, daCapo === true),
     interrompi: (id) => ipcRenderer.invoke(Canali.sessioniInterrompi, id),
     togli: (id) => ipcRenderer.invoke(Canali.sessioniTogli, id),
     rinomina: (id, nome) => ipcRenderer.invoke(Canali.sessioniRinomina, id, nome),
+    note: (id) => ipcRenderer.invoke(Canali.sessioniNote, id),
+    scriviNote: (id, testo) => ipcRenderer.invoke(Canali.sessioniScriviNote, id, testo),
     fissa: (id, fissata) => ipcRenderer.invoke(Canali.sessioniFissa, id, fissata === true),
     archivia: (id, archiviata) => ipcRenderer.invoke(Canali.sessioniArchivia, id, archiviata === true),
     conversazioniEsterne: (idProgetto) => ipcRenderer.invoke(Canali.sessioniConversazioniEsterne, idProgetto),
@@ -84,6 +86,12 @@ const api: AdeApi = {
     suChiusuraRichiesta: (a) => ascolta<[boolean]>(Canali.finestraChiusuraRichiesta, a),
     nonSalvati: (quanti) => ipcRenderer.send(Canali.finestraNonSalvati, quanti),
   },
+  aggiornamenti: {
+    leggi: () => ipcRenderer.invoke(Canali.aggiornamentiLeggi),
+    controlla: () => ipcRenderer.invoke(Canali.aggiornamentiControlla),
+    installa: () => ipcRenderer.send(Canali.aggiornamentiInstalla),
+    suStato: (a) => ascolta<[StatoAggiornamentoDto]>(Canali.aggiornamentiStato, a),
+  },
   browser: {
     limiti: (id, limiti) => ipcRenderer.send(Canali.browserLimiti, id, limiti),
     naviga: (id, indirizzo) => ipcRenderer.send(Canali.browserNaviga, id, indirizzo),
@@ -99,6 +107,8 @@ const api: AdeApi = {
     comandi: (id) => ipcRenderer.invoke(Canali.chatComandi, id),
     fermaComando: (id, idComando) => ipcRenderer.send(Canali.chatFermaComando, id, idComando),
     uscitaComando: (id, idComando) => ipcRenderer.invoke(Canali.chatUscitaComando, id, idComando),
+    mcp: (id) => ipcRenderer.invoke(Canali.chatMcp, id),
+    agisciMcp: (id, nome, azione) => ipcRenderer.invoke(Canali.chatAgisciMcp, id, nome, azione),
     rispondi: (id, idVoce, risposta) => ipcRenderer.send(Canali.chatRispondi, id, idVoce, risposta),
     ferma: (id) => ipcRenderer.send(Canali.chatFerma, id),
     storico: (id) => ipcRenderer.invoke(Canali.chatStorico, id),

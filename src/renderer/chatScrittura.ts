@@ -54,3 +54,11 @@ export function modalitaOfferte(info: Pick<InfoChatDto, 'modello' | 'modelli' | 
   const lista = tutte.filter((m) => m !== 'auto' || auto || info.modalita === 'auto');
   return info.modalita && !lista.includes(info.modalita) ? [...lista, info.modalita] : lista;
 }
+
+/**
+ * Ciò che risponde un comando di Claude Code è a volte Markdown (/context: titoli e tabelle), più spesso testo da terminale
+ * (/config: una riga per impostazione, rientri allineati): quello va mostrato com'è, a capo e spazi compresi, non come un paragrafo solo.
+ */
+export function rispostaInMarkdown(testo: string): boolean {
+  return /^#{1,6} \S|^\s*\|.*\|\s*$|```|\*\*\S/m.test(testo);
+}

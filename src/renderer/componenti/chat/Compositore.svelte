@@ -6,13 +6,14 @@
   import { t } from '../../i18n.svelte';
   import Icona from '../Icona.svelte';
   import ComandiSfondoChat from './ComandiSfondoChat.svelte';
+  import ServerMcpChat from './ServerMcpChat.svelte';
   import SceltaChat from './SceltaChat.svelte';
 
   /**
    * Dove si scrive a Claude. Oltre al testo: le immagini allegate (trascinate, incollate o scelte), i file citati con «@percorso»,
    * i comandi di Claude Code quando il messaggio comincia con la barra, la modalità dei permessi, e i comandi lasciati in background.
    */
-  let { sessione, info, occupato, inSfondo, comandiSfondo, trascinando = false, testo = $bindable(''), ferma, inviato }: {
+  let { sessione, info, occupato, inSfondo, comandiSfondo, trascinando = false, testo = $bindable(''), mcpAperto = $bindable(false), ferma, inviato }: {
     sessione: SessioneDto;
     info: InfoChatDto | null;
     occupato: boolean;
@@ -21,6 +22,8 @@
     /** Si sta trascinando un file sopra la chat. */
     trascinando?: boolean;
     testo?: string;
+    /** Il pannello dei server MCP è aperto (dalla barra, o scrivendo /mcp). */
+    mcpAperto?: boolean;
     ferma: () => void;
     /** Il messaggio è partito: la conversazione torna in fondo. */
     inviato: () => void;
@@ -144,6 +147,8 @@
 
   async function invia() {
     if (!siPuoInviare) return;
+    // /mcp da solo, nel terminale, apre l'elenco dei server: qui apre il pannello (in -p Claude Code ne darebbe solo il conto).
+    if (/^\/mcp\s*$/.test(testo.trim()) && !allegati.length) { testo = ''; mcpAperto = true; pannello = false; void tick().then(adatta); return; }
     const x = testo, a = allegati;
     testo = '';
     allegati = [];
@@ -187,6 +192,9 @@
 </script>
 
 <div class="scrittura">
+  {#if mcpAperto}
+    <ServerMcpChat idSessione={sessione.id} server={info?.mcp ?? []} chiudi={() => { mcpAperto = false; campo?.focus(); }} />
+  {/if}
   {#if pannello && comandiSfondo.length}
     <ComandiSfondoChat idSessione={sessione.id} comandi={comandiSfondo} chiudi={() => { pannello = false; campo?.focus(); }} />
   {/if}
@@ -230,7 +238,7 @@
       <span class="spazio"></span>
       {#if comandiSfondo.length}
         <button class="in-sfondo" aria-expanded={pannello} title={t('chat:sfondo.titolo')} onclick={() => (pannello = !pannello)}>
-          <span class="punto" aria-hidden="true"></span>{t('chat:sfondo.quanti', { count: comandiSfondo.length })}
+          <span class="punto" aria-hidden="true"></span><span class="tronca">{t('chat:sfondo.quanti', { count: comandiSfondo.length })}</span>
         </button>
       {/if}
       {#if occupato || inSfondo > 0}<button class="tondo" aria-label={t('chat:ferma')} title={occupato ? t('chat:fermaAiuto') : t('chat:fermaSfondoAiuto')} onclick={ferma}><Icona nome="ferma" dim={14} /></button>{/if}
@@ -240,14 +248,15 @@
 </div>
 
 <style>
-  .scrittura { display: grid; gap: 8px; }
-  .compositore { position: relative; display: grid; gap: 2px; padding: 10px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  /* Colonne a minmax(0, 1fr): con la chat stretta (browser aperto accanto) il riquadro si restringe invece di uscire dalla colonna. */
+  .scrittura { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
+  .compositore { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; padding: 10px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
   .compositore:focus-within { border-color: var(--claude); }
   .compositore.trascinando { border-style: dashed; border-color: var(--claude); background: color-mix(in srgb, var(--claude) 7%, var(--panel)); }
   textarea { min-height: 22px; max-height: 240px; padding: 2px 6px 2px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--text); font: 13.5px/1.5 var(--ui); }
   textarea::placeholder { color: var(--text2); }
-  .riga { display: flex; align-items: center; gap: 8px; min-height: 28px; }
-  .modalita { display: inline-flex; min-width: 0; font-size: 12px; }
+  .riga { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
+  .modalita { display: inline-flex; flex: 0 1 auto; min-width: 0; font-size: 12px; }
   .tronca { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .spazio { flex: 1; }
   .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; border: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -280,7 +289,8 @@
   .cosa { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text2); }
   .comando.attiva .cosa, .comando.attiva .argomenti { color: var(--text); }
 
-  .in-sfondo { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; }
+  .in-sfondo { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; }
   .in-sfondo:hover, .in-sfondo[aria-expanded='true'] { background: var(--hover); color: var(--text); }
-  .punto { width: 6px; height: 6px; border-radius: 50%; background: var(--claude); }
+  .in-sfondo .tronca { white-space: nowrap; }
+  .punto { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--claude); }
 </style>

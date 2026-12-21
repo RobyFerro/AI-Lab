@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { comandoInScrittura, filtraComandi, livelliEffort, menzione, modalitaOfferte, modelloInUso } from '../../src/renderer/chatScrittura';
+import { comandoInScrittura, filtraComandi, livelliEffort, menzione, modalitaOfferte, modelloInUso, rispostaInMarkdown } from '../../src/renderer/chatScrittura';
+
+describe('Risposte ai comandi', () => {
+  it('Il testo da terminale (/config) resta com’è; titoli e tabelle (/context) sono Markdown', () => {
+    expect(rispostaInMarkdown('Usage: /config key=value [key=value ...]\n  autoCompact=true|false\n  editor=normal|vim')).toBe(false);
+    expect(rispostaInMarkdown('30 MCP servers: 10 connected. Use `/mcp` in the terminal for details.')).toBe(false);
+    expect(rispostaInMarkdown('## Context Usage\n\n| Category | Tokens |\n|---|---|\n| System | 3.6k |')).toBe(true);
+    expect(rispostaInMarkdown('**Model:** Haiku')).toBe(true);
+  });
+});
 
 const comando = (nome: string, alias: string[] = [], argomenti = '') => ({ nome, descrizione: 'fa ' + nome, argomenti, alias });
 const COMANDI = [comando('context'), comando('compact', [], '[istruzioni]'), comando('model', [], '[modello]'), comando('model-info'), comando('usage', ['cost']), comando('attrezzi:compila'), comando('recompact')];

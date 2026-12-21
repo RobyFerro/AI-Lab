@@ -15,7 +15,11 @@
     "fileSessione": "Session files",
     "fileSessioneTitolo": "Session files (Alt+2)",
     "commit": "Commit",
-    "commitTitolo": "Commit (Ctrl+K)"
+    "commitTitolo": "Commit (Ctrl+K)",
+    "sfondo": "Background work",
+    "sfondoTitolo": "Background work of the sessions",
+    "note": "Session notes",
+    "noteTitolo": "Session notes (Markdown)"
   },
   "benvenuto": {
     "titolo": "No projects",
@@ -169,5 +173,23 @@
     "versione": "Version {{versione}}",
     "testo": "Terminals for agents (Claude Code, Codex) and shells, organized by project, with their status, usage, files and Git.",
     "chiudi": "Close"
+  },
+  "aggiornamento": {
+    "titolo": "Update AI Lab",
+    "testo": "AI Lab will close, install version {{versione}} and reopen.",
+    "testoSessioni_one": "AI Lab will close, install version {{versione}} and reopen. The open session stops and restarts when AI Lab reopens.",
+    "testoSessioni_other": "AI Lab will close, install version {{versione}} and reopen. The {{count}} open sessions stop and restart when AI Lab reopens.",
+    "installa": "Restart and update",
+    "pronto": "AI Lab {{versione}} ready",
+    "prontoTitolo": "The new version is downloaded: restart to install it, or it will install when you close AI Lab",
+    "scarico": "Downloading AI Lab {{versione}} · {{percento}}%",
+    "scaricoTitolo": "A new version of AI Lab is downloading",
+    "controlla": "Check for updates",
+    "statoControllo": "Checking for a new version…",
+    "statoAggiornato": "You have the latest version.",
+    "statoErrore": "Check failed: {{errore}}",
+    "statoSviluppo": "Automatic updates are off in this build.",
+    "nonSalvati_one": "The file with unsaved changes is lost.",
+    "nonSalvati_other": "The {{count}} files with unsaved changes are lost."
   }
 }

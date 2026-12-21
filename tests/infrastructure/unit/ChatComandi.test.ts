@@ -27,7 +27,9 @@ function chatFinta(conversazione = 'C:/reg/c1.jsonl') {
   chat.suStato((_id, s) => stati.push(s));
   chat.suInfo((_id, i) => info.push(i));
   chat.suAzzerata((id) => azzerate.push(id));
-  chat.suSessione((_id, c) => sessioni.push(c));
+  // I messaggi mandati (da cui una sessione senza nome prende il suo) a parte: qui contano i cambi di conversazione e modello.
+  const messaggi: string[] = [];
+  chat.suSessione((_id, c) => { if (c.messaggio === undefined) sessioni.push(c); else messaggi.push(c.messaggio); });
   chat.avvia('s1', { programma: 'claude.exe', argomenti: [...ARGOMENTI_CHAT, '--session-id', 'c1'], cartella: 'C:/p', ambiente: {}, conversazione }, () => undefined);
   const riga = (m: object) => ascolto!.riga(JSON.stringify(m));
   const sottotipo = (s: Record<string, unknown>) => (s['request'] as { subtype?: string } | undefined)?.subtype;
@@ -35,7 +37,7 @@ function chatFinta(conversazione = 'C:/reg/c1.jsonl') {
   /** Claude Code risponde bene all'ultima richiesta di questo tipo. */
   const conferma = (quale: string, response: object) => riga({ type: 'control_response', response: { subtype: 'success', request_id: ultima(quale)!['request_id'], response } });
   const rifiuta = (quale: string, error: string) => riga({ type: 'control_response', response: { subtype: 'error', request_id: ultima(quale)!['request_id'], error } });
-  return { chat, scritte, eventi, voci, stati, info, azzerate, sessioni, riga, sottotipo, ultima, conferma, rifiuta };
+  return { chat, scritte, eventi, voci, stati, info, azzerate, sessioni, messaggi, riga, sottotipo, ultima, conferma, rifiuta };
 }
 
 describe('Comandi con la barra nella chat', () => {
@@ -410,5 +412,72 @@ describe('Immagini allegate nella chat', () => {
       // Il tetto ferma la crescita: non si rilegge un registro intero.
       expect(leggiCodaRegistro(registro, 8 * 1024, 8 * 1024).length).toBeLessThan(3);
     } finally { rmSync(cartella, { recursive: true, force: true }); }
+  });
+});
+
+describe('Nome della sessione dal primo messaggio', () => {
+  it('Ogni messaggio con del testo mandato dalla chat arriva a chi dà il nome alla sessione; un messaggio di sole immagini no', () => {
+    const f = chatFinta();
+    f.chat.invia('s1', 'Sistema il login\ncon calma');
+    f.chat.invia('s1', '', [{ tipo: 'image/png', dati: 'AAAA' }]);
+    expect(f.messaggi).toEqual(['Sistema il login\ncon calma']);
+  });
+});
+
+describe('Server MCP nella chat', () => {
+  // Forma della risposta a mcp_status di Claude Code 2.1.353 (2026-12-21), scritta a mano con nomi di fantasia.
+  const stato = {
+    mcpServers: [
+      { name: 'attrezzi', status: 'connected', serverInfo: { name: 'attrezzi', version: '1.2.0' }, config: { type: 'stdio', command: 'npx', args: ['--token', 'SEGRETO'] }, scope: 'user', source: 'user', tools: [{ name: 'a' }, { name: 'b' }] },
+      { name: 'claude.ai Posta', status: 'needs-auth', config: { type: 'url', url: 'https://x.invalid/?k=SEGRETO' }, scope: 'claudeai', source: 'claudeai' },
+      { name: 'plugin:p:guasto', status: 'failed', error: 'No URL configured\nfor this server', config: {}, scope: 'dynamic', source: 'plugin' },
+    ],
+  };
+
+  it('All’avvio la riga init dice i server; la barra li ha senza nulla della configurazione', () => {
+    const f = chatFinta();
+    f.riga({ type: 'system', subtype: 'init', session_id: 'c1', mcp_servers: [{ name: 'attrezzi', status: 'pending', source: 'user' }] });
+    expect(f.info.at(-1)!.mcp).toEqual([{ nome: 'attrezzi', stato: 'pending', origine: 'user', strumenti: null, versione: '', errore: '' }]);
+  });
+
+  it('Chiesto lo stato: nome, stato, origine, quanti strumenti, versione ed errore; mai comandi, argomenti o indirizzi', async () => {
+    const f = chatFinta();
+    const elenco = f.chat.mcp('s1');
+    f.conferma('mcp_status', stato);
+    const letti = await elenco;
+    expect(letti).toEqual([
+      { nome: 'attrezzi', stato: 'connected', origine: 'user', strumenti: 2, versione: '1.2.0', errore: '' },
+      { nome: 'claude.ai Posta', stato: 'needs-auth', origine: 'claudeai', strumenti: null, versione: '', errore: '' },
+      { nome: 'plugin:p:guasto', stato: 'failed', origine: 'plugin', strumenti: null, versione: '', errore: 'No URL configured for this server' },
+    ]);
+    expect(JSON.stringify(f.info)).not.toContain('SEGRETO');
+    // Una riga init più tarda non porta gli strumenti: restano quelli già detti se lo stato è lo stesso.
+    f.riga({ type: 'system', subtype: 'init', session_id: 'c1', mcp_servers: [{ name: 'attrezzi', status: 'connected', source: 'user' }] });
+    expect(f.info.at(-1)!.mcp[0]).toMatchObject({ strumenti: 2, versione: '1.2.0' });
+  });
+
+  it('Riconnettere, attivare e disattivare: la richiesta giusta, l’esito, e poi si rilegge lo stato', async () => {
+    const f = chatFinta();
+    const elenco = f.chat.mcp('s1');
+    f.conferma('mcp_status', stato);
+    await elenco;
+    const r = f.chat.agisciMcp('s1', 'attrezzi', 'riconnetti');
+    expect(f.ultima('mcp_reconnect')!['request']).toEqual({ subtype: 'mcp_reconnect', serverName: 'attrezzi' });
+    f.conferma('mcp_reconnect', {});
+    expect(await r).toEqual({ esito: 'fatto', motivo: '' });
+    const quante = f.scritte.filter((s) => f.sottotipo(s) === 'mcp_status').length;
+    expect(quante).toBe(2);
+    const d = f.chat.agisciMcp('s1', 'plugin:p:guasto', 'disattiva');
+    expect(f.ultima('mcp_toggle')!['request']).toEqual({ subtype: 'mcp_toggle', serverName: 'plugin:p:guasto', enabled: false });
+    f.rifiuta('mcp_toggle', 'Server not found: plugin:p:guasto');
+    expect(await d).toEqual({ esito: 'errore', motivo: 'Server not found: plugin:p:guasto' });
+    // Un server che la sessione non conosce non si tocca.
+    expect(await f.chat.agisciMcp('s1', 'inventato', 'attiva')).toEqual({ esito: 'errore', motivo: '' });
+    expect(f.scritte.filter((s) => f.sottotipo(s) === 'mcp_toggle')).toHaveLength(1);
+  });
+
+  it('Sessione non aperta in chat: nessun elenco', async () => {
+    const f = chatFinta();
+    expect(await f.chat.mcp('altra')).toBeNull();
   });
 });

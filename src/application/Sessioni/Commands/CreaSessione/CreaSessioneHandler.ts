@@ -42,6 +42,7 @@ export class CreaSessioneHandler implements RequestHandler<CreaSessioneCommand, 
       modello: c.agente === 'shell' ? '' : modello,
       argomenti,
       creataIl: this.p.orologio.adesso(),
+      ...(c.nomeAutomatico ? { nomeAutomatico: true } : {}),
     });
     this.p.repositorySessioni.salva(sessione);
     this.p.log.info('sessione creata', { id: sessione.id, progetto: progetto.id, agente: c.agente });

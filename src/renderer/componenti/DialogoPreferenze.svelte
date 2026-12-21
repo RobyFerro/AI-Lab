@@ -4,7 +4,7 @@
 </script>
 
 <script lang="ts">
-  import type { ChiavePreferenzaDto } from '../../presentation/contracts/api';
+  import { ASPETTO_CHAT_PREDEFINITO, type AspettoChatDto, type ChiavePreferenzaDto } from '../../presentation/contracts/api';
   import Dialogo from './Dialogo.svelte';
   import TesseraAgente from './TesseraAgente.svelte';
   import AnteprimaTerminale from './AnteprimaTerminale.svelte';
@@ -19,12 +19,13 @@
   const chiudi = () => (ui.dialogo = null);
 
   // Le sezioni, come nelle impostazioni degli IDE JetBrains: albero a sinistra con ricerca, una pagina per volta a destra.
-  type IdPagina = 'aspetto' | 'comportamento' | 'agenti' | 'interfaccia' | 'claude' | 'notifiche' | 'lingua';
+  type IdPagina = 'aspetto' | 'comportamento' | 'agenti' | 'interfaccia' | 'chat' | 'claude' | 'notifiche' | 'lingua';
   const PAGINE = $derived<{ id: IdPagina; gruppo: string | null; titolo: string; parole: string }[]>([
     { id: 'aspetto', gruppo: t('impostazioni:gruppi.terminale'), titolo: t('impostazioni:pagine.aspetto.titolo'), parole: t('impostazioni:pagine.aspetto.parole') },
     { id: 'comportamento', gruppo: t('impostazioni:gruppi.terminale'), titolo: t('impostazioni:pagine.comportamento.titolo'), parole: t('impostazioni:pagine.comportamento.parole') },
     { id: 'agenti', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.agenti.titolo'), parole: t('impostazioni:pagine.agenti.parole') },
     { id: 'interfaccia', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.interfaccia.titolo'), parole: t('impostazioni:pagine.interfaccia.parole') },
+    { id: 'chat', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.chat.titolo'), parole: t('impostazioni:pagine.chat.parole') },
     { id: 'claude', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.claude.titolo'), parole: t('impostazioni:pagine.claude.parole') },
     { id: 'notifiche', gruppo: null, titolo: t('impostazioni:pagine.notifiche.titolo'), parole: t('impostazioni:pagine.notifiche.parole') },
     { id: 'lingua', gruppo: null, titolo: t('lingua.titolo'), parole: t('lingua.parole') },
@@ -83,7 +84,14 @@
     bozza = { ...bozza, [k]: v };
     await imposta(`terminale.${k}`, typeof v === 'boolean' ? (v ? 'si' : 'no') : String(v));
   }
+  let bozzaChat = $state<AspettoChatDto>({ ...(ui.preferenze?.chat ?? ASPETTO_CHAT_PREDEFINITO) });
+  $effect(() => { const c = ui.preferenze?.chat; if (c) untrack(() => (bozzaChat = { ...c })); });
+  async function salvaC<K extends keyof AspettoChatDto>(k: K, v: AspettoChatDto[K]) {
+    bozzaChat = { ...bozzaChat, [k]: v };
+    await imposta(`chat.${k}`, String(v));
+  }
   async function predefiniti() {
+    if (pagina === 'chat') { for (const k of Object.keys(ASPETTO_CHAT_PREDEFINITO) as (keyof AspettoChatDto)[]) await imposta(`chat.${k}`, ''); return; }
     for (const k of Object.keys(TERMINALE_PREDEFINITO) as (keyof TerminaleDto)[]) await imposta(`terminale.${k}`, '');
   }
 
@@ -118,7 +126,7 @@
     <section class="pagina" aria-labelledby="titolo-pagina">
       <header class="testa">
         <h3 id="titolo-pagina">{#if attuale.gruppo}<span class="briciola">{attuale.gruppo}</span><span class="sep" aria-hidden="true">›</span>{/if}{attuale.titolo}</h3>
-        {#if (pagina === 'aspetto' || pagina === 'comportamento') && p}<button class="link" onclick={() => void predefiniti()} title={t('impostazioni:predefinitiAiuto')}>{t('impostazioni:predefiniti')}</button>{/if}
+        {#if (pagina === 'aspetto' || pagina === 'comportamento' || pagina === 'chat') && p}<button class="link" onclick={() => void predefiniti()} title={t('impostazioni:predefinitiAiuto')}>{t('impostazioni:predefiniti')}</button>{/if}
       </header>
       <div class="contenuto">
         {#if !p}
@@ -214,6 +222,26 @@
           </div>
           {#if errori['claude.interfaccia']}<p class="errore" role="alert">{errori['claude.interfaccia']}</p>{/if}
           <p class="aiuto">{t('impostazioni:interfaccia.aiuto')}</p>
+        {:else if pagina === 'chat'}
+          <div class="anteprima-chat" style:--ui={bozzaChat.carattere ? bozzaChat.carattere + ', var(--ui-base)' : undefined} style:--mono={bozzaChat.carattereCodice ? bozzaChat.carattereCodice + ', var(--mono-base)' : undefined} style:zoom={bozzaChat.dimensione / 100}>
+            <p>{t('impostazioni:chat.anteprima').split('`')[0]}<code>{t('impostazioni:chat.anteprima').split('`')[1]}</code>{t('impostazioni:chat.anteprima').split('`')[2]}</p>
+          </div>
+          <div class="campi">
+            <label for="pr-chat-carattere">{t('impostazioni:chat.carattere')}</label>
+            <div><input id="pr-chat-carattere" class="lungo" list="pr-caratteri-chat" bind:value={bozzaChat.carattere} placeholder="Segoe UI" onchange={() => void salvaC('carattere', bozzaChat.carattere)} />
+              <datalist id="pr-caratteri-chat">{#each installati as c (c)}<option value={c}></option>{/each}</datalist>
+              {#if errori['chat.carattere']}<p class="errore" role="alert">{errori['chat.carattere']}</p>{:else}<p class="aiuto">{t('impostazioni:chat.carattereAiuto')}</p>{/if}</div>
+
+            <label for="pr-chat-codice">{t('impostazioni:chat.codice')}</label>
+            <div><input id="pr-chat-codice" class="lungo" list="pr-caratteri-chat" bind:value={bozzaChat.carattereCodice} placeholder="JetBrains Mono, Consolas" onchange={() => void salvaC('carattereCodice', bozzaChat.carattereCodice)} />
+              {#if errori['chat.carattereCodice']}<p class="errore" role="alert">{errori['chat.carattereCodice']}</p>{:else}<p class="aiuto">{t('impostazioni:chat.codiceAiuto')}</p>{/if}</div>
+
+            <label for="pr-chat-dimensione">{t('impostazioni:chat.dimensione')}</label>
+            <div class="cursore-num"><input id="pr-chat-dimensione" type="range" min="80" max="150" step="5" bind:value={bozzaChat.dimensione} onchange={() => void salvaC('dimensione', Number(bozzaChat.dimensione))} /><span class="valore">{bozzaChat.dimensione}%</span></div>
+
+            <label for="pr-chat-larghezza">{t('impostazioni:chat.larghezza')}</label>
+            <div class="cursore-num"><input id="pr-chat-larghezza" type="range" min="600" max="1600" step="20" bind:value={bozzaChat.larghezza} onchange={() => void salvaC('larghezza', Number(bozzaChat.larghezza))} /><span class="valore">{bozzaChat.larghezza} px</span></div>
+          </div>
         {:else if pagina === 'claude'}
           {#if avvisoClaude}<div class="banda" role="alert">{t('impostazioni:claude.avviso')}</div>{/if}
         {:else if pagina === 'notifiche'}
@@ -291,6 +319,9 @@
   .nome-tema { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .campioni { display: flex; gap: 2px; }
   .campioni i { width: 9px; height: 9px; border-radius: 2px; }
+  .anteprima-chat { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 13.5px/1.55 var(--ui); }
+  .anteprima-chat p { margin: 0; }
+  .anteprima-chat code { font: 12.5px var(--mono); padding: 1px 4px; border-radius: 4px; background: var(--raised); }
   .cursore-num { display: flex; align-items: center; gap: 10px; max-width: 360px; }
   .cursore-num input[type='range'] { flex: 1; }
   .cursore-num input[type='number'] { width: 110px; }

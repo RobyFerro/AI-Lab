@@ -43,7 +43,12 @@ export interface PreferenzeDto {
   /** Come si aprono le sessioni Claude Code da ora in poi. */
   readonly interfacciaClaude: InterfacciaClaudeDto;
   readonly terminale: TerminaleDto;
+  readonly chat: AspettoChatDto;
 }
+
+/** Come si legge la chat: caratteri (vuoto: quelli di AI Lab), grandezza in percentuale, larghezza massima della colonna in pixel. */
+export interface AspettoChatDto { readonly carattere: string; readonly carattereCodice: string; readonly dimensione: number; readonly larghezza: number }
+export const ASPETTO_CHAT_PREDEFINITO: AspettoChatDto = { carattere: '', carattereCodice: '', dimensione: 100, larghezza: 780 };
 
 export type InterfacciaClaudeDto = 'terminale' | 'chat';
 
@@ -68,7 +73,7 @@ export interface TerminaleDto {
   readonly contrasto: number;
 }
 
-export type ChiavePreferenzaDto = 'percorso.claude' | 'percorso.codex' | 'percorso.shell' | 'notifiche' | 'lingua' | 'claude.interfaccia' | `terminale.${keyof TerminaleDto}`;
+export type ChiavePreferenzaDto = 'percorso.claude' | 'percorso.codex' | 'percorso.shell' | 'notifiche' | 'lingua' | 'claude.interfaccia' | `terminale.${keyof TerminaleDto}` | `chat.${keyof AspettoChatDto}`;
 
 export interface ImpostazioniDto {
   readonly progetto: ProgettoDto;
@@ -276,7 +281,24 @@ export interface InfoChatDto {
   /** ISO: da quando gira il processo di questa chat. */
   readonly avviataIl: string;
   readonly versione: string;
+  readonly mcp: readonly ServerMcpChatDto[];
 }
+
+/** Un server MCP della sessione. stato: connected, pending, needs-auth, failed, disabled (o altro, come lo dice Claude Code). */
+export interface ServerMcpChatDto { readonly nome: string; readonly stato: string; readonly origine: string; /** null: non ancora detti. */ readonly strumenti: number | null; readonly versione: string; readonly errore: string }
+export type AzioneMcpChatDto = 'riconnetti' | 'attiva' | 'disattiva';
+export const AZIONI_MCP_CHAT: readonly AzioneMcpChatDto[] = ['riconnetti', 'attiva', 'disattiva'];
+/** tempo: Claude Code non ha risposto in tempo, e può ancora finire. */
+/** A che punto è l'aggiornamento di AI Lab. «non-disponibile»: build di sviluppo; «nessuno»: non si è ancora controllato. */
+export interface StatoAggiornamentoDto {
+  readonly fase: 'nessuno' | 'non-disponibile' | 'controllo' | 'aggiornato' | 'scarico' | 'pronto' | 'errore';
+  /** La versione nuova, se ce n'è una. */
+  readonly versione: string;
+  readonly percento: number;
+  readonly errore: string;
+}
+
+export interface EsitoMcpChatDto { readonly esito: 'fatto' | 'errore' | 'tempo'; readonly motivo: string }
 
 export interface ModificaDto { readonly percorso: string; readonly aggiunte: number | null; readonly rimozioni: number | null; readonly nuovo: boolean }
 
@@ -462,6 +484,9 @@ export const Canali = {
   preferenzeImposta: 'preferenze:imposta',
   sistemaScegliProgramma: 'sistema:scegli-programma',
   sistemaVersione: 'sistema:versione',
+  aggiornamentiLeggi: 'aggiornamenti:leggi',
+  aggiornamentiControlla: 'aggiornamenti:controlla',
+  aggiornamentiInstalla: 'aggiornamenti:installa',
   sistemaSalvaImmagine: 'sistema:salva-immagine',
   sistemaLeggiImmagine: 'sistema:leggi-immagine',
   browserLimiti: 'browser:limiti',
@@ -479,6 +504,8 @@ export const Canali = {
   sessioniInterrompi: 'sessioni:interrompi',
   sessioniTogli: 'sessioni:togli',
   sessioniRinomina: 'sessioni:rinomina',
+  sessioniNote: 'sessioni:note',
+  sessioniScriviNote: 'sessioni:scrivi-note',
   sessioniFissa: 'sessioni:fissa',
   sessioniArchivia: 'sessioni:archivia',
   versioniCopie: 'versioni:copie',
@@ -516,6 +543,8 @@ export const Canali = {
   chatComandi: 'chat:comandi',
   chatFermaComando: 'chat:ferma-comando',
   chatUscitaComando: 'chat:uscita-comando',
+  chatMcp: 'chat:mcp',
+  chatAgisciMcp: 'chat:agisci-mcp',
   chatAzzerata: 'chat:azzerata',
   /** dal processo principale al renderer */
   chatVoce: 'chat:voce',
@@ -528,6 +557,7 @@ export const Canali = {
   finestraChiusuraRichiesta: 'finestra:chiusura-richiesta',
   finestraNonSalvati: 'finestra:non-salvati',
   finestraFuoco: 'finestra:fuoco',
+  aggiornamentiStato: 'aggiornamenti:stato',
   vaiASessione: 'sessioni:vai',
 } as const;
 
@@ -548,7 +578,8 @@ export interface AdeApi {
   sessioni: {
     elenco(): Promise<RispostaIpc<SessioneDto[]>>;
     /** modello undefined: quello del progetto. */
-    crea(idProgetto: string, nome: string, agente: string, cartella?: string, modello?: string, argomenti?: string): Promise<RispostaIpc<SessioneDto>>;
+    /** nomeAutomatico: nome è provvisorio, e la sessione prenderà quello del primo messaggio. */
+    crea(idProgetto: string, nome: string, agente: string, cartella?: string, modello?: string, argomenti?: string, nomeAutomatico?: boolean): Promise<RispostaIpc<SessioneDto>>;
     /** Quali agenti sono installati (nel PATH) su questo PC. */
     agenti(): Promise<RispostaIpc<AgentiTrovatiDto>>;
     /** I modelli da proporre per agente (alias che l'agente accetta). */
@@ -560,6 +591,10 @@ export interface AdeApi {
     togli(idSessione: string): Promise<RispostaIpc<void>>;
     /** Cambia il nome mostrato; la conversazione dell'agente non cambia. */
     rinomina(idSessione: string, nome: string): Promise<RispostaIpc<SessioneDto>>;
+    /** Le note in Markdown della sessione (vuote se non ce ne sono). */
+    note(idSessione: string): Promise<RispostaIpc<string>>;
+    /** Salva le note della sessione; il testo vuoto le toglie. */
+    scriviNote(idSessione: string, testo: string): Promise<RispostaIpc<void>>;
     /** Fissa la sessione in cima all'elenco del progetto, o la toglie dalle fissate. */
     fissa(idSessione: string, fissata: boolean): Promise<RispostaIpc<SessioneDto>>;
     /** Mette in archivio (o ne toglie) la sessione: non si cancella nulla. */
@@ -639,6 +674,14 @@ export interface AdeApi {
     /** Quanti file hanno modifiche non salvate: se non sono zero, la chiusura chiede conferma. */
     nonSalvati(quanti: number): void;
   };
+  aggiornamenti: {
+    leggi(): Promise<StatoAggiornamentoDto>;
+    /** Guarda subito se c'è una versione nuova; se c'è, comincia a scaricarla. */
+    controlla(): Promise<StatoAggiornamentoDto>;
+    /** Chiude AI Lab e installa la versione già scaricata; le sessioni riprendono alla riapertura. */
+    installa(): void;
+    suStato(ascoltatore: (stato: StatoAggiornamentoDto) => void): () => void;
+  };
   browser: {
     /** Dove disegnare il browser della sessione nella finestra; null lo nasconde. */
     limiti(idSessione: string, limiti: LimitiDto | null): void;
@@ -662,6 +705,10 @@ export interface AdeApi {
     fermaComando(idSessione: string, idComando: string): void;
     /** La fine dell'uscita di un comando in background; null se non si trova più. */
     uscitaComando(idSessione: string, idComando: string): Promise<string | null>;
+    /** Lo stato dei server MCP, chiesto ora a Claude Code; null se la sessione non è aperta in chat. */
+    mcp(idSessione: string): Promise<readonly ServerMcpChatDto[] | null>;
+    /** Riconnette, attiva o disattiva un server MCP (attivo o no resta per la cartella della sessione). */
+    agisciMcp(idSessione: string, nome: string, azione: AzioneMcpChatDto): Promise<EsitoMcpChatDto>;
     rispondi(idSessione: string, idVoce: string, risposta: RispostaChatDto): void;
     /** Interrompe il turno in corso; la sessione resta aperta. */
     ferma(idSessione: string): void;

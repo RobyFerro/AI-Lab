@@ -21,7 +21,7 @@ AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShel
 
 ## Install
 
-Version 0.3.1 (19 Dec 2026) ships for 64-bit Windows as an NSIS installer.
+Version 0.3.2 (21 Dec 2026) ships for 64-bit Windows as an NSIS installer.
 
 <p>
   <a href="https://github.com/RobyFerro/AI-Lab/releases/latest"><img src="https://img.shields.io/badge/Download-AI%20Lab%20for%20Windows-0078D4?style=for-the-badge" alt="Download AI Lab for Windows"></a>

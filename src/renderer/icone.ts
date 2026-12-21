@@ -36,6 +36,7 @@ export const ICONE = {
   spina: '<path d="M6 1.75v3M10 1.75v3"/><path d="M4 4.75h8v2.5a4 4 0 0 1-8 0z"/><path d="M8 11.25v3"/>',
   sfondo: '<rect x="2" y="2.75" width="12" height="10.5" rx="1.5"/><path d="M4.75 6.25 6.75 8l-2 1.75M8.25 10.25h3"/>',
   nota: '<path d="M3.5 2.25h6.5l2.5 2.5v9h-9z"/><path d="M5.75 7h4.5M5.75 9.25h4.5M5.75 11.5h2.75"/>',
+  margine: '<path d="M2.25 3.25h8.5v6h-4.5l-2.5 2.25v-2.25h-1.5z"/><path d="M12.75 6.25h1v5.5h-1.25v1.75l-2-1.75h-3.5v-1"/>',
   scarica: '<path d="M8 2.25v8M4.75 7.25 8 10.5l3.25-3.25"/><path d="M2.75 11.75v2h10.5v-2"/>',
   persona: '<circle cx="8" cy="5.25" r="2.5"/><path d="M3 13.5c.55-2.4 2.55-3.75 5-3.75s4.45 1.35 5 3.75"/>',
 } as const;

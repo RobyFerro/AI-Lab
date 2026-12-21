@@ -17,9 +17,11 @@
     "commit": "Commit",
     "commitTitolo": "Commit (Ctrl+K)",
     "sfondo": "Lavori in background",
-    "sfondoTitolo": "Lavori in background delle sessioni",
+    "sfondoTitolo": "Lavori in background della sessione",
     "note": "Note della sessione",
-    "noteTitolo": "Note della sessione (Markdown)"
+    "noteTitolo": "Note della sessione (Markdown)",
+    "margine": "Domande a margine",
+    "margineTitolo": "Domande a margine (/btw)"
   },
   "benvenuto": {
     "titolo": "Nessun progetto",
@@ -56,7 +58,17 @@
     "dividiNonPossibile": "Apri almeno due sessioni per dividere la vista",
     "browser": "Browser della sessione",
     "browserTitolo": "Browser della sessione: lo vedi tu e lo usa l'agente (Ctrl+Shift+B)",
-    "interrompi": "Interrompi la sessione…"
+    "interrompi": "Interrompi la sessione…",
+    "menuScheda": "Azioni sulla scheda {{nome}}",
+    "spostaSinistra": "Sposta a sinistra",
+    "spostaDestra": "Sposta a destra",
+    "affiancaSinistra": "Affianca a sinistra",
+    "affiancaDestra": "Affianca a destra",
+    "affiancaPieno": "Al massimo 4 sessioni affiancate",
+    "chiudi": "Chiudi",
+    "rilascia": "Rilascia qui per affiancare {{nome}}",
+    "stacca": "Apri in una nuova finestra",
+    "staccaBrowser": "Chiudi prima il browser della sessione: resta in questa finestra"
   },
   "banner": {
     "tiAspetta": "Ti aspetta: rispondi nel suo terminale.",
@@ -143,7 +155,9 @@
     "mostraReport": "Mostra il report della sessione",
     "impostazioni": "Impostazioni di AI Lab…",
     "scorciatoie": "Scorciatoie da tastiera",
-    "nessunRisultato": "Nessun risultato."
+    "nessunRisultato": "Nessun risultato.",
+    "mostraMargine": "Mostra le domande a margine (/btw)",
+    "nascondiMargine": "Nascondi le domande a margine"
   },
   "scorciatoie": {
     "titolo": "Scorciatoie da tastiera",
@@ -191,5 +205,11 @@
     "statoSviluppo": "In questa build l’aggiornamento automatico è spento.",
     "nonSalvati_one": "Il file con modifiche non salvate si perde.",
     "nonSalvati_other": "I {{count}} file con modifiche non salvate si perdono."
+  },
+  "staccata": {
+    "titolo": "«{{nome}}» è in un’altra finestra",
+    "testo": "La sessione continua lì. Chiudendo quella finestra torna qui.",
+    "mostra": "Mostra la finestra",
+    "riporta": "Riportala qui"
   }
 }

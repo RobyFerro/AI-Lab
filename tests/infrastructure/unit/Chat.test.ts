@@ -185,7 +185,7 @@ describe('Chat di Claude Code', () => {
         { valore: 'default', id: 'claude-opus-5-5', nome: 'Default (recommended)', effort: [], auto: false, passato: false },
         { valore: 'fable', id: 'claude-fable-5-2', nome: 'Fable 5.2', effort: [], auto: false, passato: false },
       ],
-      avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352', mcp: [],
+      avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352', mcp: [], consumiSessione: null,
     };
     expect(f.info.at(-1)).toEqual(attesa);
     expect(f.chat.storico('s1').info).toEqual(attesa);
@@ -205,21 +205,75 @@ describe('Chat di Claude Code', () => {
     ]);
   });
 
-  it('A fine turno i dati si rileggono: i consumi al più una volta al minuto', () => {
+  it('A fine turno i dati si rileggono, account compreso: i consumi al più una volta al minuto', () => {
     const f = chatFinta();
     f.riga(PRESENTAZIONE);
     for (const s of ['get_settings', 'get_context_usage']) rispondi(f, s, {});
     rispondi(f, 'get_usage', CONSUMI);
     let da = f.scritte.length;
     f.chat.invia('s1', 'Ciao');
+    expect(f.scritte.at(-1)).toMatchObject({ type: 'user' });
     f.riga({ type: 'result', subtype: 'success', is_error: false });
-    expect(lettureChieste(f, da)).toEqual(['get_settings', 'get_context_usage']);
+    expect(lettureChieste(f, da)).toEqual(['get_settings', 'get_context_usage', 'initialize']);
+    rispondi(f, 'initialize', PRESENTAZIONE.response.response);
+    expect(lettureChieste(f, da)).toEqual(['get_settings', 'get_context_usage', 'initialize']);
     for (const s of ['get_settings', 'get_context_usage']) rispondi(f, s, {});
     f.avanza(61_000);
     da = f.scritte.length;
     f.chat.invia('s1', 'Ancora');
     f.riga({ type: 'result', subtype: 'success', is_error: false });
-    expect(lettureChieste(f, da)).toEqual(['get_settings', 'get_context_usage', 'get_usage']);
+    // I consumi aspettano l'account: devono andare a quello giusto.
+    expect(lettureChieste(f, da)).toEqual(['get_settings', 'get_context_usage', 'initialize']);
+    rispondi(f, 'initialize', PRESENTAZIONE.response.response);
+    expect(lettureChieste(f, da)).toEqual(['get_settings', 'get_context_usage', 'initialize', 'get_usage']);
+    expect(f.info.at(-1)!.account).toEqual({ email: 'a@b.it', organizzazione: 'Org', piano: 'Claude Team' });
+  });
+
+  it('L account cambiato a sessione aperta (ccswap): la barra lo segue e i consumi di prima non restano', () => {
+    const f = chatFinta();
+    f.riga(PRESENTAZIONE);
+    for (const s of ['get_settings', 'get_context_usage']) rispondi(f, s, {});
+    rispondi(f, 'get_usage', CONSUMI);
+    f.chat.invia('s1', 'Ciao');
+    // Il turno è già andato sull'account nuovo: le sue finestre finiscono per ora sotto quello vecchio.
+    f.riga({ type: 'rate_limit_event', rate_limit_info: { unifiedWindows: { five_hour: { utilization: 0.03, resetsAt: 1797684600 } } } });
+    const da = f.scritte.length;
+    f.riga({ type: 'result', subtype: 'success', is_error: false });
+    rispondi(f, 'initialize', { account: { email: 'c@d.it', organization: 'Altra', subscriptionType: 'Claude Max' } });
+    expect(f.info.at(-1)).toMatchObject({ account: { email: 'c@d.it', organizzazione: 'Altra', piano: 'Claude Max' }, limiti: [] });
+    expect(lettureChieste(f, da)).toEqual(['get_settings', 'get_context_usage', 'initialize', 'get_usage']);
+    rispondi(f, 'get_usage', { rate_limits: { limits: [{ kind: 'session', percent: 3, resets_at: '2026-12-19T12:50:00+00:00' }] } });
+    expect(f.info.at(-1)!.limiti).toEqual([{ tipo: 'sessione', nome: '', percento: 3, scade: '2026-12-19T12:50:00.000Z', gravita: 'normale' }]);
+  });
+
+  it('Se l account cambia in una sessione, le altre si rileggono subito', () => {
+    const scritte: Record<string, unknown>[][] = [];
+    const ascolti: AscoltoPilota[] = [];
+    const info: Record<string, InfoChat> = {};
+    const chat = new ChatClaude(() => {}, (_a, _arg, _c, a) => { const mie: Record<string, unknown>[] = []; scritte.push(mie); ascolti.push(a); return { scrivi: (r) => mie.push(JSON.parse(r)), chiudi: () => {} }; }, () => Date.parse('2026-12-19T08:00:00Z'), async () => null);
+    chat.suInfo((id, i) => { info[id] = i; });
+    const avvia = (id: string) => chat.avvia(id, { programma: 'claude.exe', argomenti: [...ARGOMENTI_CHAT], cartella: 'C:/p', ambiente: {} }, () => {});
+    const conto = (email: string) => ({ account: { email, organization: 'Org', subscriptionType: 'Claude Team' } });
+    const rileggeAccount = (i: number) => scritte[i]!.filter((s) => String(s['request_id']).startsWith('ailab-account-')).map((s) => String(s['request_id']));
+    const rispondiA = (i: number, id: string, response: object) => ascolti[i]!.riga(JSON.stringify({ type: 'control_response', response: { subtype: 'success', request_id: id, response } }));
+    avvia('s1'); avvia('s2');
+    rispondiA(0, 'ailab-init', conto('a@b.it'));
+    rispondiA(1, 'ailab-init', conto('a@b.it'));
+    // Il cambio visto da s1 a fine turno: s2, ferma, si rilegge senza aspettare un suo turno.
+    chat.invia('s1', 'x');
+    ascolti[0]!.riga(JSON.stringify({ type: 'result', subtype: 'success', is_error: false }));
+    expect(rileggeAccount(0)).toHaveLength(1);
+    expect(rileggeAccount(1)).toHaveLength(0);
+    rispondiA(0, rileggeAccount(0)[0]!, conto('c@d.it'));
+    expect(info['s1']!.account?.email).toBe('c@d.it');
+    expect(rileggeAccount(1)).toHaveLength(1);
+    rispondiA(1, rileggeAccount(1)[0]!, conto('c@d.it'));
+    expect(info['s2']!.account?.email).toBe('c@d.it');
+    // Una sessione nuova che parte su un altro account fa rileggere le altre.
+    avvia('s3');
+    rispondiA(2, 'ailab-init', conto('e@f.it'));
+    expect(rileggeAccount(0)).toHaveLength(2);
+    expect(rileggeAccount(1)).toHaveLength(2);
   });
 
   it('Una lettura che Claude Code non serve lascia il dato vuoto e non si chiede più', () => {
@@ -233,7 +287,7 @@ describe('Chat di Claude Code', () => {
     f.riga({ type: 'system', subtype: 'init', model: 'claude-haiku-5-5', permissionMode: 'default', claude_code_version: '2.1.352' });
     f.riga({ type: 'result', subtype: 'success', is_error: false });
     expect(lettureChieste(f, da)).toEqual([]);
-    expect(f.info.at(-1)).toEqual({ modello: 'claude-haiku-5-5', nomeModello: 'Haiku 5.5', effort: '', modalita: 'default', contesto: null, account: null, limiti: [], modelli: [], avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352', mcp: [] });
+    expect(f.info.at(-1)).toEqual({ modello: 'claude-haiku-5-5', nomeModello: 'Haiku 5.5', effort: '', modalita: 'default', contesto: null, account: null, limiti: [], modelli: [], avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352', mcp: [], consumiSessione: null });
   });
 
   it('Uno strumento rifiutato o fermato da te non è un errore: resta il tuo motivo, non il testo di servizio', () => {

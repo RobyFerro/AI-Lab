@@ -7,6 +7,7 @@ import { t } from '../lingua/i18n';
 // Immagini incollate nel terminale: l'agente le riceve come percorso di un file, come quando lo si trascina.
 const ESTENSIONI: Record<string, string> = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/gif': 'gif', 'image/webp': 'webp' };
 const MASSIMO_IMMAGINE = 20 * 1024 * 1024;
+const ID_SESSIONE = /^[A-Za-z0-9-]{1,80}$/;
 const TIPI_ANTEPRIMA: Record<string, string> = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.bmp': 'image/bmp', '.svg': 'image/svg+xml' };
 const VITA_IMMAGINI = 7 * 24 * 3600 * 1000;
 const cartellaImmagini = () => join(app.getPath('temp'), 'ailab-immagini');
@@ -24,11 +25,14 @@ async function pulisciImmagini(): Promise<void> {
 }
 
 /** Finestre del sistema operativo: non sono casi d'uso, non toccano dati. */
-export function registraIngressiSistema(confermaChiusura: () => void, nonSalvati: (quanti: number) => void): void {
-  ipcMain.on(Canali.finestraNonSalvati, (_e, quanti: unknown) => nonSalvati(typeof quanti === 'number' && quanti > 0 ? quanti : 0));
-  ipcMain.handle(Canali.sistemaScegliCartella, async (e) => {
+/** confermaChiusura: la chiusura della finestra è confermata (della principale: di tutto AI Lab). nonSalvati: per finestra, dall'id di chi lo dice. */
+export function registraIngressiSistema(confermaChiusura: (f: BrowserWindow) => void, nonSalvati: (idMittente: number, quanti: number) => void, finestre: { stacca(idSessione: string): void; riporta(idSessione: string): void }): void {
+  ipcMain.on(Canali.finestraNonSalvati, (e, quanti: unknown) => nonSalvati(e.sender.id, typeof quanti === 'number' && quanti > 0 ? Math.floor(quanti) : 0));
+  ipcMain.on(Canali.finestraStacca, (_e, id: unknown) => { if (typeof id === 'string' && ID_SESSIONE.test(id)) finestre.stacca(id); });
+  ipcMain.on(Canali.finestraRiporta, (_e, id: unknown) => { if (typeof id === 'string' && ID_SESSIONE.test(id)) finestre.riporta(id); });
+  ipcMain.handle(Canali.sistemaScegliCartella, async (e, titolo: unknown) => {
     const finestra = BrowserWindow.fromWebContents(e.sender);
-    const opzioni = { title: t('sistema.scegliCartella'), properties: ['openDirectory' as const] };
+    const opzioni = { title: typeof titolo === 'string' && titolo ? titolo.slice(0, 120) : t('sistema.scegliCartella'), properties: ['openDirectory' as const] };
     const r = finestra ? await dialog.showOpenDialog(finestra, opzioni) : await dialog.showOpenDialog(opzioni);
     return r.canceled ? null : (r.filePaths[0] ?? null);
   });
@@ -68,6 +72,6 @@ export function registraIngressiSistema(confermaChiusura: () => void, nonSalvati
     if (comando === 'minimizza') f.minimize();
     else if (comando === 'massimizza') { if (f.isMaximized()) f.unmaximize(); else f.maximize(); }
     else if (comando === 'chiudi') f.close();
-    else if (comando === 'chiudi-confermato') { confermaChiusura(); f.close(); }
+    else if (comando === 'chiudi-confermato') { confermaChiusura(f); f.close(); }
   });
 }

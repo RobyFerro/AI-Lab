@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { onMount, tick, untrack } from 'svelte';
-  import { ASPETTO_CHAT_PREDEFINITO, type ComandoSfondoChatDto, type InfoChatDto, type RifAgenteChatDto, type RispostaChatDto, type SessioneDto, type VoceChatDto } from '../../presentation/contracts/api';
-  import { aggiornaSessione, esito, eViva, impostaPreferenza, infoChat, togliSessione, ui } from '../stato.svelte';
+  import { onMount, setContext, tick, untrack } from 'svelte';
+  import { ASPETTO_CHAT_PREDEFINITO, type ComandoSfondoChatDto, type DettaglioWorkflowChatDto, type InfoChatDto, type RifAgenteChatDto, type RispostaChatDto, type SessioneDto, type VoceChatDto } from '../../presentation/contracts/api';
+  import { aggiornaSessione, esito, eViva, impostaPreferenza, infoChat, richiestaWorkflow, SESSIONE_CHAT, togliSessione, ui, workflowChat } from '../stato.svelte';
   import { t } from '../i18n.svelte';
   import Icona from './Icona.svelte';
   import BarraChat from './chat/BarraChat.svelte';
@@ -9,11 +9,14 @@
   import RichiestaChat from './chat/RichiestaChat.svelte';
   import TestoChat from './chat/TestoChat.svelte';
   import VoceChat from './chat/VoceChat.svelte';
+  import DettaglioWorkflow from './chat/DettaglioWorkflow.svelte';
 
   // La sessione Claude Code in chat: la stessa conversazione del terminale, disegnata da AI Lab.
   // Sopra scorre la conversazione; sotto, in ordine: ciò che Claude ti chiede, dove scrivi (con allegati, comandi e modalità), e lo stato (modello, contesto, consumi).
   // Dalla riga di un subagent o di un agente di workflow si entra nei suoi passi: la conversazione lascia il posto a quelli, e si torna indietro.
   let { sessione, visibile, attivo = visibile }: { sessione: SessioneDto; visibile: boolean; attivo?: boolean } = $props();
+  // I link a file nei testi della chat si aprono nella cartella di questa sessione.
+  setContext(SESSIONE_CHAT, () => sessione);
 
   type Richiesta = Extract<VoceChatDto, { tipo: 'permesso' | 'domanda' | 'piano' }>;
 
@@ -29,7 +32,12 @@
    * Dove si sta guardando quando non è la conversazione: i passi di un subagent, o di un agente di un workflow.
    * Si scende anche di più livelli (un subagent che ne lancia un altro); a schermo c'è l'ultimo.
    */
-  interface Livello { rif: RifAgenteChatDto; titolo: string; /** Il workflow di cui l'agente fa parte; vuoto per un subagent. */ workflow: string; voci: VoceChatDto[]; caricato: boolean; /** Dov'era la vista di sotto quando si è entrati. */ scorri: number }
+  interface Livello {
+    rif: RifAgenteChatDto; titolo: string; /** Il workflow di cui l'agente fa parte; vuoto per un subagent. */ workflow: string; voci: VoceChatDto[]; caricato: boolean; /** Dov'era la vista di sotto quando si è entrati. */ scorri: number;
+    /** Il workflow per intero (fasi, agenti, registro, risultato) invece dei passi di un agente: rif con idCorsa e senza idAgente. */
+    panoramica?: boolean;
+    dettaglio?: DettaglioWorkflowChatDto | null;
+  }
   let dentro = $state<Livello[]>([]);
   let indietro = $state<HTMLButtonElement>();
   let info = $state<InfoChatDto | null>(null);
@@ -67,18 +75,21 @@
   /** Il lavoro di cui fa parte l'agente a schermo: lo dice lo strumento che l'ha lanciato, nella vista di sotto. */
   const lancio = $derived.by(() => {
     if (!cima) return undefined;
-    const v = (dentro.length > 1 ? dentro[dentro.length - 2]!.voci : voci).find((x) => x.id === cima.rif.idStrumento);
+    // La pagina di un workflow non ha passi suoi: lo strumento sta nel livello di sotto che ne ha.
+    const sotto = dentro.slice(0, -1).filter((l) => !l.panoramica).at(-1)?.voci ?? voci;
+    const v = sotto.find((x) => x.id === cima.rif.idStrumento);
     return v?.tipo === 'strumento' ? v.attivita : undefined;
   });
-  const agenteCima = $derived(cima?.rif.idCorsa ? lancio?.agenti.find((a) => a.id === cima.rif.idAgente) : undefined);
+  const agenteCima = $derived(cima?.rif.idCorsa && !cima.panoramica ? lancio?.agenti.find((a) => a.id === cima.rif.idAgente) : undefined);
   /** Gli altri agenti dello stesso workflow: da uno si passa all'altro senza tornare indietro. */
-  const compagni = $derived(cima?.rif.idCorsa ? (lancio?.agenti ?? []).filter((a) => a.id) : []);
-  const statoCima = $derived(!cima ? undefined : cima.rif.idCorsa ? agenteCima?.stato : lancio?.stato);
+  const compagni = $derived(cima?.rif.idCorsa && !cima.panoramica ? (lancio?.agenti ?? []).filter((a) => a.id) : []);
+  const statoCima = $derived(!cima ? undefined : cima.panoramica ? lancio?.stato ?? cima.dettaglio?.stato ?? undefined : cima.rif.idCorsa ? agenteCima?.stato : lancio?.stato);
   const inCorsoCima = $derived(statoCima === 'in-corso');
   /** Ciò che l'agente ha riportato: si mostra quando i suoi passi non si trovano più. */
-  const riportato = $derived(!cima ? '' : cima.rif.idCorsa ? agenteCima?.anteprima ?? '' : lancio?.relazione ?? '');
+  const riportato = $derived(!cima || cima.panoramica ? '' : cima.rif.idCorsa ? agenteCima?.anteprima ?? '' : lancio?.relazione ?? '');
   const inFila = $derived.by((): VoceChatDto[] => {
     if (!cima) return inVista(voci);
+    if (cima.panoramica) return [];
     const lista = inVista(cima.voci);
     // Ciò che un subagent riporta alla fine arriva a Claude come risultato, e non sempre passa fra i suoi passi: va in fondo, se non c'è già.
     const inizio = riportato.trim().slice(0, 200);
@@ -181,6 +192,15 @@
     const l = dentro.at(-1);
     if (!l) return;
     const k = chiave(l.rif);
+    if (l.panoramica) {
+      const d = await window.ade.chat.workflow(sessione.id, l.rif.idCorsa);
+      const ora = dentro.at(-1);
+      if (!ora || chiave(ora.rif) !== k) return;
+      ora.dettaglio = d;
+      ora.caricato = true;
+      if (inizio) { await tick(); if (elenco) elenco.scrollTop = 0; suScorri(); }
+      return;
+    }
     const letti = await window.ade.chat.agente(sessione.id, $state.snapshot(l.rif));
     const ora = dentro.at(-1);
     if (!ora || chiave(ora.rif) !== k) return;
@@ -193,9 +213,10 @@
   }
   function entra(rif: RifAgenteChatDto, titolo: string, workflow: string) {
     const sopra = dentro.at(-1);
-    const l: Livello = { rif, titolo, workflow, voci: [], caricato: false, scorri: elenco?.scrollTop ?? 0 };
-    // Da un agente di un workflow a un suo compagno si cambia agente: non si scende di un altro livello.
-    if (sopra && rif.idCorsa && sopra.rif.idCorsa === rif.idCorsa && sopra.rif.idStrumento === rif.idStrumento) { l.scorri = sopra.scorri; dentro[dentro.length - 1] = l; }
+    const panoramica = !!rif.idCorsa && !rif.idAgente;
+    const l: Livello = { rif, titolo, workflow, voci: [], caricato: false, scorri: elenco?.scrollTop ?? 0, panoramica, dettaglio: null };
+    // Da un agente di un workflow a un suo compagno si cambia agente: non si scende di un altro livello (dalla pagina del workflow sì).
+    if (sopra && !sopra.panoramica && !panoramica && rif.idCorsa && sopra.rif.idCorsa === rif.idCorsa && sopra.rif.idStrumento === rif.idStrumento) { l.scorri = sopra.scorri; dentro[dentro.length - 1] = l; }
     else dentro.push(l);
     void leggiCima(true);
     void tick().then(() => indietro?.focus());
@@ -254,6 +275,20 @@
   });
   $effect(() => { if (visibile && attivo) queueMicrotask(() => compositore?.fuoco()); });
 
+  // I workflow di questa conversazione, per il pannello dei lavori in background: dal più recente.
+  $effect(() => {
+    const l = voci.flatMap((v) => (v.tipo === 'strumento' && v.attivita?.tipo === 'workflow' && v.attivita.rif ? [{ idStrumento: v.id, idCorsa: v.attivita.rif, nome: v.attivita.nome || v.nome, stato: v.attivita.stato, agenti: v.attivita.agenti.length }] : [])).reverse().slice(0, 20);
+    if (l.length) workflowChat.di[sessione.id] = l; else delete workflowChat.di[sessione.id];
+  });
+  $effect(() => () => { delete workflowChat.di[sessione.id]; });
+  // Dal pannello dei lavori in background si chiede di aprire la pagina di un workflow di questa sessione.
+  $effect(() => {
+    const r = richiestaWorkflow.di;
+    if (!r || r.idSessione !== sessione.id) return;
+    richiestaWorkflow.di = null;
+    untrack(() => { dentro = []; entra({ idStrumento: r.idStrumento, idAgente: '', idCorsa: r.idCorsa }, r.nome, ''); });
+  });
+
   // I passi di un agente al lavoro si rileggono ogni tanto (quelli di un workflow stanno solo nel suo registro), e una volta ancora quando finisce.
   let seguito = '';
   $effect(() => {
@@ -300,17 +335,21 @@
   {/if}
   <div class="elenco" bind:this={elenco} onscroll={suScorri} aria-busy={cima ? inCorsoCima : occupato}>
     <div class="colonna">
+      {#if cima?.panoramica}
+        <DettaglioWorkflow idStrumento={cima.rif.idStrumento} attivita={lancio} dettaglio={cima.dettaglio ?? null} caricato={cima.caricato} apri={entra} />
+      {/if}
       {#each inFila as v (v.id)}
-        <VoceChat voce={v} cartella={sessione.cartella} apri={entra} breve={!!cima} sospeso={sospesi.has(v.id)} uscitaSfondo={cima ? undefined : (id) => window.ade.chat.uscitaComando(sessione.id, id)} />
+        <VoceChat voce={v} cartella={sessione.cartella} apri={entra} apriWorkflow={(id, corsa, nome) => entra({ idStrumento: id, idAgente: '', idCorsa: corsa }, nome, '')} breve={!!cima} sospeso={sospesi.has(v.id)} uscitaSfondo={cima ? undefined : (id) => window.ade.chat.uscitaComando(sessione.id, id)} />
       {:else}
         {#if cima}
-          {#if !cima.caricato}<p class="nota secondario">{t('chat:dentro.carico')}</p>
+          {#if cima.panoramica}<!-- la pagina del workflow sta sopra -->
+          {:else if !cima.caricato}<p class="nota secondario">{t('chat:dentro.carico')}</p>
           {:else if riportato}<p class="nota secondario">{t('chat:dentro.nonDisponibili')}</p><div class="riportato"><TestoChat testo={riportato} /></div>
           {:else if !inCorsoCima}<p class="nota secondario">{t('chat:dentro.vuoto')}</p>{/if}
         {:else if viva}<div class="vuota"><span class="marchio" aria-hidden="true">✻</span><p class="secondario">{t('chat:vuota')}</p></div>{/if}
       {/each}
       {#if cima}
-        {#if inCorsoCima && cima.caricato}<div class="lavora"><span class="marchio gira" aria-hidden="true">✻</span><span role="status">{t('chat:dentro.lavora')}</span></div>{/if}
+        {#if inCorsoCima && cima.caricato && !cima.panoramica}<div class="lavora"><span class="marchio gira" aria-hidden="true">✻</span><span role="status">{t('chat:dentro.lavora')}</span></div>{/if}
       {:else if !occupato && inSfondo > 0 && !richiesta}
         <div class="lavora"><span class="marchio gira" aria-hidden="true">✻</span><span role="status">{t('chat:inSfondo', { count: inSfondo })}</span>{#if daQuanto}<span class="tempo secondario" aria-hidden="true">{daQuanto}</span>{/if}</div>
       {:else if occupato && !scrive && !richiesta}

@@ -76,6 +76,7 @@ In a terminal tab AI Lab starts the agent inside a pseudo-terminal (node-pty and
 - **One worktree per task.** Create a working copy on its own branch and open a session in it in a few clicks, so two agents on the same project do not step on each other. See [Worktrees](#worktrees).
 - **A browser the agent can drive.** A browser pane next to the terminal, given to Claude Code as an MCP server, to try a page while it writes it. See [Browser](#browser).
 - **Claude Code options at three levels.** Environment variables set for all of AI Lab, for a project or for one session; the most specific wins.
+- **Extensions.** Folders with a `package.json` and some JavaScript, in the style of VS Code, that add commands to the palette and items to the status bar. See [Extensions](#extensions).
 - **English and Italian.** Follows the Windows display language, or the one you pick. See [Language](#language).
 
 ## Sessions
@@ -144,18 +145,30 @@ Before a click, a key or typed text that would submit a form, delete something, 
 
 With Claude Code 2.1.352 or later the session also gets the tool `browser_task`, which hands a goal of several steps to a second Claude Code process. AI Lab runs it on the Haiku model, with your Claude login and with the browser tools only. It starts the first time the session uses the browser and ends with the session or after ten idle minutes; stopping the agent ends the task in progress.
 
+## Extensions
+
+An extension is a folder with a `package.json` manifest and a JavaScript file, in the style of a VS Code extension. It can add commands to the palette (`Ctrl+Shift+P`), put items in the status bar, show a message with buttons, let you pick from a filterable list and keep data of its own across restarts. The API is experimental and may change between minor versions until 1.0.
+
+Extensions run in a separate process, so one that crashes or loops does not freeze AI Lab or the sessions. If that process stops, AI Lab restarts it, up to three times in three minutes; if it does not answer for 20 seconds, AI Lab restarts it too. It ends with AI Lab, also when AI Lab is ended by force. Like VS Code extensions, extensions run with your permissions: they can read and change your files, start programs and use the network. AI Lab asks you to confirm before an extension runs for the first time. Starting AI Lab with `ADE_SENZA_ESTENSIONI=1` runs no extension.
+
+Settings › Extensions lists them with their state and log, turns them on and off, and loads one from a folder; **Reload extensions** restarts them after you change their code. Installed extensions are the subfolders of `%APPDATA%\ade\estensioni`; their data is kept in `%APPDATA%\ade\estensioni-dati`.
+
+To write one, start from [`estensioni/modello`](estensioni/modello): `ailab.d.ts` has the types of the API. The manifest needs `name`, `publisher`, `version`, `engines.ailab` (the AI Lab versions it works with, such as `^0.4.0`) and `main`. `activationEvents` can be `onStartupFinished`, `*` or `onCommand:<command>`; the commands in `contributes.commands` appear in the palette and start the extension on their own, and their identifiers begin with the extension `name` and a dot. The code is CommonJS: `require('ailab')` returns the API, `exports.activate(context)` runs when the extension starts and `exports.deactivate()` when it stops. `console.log` and `context.log` write to the extension log.
+
+Limits: extensions cannot yet add panels or editors, give tools to the agents or follow what sessions do; they are installed by copying a folder or loaded from one, with no catalog and no updates; `require('ailab')` does not work from an ES module.
+
 ## Language
 
 The interface is available in English and Italian. By default it follows the Windows display language and falls back to English; Settings › Language overrides it, and the change applies without a restart. Texts live in `src/presentation/contracts/lingue/<language>/<area>.json` (i18next JSON v4). A new language is a new folder with the same files, and `tests/lingue` checks that it has the same keys and parameters as Italian.
 
 ## What AI Lab touches on your PC
 
-- **Its own data** in `%APPDATA%\ade`: projects, sessions, preferences (SQLite), and session notes as `.md` files.
+- **Its own data** in `%APPDATA%\ade`: projects, sessions, preferences (SQLite), session notes as `.md` files, and the extensions you install with their data.
 - **Per-session files** in `%TEMP%\ade`: the hook settings and MCP configuration passed to Claude Code.
 - **Claude Code's logs**, read only, for the report and the chat history.
 - **Your repositories**, through Git when you create a worktree, commit, pull, push or restore a file. In a chat AI Lab also reads the file Claude Code asks to change, to show the change with its line numbers, and the output file Claude Code writes for a background command.
 
-AI Lab has no server, no account and no telemetry. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you pull or push, from the pages opened in the browser pane, and from the update check, which asks GitHub for the latest release of this repository.
+AI Lab has no server, no account and no telemetry. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you pull or push, from the pages opened in the browser pane, from the update check, which asks GitHub for the latest release of this repository, and from the extensions you turn on.
 
 ## FAQ
 
@@ -179,7 +192,7 @@ npm run typecheck    # tsc -b
 npm run pacchetto    # build and NSIS installer in dist/
 ```
 
-An Electron app with a Svelte 5 interface; terminals use xterm.js and node-pty, data is stored with `node:sqlite`. The code is split into layers (`src/domain`, `src/application`, `src/infrastructure`, `src/presentation` for the main process, `src/renderer` for the interface), checked by `tests/presidi`; error codes are listed in `ERROR_CODES.md`. Identifiers and comments are in Italian.
+An Electron app with a Svelte 5 interface; terminals use xterm.js and node-pty, data is stored with `node:sqlite`. The code is split into layers (`src/domain`, `src/application`, `src/infrastructure`, `src/presentation` for the main process and the extension process, `src/renderer` for the interface), checked by `tests/presidi`; error codes are listed in `ERROR_CODES.md`. Identifiers and comments are in Italian.
 
 **Releases.** Pushing a tag `vX.Y.Z` on a commit of `master` runs `.github/workflows/release.yml`: it checks that the tag matches `package.json`, runs the type check and the tests, builds the installer on Windows and publishes the release with the installer, its `.blockmap` and `latest.yml`, the files the updater reads.
 

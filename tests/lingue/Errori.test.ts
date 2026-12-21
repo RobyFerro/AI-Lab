@@ -5,6 +5,8 @@ import { describe, expect, it } from 'vitest';
 import type { AppError } from '../../src/application/Common/Errors/AppError';
 import { AmbienteErrors } from '../../src/application/Ambiente/AmbienteErrors';
 import { FileErrors } from '../../src/application/File/FileErrors';
+import { EstensioniErrors } from '../../src/application/Estensioni/EstensioniErrors';
+import { leggiManifesto } from '../../src/domain/Estensioni/Policies/Manifesto';
 import { HarnessErrors } from '../../src/application/Harness/HarnessErrors';
 import { PreferenzeErrors } from '../../src/application/Preferenze/PreferenzeErrors';
 import { ProgettiErrors } from '../../src/application/Progetti/ProgettiErrors';
@@ -26,12 +28,22 @@ const it_ = traduttore('it'), en = traduttore('en');
 const motivoAmbiente = (x: unknown) => { const r = normalizzaAmbiente(x); if (r.ok) throw new Error('doveva fallire'); return r; };
 const motivoPreferenza = (k: ChiavePreferenza, v: string) => { const r = validaPreferenza(k, v); if (r.ok) throw new Error('doveva fallire'); return r.motivo; };
 
+const motivoManifesto = (x: unknown) => { const r = leggiManifesto(x); if (r.ok) throw new Error('doveva fallire'); return r.motivo; };
+const manifestoBase = { name: 'a', publisher: 'b', version: '1.0.0', engines: { ailab: '^0.4.0' }, main: 'x.js' };
+
 const errori: AppError[] = [
   ...[{ X: 1 }, [], { ADE_X: '1' }, { CLAUDE_CONFIG_DIR: 'x' }, { CLAUDE_CODE_SIMPLE: '1' }, { MIA_API_KEY: 'x' }, { A: '1', a: '2' }, { A: 3 }, { A: 'x\ny' },
     { MAX_THINKING_TOKENS: 'x' }, { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '0' }, { CLAUDE_AUTOCOMPACT_PCT_OVERRIDE: '101' }, { CLAUDE_CODE_EFFORT_LEVEL: 'x' },
     { CLAUDE_CODE_DISABLE_THINKING: 'x' }, { DISABLE_TELEMETRY: '0x' }, { '1A': 'x' }, Object.fromEntries(Array.from({ length: 101 }, (_, n) => [`V${n}`, '1']))]
     .map((x) => { const r = motivoAmbiente(x); return AmbienteErrors.ValoreNonValido(r.nome, r.motivo); }),
   FileErrors.PercorsoNonValido('a.txt'), FileErrors.NonTrovato('a.txt'), FileErrors.NonModificabile('a.txt'), FileErrors.CambiatoSulDisco('a.txt'), FileErrors.ScritturaFallita('a.txt', 'EPERM'),
+  EstensioniErrors.ManifestoAssente('C:\\e'), EstensioniErrors.ManifestoIlleggibile('C:\\e', 'Unexpected token'), EstensioniErrors.Incompatibile('A', '^0.5.0', '0.4.0'),
+  EstensioniErrors.PrincipaleAssente('A', 'x.js'), EstensioniErrors.GiaPresente('b.a', 'C:\\e'), EstensioniErrors.NonTrovata('b.a'), EstensioniErrors.NonTogliibile('A'), EstensioniErrors.CartellaInesistente('C:\\e'),
+  ...[[], { ...manifestoBase, name: 'A' }, { ...manifestoBase, publisher: '' }, { ...manifestoBase, version: '1' }, { ...manifestoBase, engines: {} }, { ...manifestoBase, main: '..\\x.js' },
+    { ...manifestoBase, displayName: '' }, { ...manifestoBase, description: 3 }, { ...manifestoBase, activationEvents: 3 }, { ...manifestoBase, activationEvents: ['onView:x'] }, { ...manifestoBase, contributes: 3 },
+    { ...manifestoBase, contributes: { commands: 3 } }, { ...manifestoBase, contributes: { commands: [{ command: 'z.x', title: 'X' }] } }, { ...manifestoBase, contributes: { commands: [{ command: 'a.x', title: '' }] } },
+    { ...manifestoBase, contributes: { commands: [{ command: 'a.x', title: 'X', category: 'c'.repeat(41) }] } }, { ...manifestoBase, contributes: { commands: [{ command: 'a.x', title: 'X' }, { command: 'a.x', title: 'Y' }] } }]
+    .map((x) => EstensioniErrors.ManifestoNonValido('a', motivoManifesto(x))),
   HarnessErrors.AgenteSenzaHarness('shell'), HarnessErrors.FileNonDelHarness('C:\\x'),
   PreferenzeErrors.ChiaveSconosciuta('x'), PreferenzeErrors.ProgrammaNonTrovato('C:\\a.exe'),
   ...([['notifiche', 'forse'], ['terminale.peso', 'x'], ['terminale.dimensione', '99'], ['percorso.claude', 'a.exe'], ['percorso.claude', 'C:\\a.txt'], ['lingua', 'xx1'], ['terminale.carattere', '"x"']] as [ChiavePreferenza, string][])

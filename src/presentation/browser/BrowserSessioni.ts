@@ -104,7 +104,8 @@ const testo = (t: string): RispostaBrowser => ({ contenuto: [{ type: 'text', tex
 export class BrowserSessioni {
   private readonly sessioni = new Map<string, BrowserSessione>();
 
-  constructor(private readonly finestra: () => BrowserWindow | null, private readonly pilota?: PilotaDelBrowser) {
+  /** riporta: il pannello del browser sta nella finestra principale; una sessione staccata ci torna quando il browser deve farsi vedere. */
+  constructor(private readonly finestra: () => BrowserWindow | null, private readonly pilota?: PilotaDelBrowser, private readonly riporta: (id: string) => void = () => undefined) {
     const s = session.fromPartition(PARTIZIONE);
     // Niente fotocamera, microfono, posizione, notifiche…; niente download.
     s.setPermissionRequestHandler((_wc, _permesso, risposta) => risposta(false));
@@ -389,6 +390,7 @@ export class BrowserSessioni {
       b.conferma = conferma;
       b.risolviConferma = (si) => fine(si ? 'si' : 'no');
       this.mandaStato(id);
+      this.riporta(id);
       this.finestra()?.webContents.send(Canali.browserRichiesta, id);
     });
   }
@@ -451,7 +453,7 @@ export class BrowserSessioni {
       r = await this.strumento(id, b, strumento, a, ctx);
       if (b.compito) await this.annota(b);
       // Alla prima pagina il pannello si apre; dopo, se l'utente lo chiude, resta chiuso (come in Claude Desktop).
-      if (primaVolta && b.schede.length > 0) this.finestra()?.webContents.send(Canali.browserRichiesta, id);
+      if (primaVolta && b.schede.length > 0) { this.riporta(id); this.finestra()?.webContents.send(Canali.browserRichiesta, id); }
       return r;
     } catch (e) {
       r = { errore: e instanceof Error ? e.message : String(e) };

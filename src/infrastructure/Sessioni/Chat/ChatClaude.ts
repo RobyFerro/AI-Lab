@@ -2,14 +2,14 @@ import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import type { AzioneMcpChat, CambioChat, CambioSessioneChat, ComandoChat, ComandoSfondoChat, EsitoMcpChat, IChat, ImmagineChat, InfoChat, LimiteChat, ModelloChat, OrigineChat, RifAgenteChat, RispostaChat, ServerMcpChat, StatoChat, VoceChat } from '../../../application/Sessioni/IChat';
+import type { AzioneMcpChat, CambioChat, CambioSessioneChat, ComandoChat, ComandoSfondoChat, ConsumiModelloChat, ConsumiSessioneChat, DettaglioWorkflowChat, DomandaMargineChat, EsitoMargineChat, EsitoMcpChat, IChat, ImmagineChat, InfoChat, LimiteChat, ModelloChat, OrigineChat, RifAgenteChat, RispostaChat, ServerMcpChat, StatoChat, VoceChat } from '../../../application/Sessioni/IChat';
 import { nomeModello } from '../../../domain/Consumi/Policies/Finestra';
 import type { EventoAgente } from '../../../domain/Sessioni/Policies/CicloStato';
 import { ATTESA_DOMANDA, ATTESA_PERMESSO } from '../../../application/Sessioni/IAvviatoreAgenti';
 import { cartellaClaude } from '../../Common/CartelleAgenti';
 import { nomeCartellaRegistri } from '../../Consumi/LettoreConversazioniClaude';
 import { lanciaClaude, type LanciaPilota, type ProcessoPilota } from '../Agenti/PilotaBrowser';
-import { attivitaDaStatoWorkflow, domandeDa, dettaglioStrumento, RIFIUTO_SENZA_MOTIVO, rifiutoConMotivo, sintesiStrumento, TrascrizioneChat, type Miniatura } from './TrascrizioneChat';
+import { attivitaDaStatoWorkflow, dettaglioDaStatoWorkflow, domandeDa, dettaglioStrumento, RIFIUTO_SENZA_MOTIVO, rifiutoConMotivo, sintesiStrumento, TrascrizioneChat, type Miniatura } from './TrascrizioneChat';
 import { dettaglioSulFile } from './ModificheChat';
 
 /**
@@ -70,12 +70,20 @@ const MAX_MCP = 200;
 /** L'elenco dei server arriva presto; collegarne uno può chiedere decine di secondi (un server lento ad avviarsi). */
 const TEMPO_MCP_MS = 15_000;
 const TEMPO_AZIONE_MCP_MS = 90_000;
+/** Una domanda a margine di norma risponde in un secondo; con un contesto grande può metterci di più. */
+const TEMPO_MARGINE_MS = 120_000;
 /** Le letture per la barra informativa: id = prefisso + cosa + '-' + numero. */
 const PREFISSO_LETTURA = 'ailab-leggi-';
 type Lettura = 'impostazioni' | 'contesto' | 'consumi';
 const SOTTOTIPO: Readonly<Record<Lettura, string>> = { impostazioni: 'get_settings', contesto: 'get_context_usage', consumi: 'get_usage' };
 /** I consumi sono dell'account e leggerli costa qualche secondo: al più una volta al minuto. */
 const INTERVALLO_CONSUMI_MS = 60_000;
+/**
+ * L'account si rilegge con una seconda initialize, a fine turno: ccswap lo cambia anche a sessione aperta, e Claude Code
+ * se ne accorge alla chiamata successiva, non prima (provato: riletto prima del messaggio dice ancora quello vecchio).
+ * Rifarla non cambia modello, modalità né effort (provato), e risponde senza chiamate in rete.
+ */
+const PREFISSO_ACCOUNT = 'ailab-account-';
 /** A turno in corso il contesto si rilegge al più ogni tanto. */
 const INTERVALLO_CONTESTO_MS = 10_000;
 interface Soglie { readonly attenzione: number; readonly critico: number }
@@ -120,6 +128,23 @@ export function limitiDaConsumi(risposta: Record<string, unknown>): { limiti: Li
     limiti.push(limite(tipo, nome, valore, Date.parse(testo(o['resets_at'])), soglie));
   }
   return { limiti, soglie };
+}
+
+/**
+ * I consumi della conversazione dalla fine di un turno: modelUsage è per modello e cumulativo, anche dopo una ripresa
+ * (provato con Claude Code 2.1.353 il 2026-12-21: gli stessi numeri di get_usage.session). undefined se non ci sono.
+ */
+export function consumiDaRisultato(m: Record<string, unknown>): ConsumiSessioneChat | undefined {
+  const uso = oggetto(m['modelUsage']);
+  const modelli: ConsumiModelloChat[] = [];
+  for (const [modello, v] of Object.entries(uso).slice(0, 20)) {
+    const o = oggetto(v);
+    const n = (k: string) => Math.max(0, numero(o[k]) ?? 0);
+    modelli.push({ modello: modello.slice(0, 80), ingresso: n('inputTokens'), uscita: n('outputTokens'), cacheLetta: n('cacheReadInputTokens'), cacheScritta: n('cacheCreationInputTokens'), costo: n('costUSD') });
+  }
+  if (!modelli.length) return undefined;
+  const totale = numero(m['total_cost_usd']);
+  return { modelli, costo: totale !== undefined && totale >= 0 ? totale : modelli.reduce((a, x) => a + x.costo, 0) };
 }
 
 /** Le finestre di 5 ore e 7 giorni che accompagnano ogni chiamata (frazione 0–1 e secondi). Il limite per modello qui ha una chiave opaca: si aggiorna solo da get_usage. */
@@ -284,6 +309,9 @@ interface Conversazione {
   /** Cresce a ogni segno di un turno che parte (init, «requesting», un messaggio di Claude). */
   segnoTurno: number;
   attesaCoda?: ReturnType<typeof setTimeout>;
+  /** Se una rilettura dell'account è in viaggio; se Claude Code non la serve. */
+  accountInViaggio: boolean;
+  accountNonServito: boolean;
 }
 interface EsitoAttesa { readonly riuscita: boolean; readonly corpo: Record<string, unknown>; readonly errore: string; readonly scaduta: boolean }
 
@@ -317,6 +345,7 @@ interface DatiProcesso {
   account: InfoChat['account'];
   versione: string;
   readonly avviataIl: string;
+  consumiSessione: ConsumiSessioneChat | null;
 }
 interface Consumi { limiti: LimiteChat[]; soglie: Soglie; chiesti: number }
 
@@ -364,9 +393,9 @@ export class ChatClaude implements IChat {
     const trascrizione = this.nuovaTrascrizione(idSessione);
     // Lo storico prima del processo: le righe nuove si aggiungono dopo.
     if (a.registro) for (const v of storicoDaRegistro(leggiCodaRegistro(a.registro), base, this.inPiccolo)) trascrizione.metti(v);
-    const dati: DatiProcesso = { modello: '', modelli: new Map(), scelte: [], effort: '', modalita: '', contesto: null, account: null, versione: '', avviataIl: new Date(this.adesso()).toISOString() };
+    const dati: DatiProcesso = { modello: '', modelli: new Map(), scelte: [], effort: '', modalita: '', contesto: null, account: null, versione: '', avviataIl: new Date(this.adesso()).toISOString(), consumiSessione: null };
     const idConversazione = basename(base);
-    const c: Conversazione = { trascrizione, idConversazione: ID.test(idConversazione) ? idConversazione : '', comandi: [], soloTerminale: new Set(), sfondo: [], uscite: new Map(), compatta: false, cambi: new Map(), attese: new Map(), mcp: [], cartella: a.cartella, inSospeso: new Map(), turni: 0, fermata: false, richieste: 0, dati, chieste: new Set(), nonServite: new Set(), contestoChiesto: 0, annunciata: '', base, inSfondo: 0, daSolo: false, guardato: '', avanzano: new Set(), segnoSfondo: 0, segnoTurno: 0 };
+    const c: Conversazione = { trascrizione, idConversazione: ID.test(idConversazione) ? idConversazione : '', comandi: [], soloTerminale: new Set(), sfondo: [], uscite: new Map(), compatta: false, cambi: new Map(), attese: new Map(), mcp: [], cartella: a.cartella, inSospeso: new Map(), turni: 0, fermata: false, richieste: 0, dati, chieste: new Set(), nonServite: new Set(), contestoChiesto: 0, annunciata: '', base, inSfondo: 0, daSolo: false, guardato: '', avanzano: new Set(), segnoSfondo: 0, segnoTurno: 0, accountInViaggio: false, accountNonServito: false };
     this.conversazioni.set(idSessione, c);
     c.processo = this.lancia({ programma: a.programma, fileMcp: '', ambiente: a.ambiente }, a.argomenti, a.cartella, {
       riga: (r) => { if (this.conversazioni.get(idSessione) === c) this.suRiga(idSessione, c, r); },
@@ -513,6 +542,15 @@ export class ChatClaude implements IChat {
     return e.riuscita ? { esito: 'fatto', motivo: '' } : { esito: e.scaduta ? 'tempo' : 'errore', motivo: e.errore };
   }
 
+  async aMargine(idSessione: string, domanda: string, storia: readonly DomandaMargineChat[]): Promise<EsitoMargineChat> {
+    const c = this.conversazioni.get(idSessione);
+    if (!c || !domanda.trim()) return { esito: 'errore', risposta: '', sintetica: false, motivo: '' };
+    const e = await this.attendi(c, { subtype: 'side_question', question: domanda, history: storia.map((x) => ({ question: x.domanda, response: x.risposta })) }, TEMPO_MARGINE_MS);
+    if (e.scaduta) return { esito: 'tempo', risposta: '', sintetica: false, motivo: '' };
+    if (!e.riuscita) return { esito: /side_question_busy|busy/i.test(e.errore) ? 'occupato' : 'errore', risposta: '', sintetica: false, motivo: e.errore };
+    return { esito: 'fatto', risposta: testo(e.corpo['response'], 100_000), sintetica: e.corpo['synthetic'] === true, motivo: '' };
+  }
+
   /** Una richiesta a Claude Code di cui serve la risposta; se non arriva in tempo, si risolve come scaduta. */
   private attendi(c: Conversazione, richiesta: Record<string, unknown>, ms: number): Promise<EsitoAttesa> {
     return new Promise((ok) => {
@@ -554,6 +592,18 @@ export class ChatClaude implements IChat {
     // Gli identificativi arrivano dall'interfaccia: il percorso si compone qui, e solo con quelli nella forma di Claude Code.
     if (!base || !ID.test(rif.idAgente) || (rif.idCorsa !== '' && !ID.test(rif.idCorsa))) return [];
     return this.leggiAgente(rif.idCorsa ? join(base, 'subagents', 'workflows', rif.idCorsa, 'agent-' + rif.idAgente + '.jsonl') : join(base, 'subagents', 'agent-' + rif.idAgente + '.jsonl'));
+  }
+
+  workflow(idSessione: string, idCorsa: string, origine?: OrigineChat): DettaglioWorkflowChat | null {
+    const c = this.conversazioni.get(idSessione);
+    const base = c?.base || (origine ? percorsoRegistro(origine.cartella, origine.idConversazione).replace(/\.jsonl$/, '') : '');
+    // L'id arriva dall'interfaccia: il percorso si compone qui, e solo con un id nella forma di Claude Code.
+    if (!base || !ID.test(idCorsa)) return null;
+    try {
+      const f = join(base, 'workflows', idCorsa + '.json');
+      if (statSync(f).size > MAX_STATO_WORKFLOW) return null;
+      return dettaglioDaStatoWorkflow(JSON.parse(readFileSync(f, 'utf8')));
+    } catch { return null; }
   }
 
   private leggiAgente(percorso: string): VoceChat[] {
@@ -609,7 +659,7 @@ export class ChatClaude implements IChat {
     const d = c.dati;
     return {
       modello: d.modello, nomeModello: d.modelli.get(d.modello) ?? nomeModello(d.modello || null) ?? '', effort: d.effort, modalita: d.modalita,
-      contesto: d.contesto, account: d.account, limiti: this.consumi.get(d.account?.email ?? '')?.limiti ?? [], modelli: d.scelte, avviataIl: d.avviataIl, versione: d.versione, mcp: c.mcp,
+      contesto: d.contesto, account: d.account, limiti: this.consumi.get(d.account?.email ?? '')?.limiti ?? [], modelli: d.scelte, avviataIl: d.avviataIl, versione: d.versione, mcp: c.mcp, consumiSessione: d.consumiSessione,
     };
   }
 
@@ -638,6 +688,8 @@ export class ChatClaude implements IChat {
     if (!ID.test(id) || id === c.idConversazione) return;
     c.idConversazione = id;
     if (c.base) c.base = join(dirname(c.base), id);
+    // Conversazione nuova (/clear): Claude Code ricomincia a contare da zero (provato con 2.1.353 il 2026-12-21).
+    if (c.dati.consumiSessione) { c.dati.consumiSessione = null; this.annuncia(idSessione, c); }
     for (const a of this.ascoltaSessioni) a(idSessione, { idConversazione: id });
   }
 
@@ -646,6 +698,15 @@ export class ChatClaude implements IChat {
     c.chieste.add(cosa);
     if (cosa === 'contesto') c.contestoChiesto = this.adesso();
     this.scrivi(c, { type: 'control_request', request_id: PREFISSO_LETTURA + cosa + '-' + ++c.richieste, request: { subtype: SOTTOTIPO[cosa] } });
+  }
+
+  /** Chiede di nuovo l'account. Vero se una rilettura è in viaggio: i consumi si leggono alla sua risposta. */
+  private rileggiAccount(c: Conversazione): boolean {
+    if (c.accountInViaggio) return true;
+    if (c.accountNonServito || !c.dati.account) return false;
+    c.accountInViaggio = true;
+    this.scrivi(c, { type: 'control_request', request_id: PREFISSO_ACCOUNT + ++c.richieste, request: { subtype: 'initialize' } });
+    return true;
   }
 
   private consumiDi(c: Conversazione): Consumi {
@@ -678,10 +739,13 @@ export class ChatClaude implements IChat {
     const attesa = c.attese.get(id);
     if (attesa) { c.attese.delete(id); attesa({ riuscita, corpo, errore: testo(r['error'], 400), scaduta: false }); return; }
     if (id === ID_PRESENTAZIONE) {
+      if (!riuscita) c.accountNonServito = true;
       if (riuscita) {
         const a = oggetto(corpo['account']);
         const email = testo(a['email']);
         d.account = email ? { email, organizzazione: testo(a['organization']), piano: testo(a['subscriptionType'], 60) } : null;
+        // Una sessione nuova su un altro account: l'account può essere cambiato per tutte, le altre si rileggono.
+        if (email) for (const o of this.conversazioni.values()) if (o !== c && o.dati.account && o.dati.account.email !== email) this.rileggiAccount(o);
         const scelte: ModelloChat[] = [];
         for (const x of Array.isArray(corpo['models']) ? corpo['models'] : []) {
           const o = oggetto(x);
@@ -700,6 +764,20 @@ export class ChatClaude implements IChat {
       }
       this.chiedi(c, 'impostazioni');
       this.chiedi(c, 'contesto');
+      this.chiediConsumi(c);
+    } else if (id.startsWith(PREFISSO_ACCOUNT)) {
+      c.accountInViaggio = false;
+      if (!riuscita) c.accountNonServito = true;
+      const prima = d.account;
+      const a = oggetto(corpo['account']);
+      const email = riuscita ? testo(a['email']) : '';
+      if (prima && email && email !== prima.email) {
+        d.account = { email, organizzazione: testo(a['organization']), piano: testo(a['subscriptionType'], 60) };
+        // I consumi di prima hanno dentro quelli del nuovo account (le chiamate del turno in cui è cambiato):
+        // si rileggono. Il cambio vale per tutte le sessioni aperte: anche le altre sull'account di prima si rileggono subito.
+        this.consumi.delete(prima.email);
+        for (const [altro, o] of this.conversazioni) if (o !== c && o.dati.account?.email === prima.email && !this.rileggiAccount(o)) this.annuncia(altro, o);
+      }
       this.chiediConsumi(c);
     } else if (id.startsWith(PREFISSO_CAMBIO)) {
       const chiesto = c.cambi.get(id);
@@ -772,9 +850,10 @@ export class ChatClaude implements IChat {
       this.annunciaConsumi(x);
       return;
     } else if (m['type'] === 'result') {
+      d.consumiSessione = consumiDaRisultato(m) ?? d.consumiSessione;
       this.chiedi(c, 'impostazioni');
       this.chiedi(c, 'contesto');
-      this.chiediConsumi(c);
+      if (!this.rileggiAccount(c)) this.chiediConsumi(c);
     } else return;
     this.annuncia(idSessione, c);
   }

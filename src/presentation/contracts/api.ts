@@ -282,13 +282,74 @@ export interface InfoChatDto {
   readonly avviataIl: string;
   readonly versione: string;
   readonly mcp: readonly ServerMcpChatDto[];
+  /** I consumi della conversazione come li conta Claude Code (gli stessi di /usage); null finché non ha concluso un turno. */
+  readonly consumiSessione: ConsumiSessioneChatDto | null;
 }
+export interface ConsumiModelloChatDto { readonly modello: string; readonly ingresso: number; readonly uscita: number; readonly cacheLetta: number; readonly cacheScritta: number; readonly costo: number }
+/** costo: dollari alle tariffe delle API (con un abbonamento è un equivalente, non una spesa). */
+export interface ConsumiSessioneChatDto { readonly modelli: readonly ConsumiModelloChatDto[]; readonly costo: number }
+export interface FaseWorkflowChatDto { readonly titolo: string; readonly dettaglio: string }
+/** Ciò che Claude Code ha salvato di una corsa di workflow (di norma a corsa conclusa): fasi, registro dello script, risultato. */
+export interface DettaglioWorkflowChatDto { readonly stato: 'in-corso' | 'finito' | 'fallito' | 'fermato' | null; readonly riepilogo: string; readonly fasi: readonly FaseWorkflowChatDto[]; readonly log: readonly string[]; readonly risultato: string; readonly agenti: readonly AgenteWorkflowChatDto[] }
+export interface DomandaMargineChatDto { readonly domanda: string; readonly risposta: string }
+/** occupato: Claude Code ne sta già servendo un'altra; tempo: non ha risposto in tempo; sintetica: risposta di Claude Code, non del modello. */
+export interface EsitoMargineChatDto { readonly esito: 'fatto' | 'occupato' | 'tempo' | 'errore'; readonly risposta: string; readonly sintetica: boolean; readonly motivo: string }
+/** Quante domande a margine di prima si mandano come seguito, e quanto lunghe: il resto si lascia. */
+export const MARGINE_CHAT = { domanda: 4000, storia: 10, voce: 8000 } as const;
 
 /** Un server MCP della sessione. stato: connected, pending, needs-auth, failed, disabled (o altro, come lo dice Claude Code). */
 export interface ServerMcpChatDto { readonly nome: string; readonly stato: string; readonly origine: string; /** null: non ancora detti. */ readonly strumenti: number | null; readonly versione: string; readonly errore: string }
 export type AzioneMcpChatDto = 'riconnetti' | 'attiva' | 'disattiva';
 export const AZIONI_MCP_CHAT: readonly AzioneMcpChatDto[] = ['riconnetti', 'attiva', 'disattiva'];
 /** tempo: Claude Code non ha risposto in tempo, e può ancora finire. */
+/** Un'estensione come la vede l'interfaccia. problema: perché non può partire; erroreHost: l'errore scritto dall'estensione. */
+export interface EstensioneDto {
+  readonly id: string;
+  readonly nome: string;
+  readonly versione: string;
+  readonly descrizione: string;
+  readonly cartella: string;
+  readonly origine: 'installata' | 'sviluppo';
+  readonly stato: 'attiva' | 'in-attesa' | 'spenta' | 'da-confermare' | 'non-valida' | 'errore' | 'senza-estensioni';
+  readonly accesa: boolean;
+  readonly fidata: boolean;
+  readonly problema: string;
+  readonly erroreHost: string;
+  readonly comandi: readonly { readonly comando: string; readonly titolo: string; readonly categoria: string }[];
+}
+
+/** Una voce che un'estensione mette nella barra di stato. */
+export interface VoceStatoDto {
+  readonly chiave: string;
+  readonly id: string;
+  readonly allineamento: 'sinistra' | 'destra';
+  /** Più alta: più a sinistra. */
+  readonly priorita: number;
+  readonly testo: string;
+  readonly suggerimento: string;
+  /** Il comando eseguito col clic; vuoto: la voce non si clicca. */
+  readonly comando: string;
+}
+
+export type LivelloEstensioneDto = 'info' | 'avviso' | 'errore';
+export interface VoceSceltaDto { readonly etichetta: string; readonly descrizione: string; readonly dettaglio: string }
+/** Ciò che un'estensione chiede all'utente: un messaggio (con scelte facoltative) o una scelta da un elenco. */
+export type DomandaEstensioneDto =
+  | { readonly tipo: 'messaggio'; readonly livello: LivelloEstensioneDto; readonly testo: string; readonly scelte: readonly string[] }
+  | { readonly tipo: 'scelta'; readonly titolo: string; readonly segnaposto: string; readonly voci: readonly VoceSceltaDto[] };
+export interface RichiestaEstensioneDto { readonly richiesta: number; readonly id: string; readonly domanda: DomandaEstensioneDto }
+/** id vuoto: il processo delle estensioni, o console.log di un'estensione. */
+export interface RigaRegistroEstensioniDto { readonly ora: string; readonly id: string; readonly livello: LivelloEstensioneDto; readonly testo: string }
+export interface StatoEstensioniDto { readonly voci: readonly VoceStatoDto[]; readonly richieste: readonly RichiestaEstensioneDto[]; readonly registro: readonly RigaRegistroEstensioniDto[] }
+/** cambiate: lo stato di qualche estensione è cambiato (si rilegge l'elenco). */
+export type EventoEstensioniDto =
+  | { readonly tipo: 'cambiate' }
+  | { readonly tipo: 'voci'; readonly voci: readonly VoceStatoDto[] }
+  | { readonly tipo: 'richiesta'; readonly richiesta: RichiestaEstensioneDto }
+  | { readonly tipo: 'richiestaChiusa'; readonly richiesta: number }
+  | { readonly tipo: 'registro'; readonly riga: RigaRegistroEstensioniDto };
+export interface EsitoComandoEstensioneDto { readonly ok: boolean; readonly errore?: string }
+
 /** A che punto è l'aggiornamento di AI Lab. «non-disponibile»: build di sviluppo; «nessuno»: non si è ancora controllato. */
 export interface StatoAggiornamentoDto {
   readonly fase: 'nessuno' | 'non-disponibile' | 'controllo' | 'aggiornato' | 'scarico' | 'pronto' | 'errore';
@@ -413,6 +474,10 @@ export interface AmbienteDto {
   readonly ereditati: Readonly<Record<string, { readonly valore: string | null; readonly da: 'AI Lab' | 'progetto' }>>;
 }
 
+/** Una nota di progetto nell'elenco: il file (nella cartella .ailab/note) e la sua prima riga. */
+export interface VoceNotaDto { readonly nome: string; readonly titolo: string }
+export interface NotaDto { readonly testo: string; readonly versione: string }
+
 export interface ContenutoDto {
   readonly percorso: string;
   readonly testo: string;
@@ -485,6 +550,14 @@ export const Canali = {
   sistemaScegliProgramma: 'sistema:scegli-programma',
   sistemaVersione: 'sistema:versione',
   aggiornamentiLeggi: 'aggiornamenti:leggi',
+  estensioniElenco: 'estensioni:elenco',
+  estensioniCarica: 'estensioni:carica',
+  estensioniImposta: 'estensioni:imposta',
+  estensioniTogli: 'estensioni:togli',
+  estensioniRiavvia: 'estensioni:riavvia',
+  estensioniStato: 'estensioni:stato',
+  estensioniEsegui: 'estensioni:esegui',
+  estensioniRispondi: 'estensioni:rispondi',
   aggiornamentiControlla: 'aggiornamenti:controlla',
   aggiornamentiInstalla: 'aggiornamenti:installa',
   sistemaSalvaImmagine: 'sistema:salva-immagine',
@@ -517,6 +590,11 @@ export const Canali = {
   fileAlbero: 'file:albero',
   fileContenuto: 'file:contenuto',
   fileSalva: 'file:salva',
+  noteElenco: 'note:elenco',
+  noteLeggi: 'note:leggi',
+  noteCrea: 'note:crea',
+  noteSalva: 'note:salva',
+  noteElimina: 'note:elimina',
   ambienteLeggi: 'ambiente:leggi',
   ambienteImposta: 'ambiente:imposta',
   versioniModifiche: 'versioni:modifiche',
@@ -545,6 +623,8 @@ export const Canali = {
   chatUscitaComando: 'chat:uscita-comando',
   chatMcp: 'chat:mcp',
   chatAgisciMcp: 'chat:agisci-mcp',
+  chatMargine: 'chat:margine',
+  chatWorkflow: 'chat:workflow',
   chatAzzerata: 'chat:azzerata',
   /** dal processo principale al renderer */
   chatVoce: 'chat:voce',
@@ -557,7 +637,11 @@ export const Canali = {
   finestraChiusuraRichiesta: 'finestra:chiusura-richiesta',
   finestraNonSalvati: 'finestra:non-salvati',
   finestraFuoco: 'finestra:fuoco',
+  finestraStacca: 'finestra:stacca',
+  finestraRiporta: 'finestra:riporta',
+  finestraSessioneTornata: 'finestra:sessione-tornata',
   aggiornamentiStato: 'aggiornamenti:stato',
+  estensioniEvento: 'estensioni:evento',
   vaiASessione: 'sessioni:vai',
 } as const;
 
@@ -629,6 +713,16 @@ export interface AdeApi {
     progetto(idProgetto: string, giorno: string): Promise<RispostaIpc<ConsumiProgettoDto>>;
     attivita(idProgetto: string, giorno: string): Promise<RispostaIpc<AttivitaDto>>;
   };
+  /** Le note di un progetto: file Markdown in .ailab/note nella cartella principale, che vanno in commit con il resto. */
+  note: {
+    elenco(idProgetto: string): Promise<RispostaIpc<VoceNotaDto[]>>;
+    leggi(idProgetto: string, nome: string): Promise<RispostaIpc<NotaDto>>;
+    /** Crea la nota col titolo come prima riga; il nome del file viene dal titolo. */
+    crea(idProgetto: string, titolo: string): Promise<RispostaIpc<{ nome: string }>>;
+    /** Rifiutato (NOT_005) se sul disco non è più la versione letta. */
+    salva(idProgetto: string, nome: string, testo: string, versione: string): Promise<RispostaIpc<{ versione: string }>>;
+    elimina(idProgetto: string, nome: string): Promise<RispostaIpc<void>>;
+  };
   file: {
     albero(idSessione: string, sottocartella: string): Promise<RispostaIpc<{ radice: string; voci: { nome: string; cartella: boolean }[] }>>;
     contenuto(copia: BersaglioDto, percorso: string, dallaRadice: boolean): Promise<RispostaIpc<ContenutoDto>>;
@@ -654,7 +748,8 @@ export interface AdeApi {
   sistema: {
     /** La lingua in uso all'apertura della finestra (poi la porta PreferenzeDto.linguaEffettiva). */
     readonly linguaIniziale: LinguaDto;
-    scegliCartella(): Promise<string | null>;
+    /** Finestra di Windows per scegliere una cartella; senza titolo, quello per i progetti. */
+    scegliCartella(titolo?: string): Promise<string | null>;
     /** Finestra di Windows per scegliere un programma (.exe, .cmd, .bat). */
     scegliProgramma(titolo: string): Promise<string | null>;
     /** Versione di AI Lab. */
@@ -670,9 +765,33 @@ export interface AdeApi {
     riprendiFuoco(): void;
     suMassimizzata(ascoltatore: (massimizzata: boolean) => void): () => void;
     /** La finestra sta per chiudersi con sessioni aperte: va chiesta conferma. */
-    suChiusuraRichiesta(ascoltatore: () => void): () => void;
+    /** altreNonSalvati: file non salvati nelle finestre staccate (solo per la principale, che chiudendosi chiude anche quelle). */
+    /** vive: processi delle sessioni ancora vivi (0 per la staccata, che chiudendosi non ferma nulla). */
+    suChiusuraRichiesta(ascoltatore: (altreNonSalvati: number, vive: number) => void): () => void;
     /** Quanti file hanno modifiche non salvate: se non sono zero, la chiusura chiede conferma. */
     nonSalvati(quanti: number): void;
+    /** Mostra la sessione in una finestra tutta sua (o porta davanti quella che la mostra già). */
+    stacca(idSessione: string): void;
+    /** Chiude la finestra della sessione: torna fra le schede della principale. */
+    riporta(idSessione: string): void;
+    /** Una sessione staccata è tornata (la sua finestra si è chiusa): la principale la rimostra. */
+    suSessioneTornata(ascoltatore: (idSessione: string) => void): () => void;
+  };
+  estensioni: {
+    elenco(): Promise<RispostaIpc<EstensioneDto[]>>;
+    /** Carica un'estensione da una cartella (modalità sviluppo). Parte solo dopo imposta(id, { fidata: true }). */
+    carica(cartella: string): Promise<RispostaIpc<EstensioneDto>>;
+    imposta(id: string, scelta: { accesa?: boolean; fidata?: boolean }): Promise<RispostaIpc<void>>;
+    /** Toglie un'estensione caricata da una cartella; la cartella resta. */
+    togli(cartella: string): Promise<RispostaIpc<void>>;
+    /** Rilegge le estensioni e riavvia il loro processo. */
+    riavvia(): Promise<RispostaIpc<void>>;
+    /** Voci di stato, domande aperte e registro, per una finestra appena aperta. */
+    stato(): Promise<StatoEstensioniDto>;
+    esegui(comando: string): Promise<EsitoComandoEstensioneDto>;
+    /** La risposta a una domanda: la scelta del messaggio (testo) o l'indice della voce; null se chiusa. */
+    rispondi(richiesta: number, valore: string | number | null): void;
+    suEvento(ascoltatore: (evento: EventoEstensioniDto) => void): () => void;
   };
   aggiornamenti: {
     leggi(): Promise<StatoAggiornamentoDto>;
@@ -709,6 +828,10 @@ export interface AdeApi {
     mcp(idSessione: string): Promise<readonly ServerMcpChatDto[] | null>;
     /** Riconnette, attiva o disattiva un server MCP (attivo o no resta per la cartella della sessione). */
     agisciMcp(idSessione: string, nome: string, azione: AzioneMcpChatDto): Promise<EsitoMcpChatDto>;
+    /** Una domanda a margine (/btw): risponde guardando la conversazione, anche a turno in corso, senza entrarci. */
+    aMargine(idSessione: string, domanda: string, storia: readonly DomandaMargineChatDto[]): Promise<EsitoMargineChatDto>;
+    /** Ciò che Claude Code ha salvato di una corsa di workflow; null se non c'è ancora. */
+    workflow(idSessione: string, idCorsa: string): Promise<DettaglioWorkflowChatDto | null>;
     rispondi(idSessione: string, idVoce: string, risposta: RispostaChatDto): void;
     /** Interrompe il turno in corso; la sessione resta aperta. */
     ferma(idSessione: string): void;

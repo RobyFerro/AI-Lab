@@ -4,7 +4,8 @@
     "harness": "Harness",
     "worktree": "Worktrees",
     "attivita": "Activity",
-    "impostazioni": "Settings"
+    "impostazioni": "Settings",
+    "note": "Notes"
   },
   "generale": {
     "copie_one": "{{count}} working copy",
@@ -288,5 +289,110 @@
     "commitNonInBase": "Commits not yet in the base branch",
     "modificheNonInCommit": "Uncommitted changes",
     "nuovoFile": "new"
+  },
+  "note": {
+    "elenco": "Project notes",
+    "nuova": "New note",
+    "titoloNuova": "Note title",
+    "crea": "Create",
+    "annulla": "Cancel",
+    "dove": "Markdown files in {{cartella}}: they go into commits like any other file.",
+    "vuoto": "No notes yet. Create the first one: it’s a Markdown file in the project and goes into the repository with the next commit.",
+    "scegli": "Pick a note on the left or create a new one.",
+    "senzaTitolo": "Untitled",
+    "salvataggio": "Saving…",
+    "salvata": "Saved",
+    "daSalvare": "Unsaved changes",
+    "elimina": "Delete",
+    "eliminaConferma": "Delete “{{titolo}}”",
+    "eliminaAiuto": "Removes the file from the project. If it was committed, Git shows it as deleted and it can be recovered.",
+    "conflitto": "The note changed on disk while you were editing it (maybe an agent or a pull).",
+    "ricarica": "Reload from disk",
+    "tieniMie": "Keep my changes",
+    "immaginiNo": "Images can’t be pasted into notes: save them in the project and link them with a relative path.",
+    "linkAiuto": "Ctrl+click a link to open it in the browser.",
+    "editor": "Text of the note {{titolo}}",
+    "caricamento": "Opening the editor…",
+    "crepe": {
+      "common": {
+        "confirm": "Confirm"
+      },
+      "placeholder": {
+        "text": "Type, or / to pick a block…"
+      },
+      "format": {
+        "bold": "Bold",
+        "italic": "Italic",
+        "strikethrough": "Strikethrough",
+        "inlineCode": "Inline code",
+        "inlineMath": "Formula",
+        "link": "Link"
+      },
+      "block": {
+        "paragraph": "Paragraph",
+        "heading1": "Heading 1",
+        "heading2": "Heading 2",
+        "heading3": "Heading 3",
+        "heading4": "Heading 4",
+        "heading5": "Heading 5",
+        "heading6": "Heading 6",
+        "quote": "Quote",
+        "divider": "Divider",
+        "bulletList": "Bullet list",
+        "orderedList": "Numbered list",
+        "taskList": "To-do list",
+        "image": "Image",
+        "table": "Table",
+        "codeBlock": "Code block",
+        "mathBlock": "Formula"
+      },
+      "slashMenu": {
+        "textGroup": "Text",
+        "listGroup": "Lists",
+        "advancedGroup": "More",
+        "componentGroup": "Components",
+        "text": "Text",
+        "bulletList": "Bullet list",
+        "orderedList": "Numbered list",
+        "taskList": "To-do list",
+        "codeBlock": "Code",
+        "math": "Formula"
+      },
+      "blockHandle": {
+        "add": "Add a block"
+      },
+      "link": {
+        "placeholder": "Paste a link…",
+        "copy": "Copy link",
+        "edit": "Edit link",
+        "remove": "Remove link"
+      },
+      "image": {
+        "upload": "Upload",
+        "uploadFile": "Upload a file",
+        "pasteLink": "or type a relative path",
+        "caption": "Caption"
+      },
+      "code": {
+        "searchLanguage": "Search a language",
+        "noResult": "No results",
+        "noLanguage": "Text",
+        "copy": "Copy",
+        "edit": "Edit",
+        "hide": "Hide",
+        "preview": "Preview",
+        "previewLoading": "Loading…"
+      },
+      "table": {
+        "addRow": "Add a row",
+        "addColumn": "Add a column",
+        "deleteRow": "Delete row",
+        "deleteColumn": "Delete column",
+        "alignLeft": "Align column left",
+        "alignCenter": "Center column",
+        "alignRight": "Align column right"
+      }
+    },
+    "bozza": "This note has changes that could not be saved."
   }
 }

@@ -2,13 +2,14 @@
   import MarkdownIt from 'markdown-it';
   import { colora } from '../evidenzia';
   import { ancora, cartellaDi, eMarkdown, unisci } from '../percorsi';
+  import { bersaglioFile } from '../linkFile';
 
   /**
    * Anteprima di un file Markdown. L'HTML scritto nel file NON passa (html: false): il testo viene dal repository
    * e questa pagina ha accesso a terminali e file. I link pericolosi (javascript:, file:, vbscript:, data:) li scarta markdown-it.
    * I clic non navigano mai la finestra: i link web vanno al browser di sistema, quelli ai file del progetto si aprono qui.
    */
-  let { testo, percorso, cartella, apriRelativo }: { testo: string; percorso: string; cartella: string; apriRelativo?: (rel: string) => void } = $props();
+  let { testo, percorso, cartella, apriRelativo }: { testo: string; percorso: string; cartella: string; apriRelativo?: (rel: string, riga?: number) => void } = $props();
 
   const md = new MarkdownIt({ html: false, linkify: true, typographer: false });
   const html = $derived(md.render(testo));
@@ -56,9 +57,12 @@
     const href = a.getAttribute('href') ?? '';
     if (href.startsWith('#')) { corpo?.querySelector('#' + CSS.escape(decodeURIComponent(href.slice(1))))?.scrollIntoView({ block: 'start' }); return; }
     if (/^(https?:|mailto:)/i.test(href)) { window.open(href, '_blank'); return; }
+    // Un percorso assoluto («C:/…») vale solo dentro la cartella; «C:» è un'unità disco, non uno schema.
+    if (/^[a-z]:[\\/]/i.test(decodeURIComponent(href))) { const b = bersaglioFile(href, cartella); if (b && apriRelativo) apriRelativo(b.percorso, b.riga); return; }
     if (/^[a-z][a-z0-9+.-]*:/i.test(href)) return;
+    const riga = Number(/#L(\d+)/i.exec(href)?.[1] ?? 0) || undefined;
     const rel = unisci(cartellaDi(percorso), decodeURI(href.split(/[?#]/)[0] ?? ''));
-    if (rel && apriRelativo) apriRelativo(rel);
+    if (rel && apriRelativo) apriRelativo(rel, riga);
   }
   void eMarkdown;
 </script>

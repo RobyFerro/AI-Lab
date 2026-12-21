@@ -47,7 +47,11 @@
     "resto_one": "e un’altra che non sta lavorando",
     "resto_other": "e altre {{count}} che non stanno lavorando",
     "chiudiEInterrompi": "Chiudi e interrompi",
-    "chiudiSenzaSalvare": "Chiudi senza salvare"
+    "chiudiSenzaSalvare": "Chiudi senza salvare",
+    "noteNonSalvate_one": "Una nota di progetto ha modifiche non salvate: chiudendo vanno perse.",
+    "noteNonSalvate_other": "{{count}} note di progetto hanno modifiche non salvate: chiudendo vanno perse.",
+    "altreFinestre_one": "Un file in un’altra finestra ha modifiche non salvate: chiudendo vanno perse.",
+    "altreFinestre_other": "{{count}} file in altre finestre hanno modifiche non salvate: chiudendo vanno perse."
   },
   "togliProgetto": {
     "titolo": "Togliere «{{nome}}» dall’elenco?",

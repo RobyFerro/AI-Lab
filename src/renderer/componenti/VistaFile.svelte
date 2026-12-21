@@ -81,6 +81,14 @@
   const testoAnteprima = $derived(f.sporco && f.bozza !== undefined ? f.bozza : (c?.testo ?? ''));
   $effect(() => { void f.chiave; c = null; void carica(); const t = setInterval(() => void carica(), 4000); return () => clearInterval(t); });
 
+  let tabella = $state<HTMLTableElement>();
+  // Aperto da un link «file:riga»: la riga si porta in vista (anche ogni volta che il link si riapre).
+  $effect(() => {
+    void f.vaiA;
+    const n = f.riga, tab = tabella;
+    if (!n || !tab || !righe.length) return;
+    requestAnimationFrame(() => tab.rows[Math.min(n, righe.length) - 1]?.scrollIntoView({ block: 'center' }));
+  });
   const righe = $derived(c ? c.testo.replace(/\r\n/g, '\n').replace(/\n$/, '').split('\n') : []);
   const aggiunte = $derived(new Set(c?.righeAggiunte ?? []));
   const modificate = $derived(new Set(c?.righeModificate ?? []));
@@ -160,17 +168,17 @@
     {:else if c.binario}
       <p class="secondario nota">{t('file:vista.binario')}</p>
     {:else if f.modo === 'anteprima'}
-      <AnteprimaMarkdown testo={testoAnteprima} percorso={f.percorso} cartella={c.cartella} apriRelativo={copia ? undefined : (rel) => apriFile(f.idSessione, rel, f.dallaRadice)} />
+      <AnteprimaMarkdown testo={testoAnteprima} percorso={f.percorso} cartella={c.cartella} apriRelativo={copia ? undefined : (rel, riga) => apriFile(f.idSessione, rel, f.dallaRadice, 'file', riga)} />
     {:else if f.modo === 'file' && f.modifica}
-      <EditorCodice bind:this={editor} testo={f.bozza ?? perEditor(c.testo)} percorso={f.percorso}
+      <EditorCodice bind:this={editor} testo={f.bozza ?? perEditor(c.testo)} percorso={f.percorso} riga={f.riga} vaiA={f.vaiA}
         onCambia={() => { cambi++; f.sporco = true; }} onSalva={() => void salva()} onLascia={(t) => { if (f.sporco) f.bozza = t; }} />
     {:else if f.modo === 'file'}
       {#if c.troppoGrande}<p class="secondario nota">{t('file:vista.troppoGrande')}</p>{/if}
-      <table aria-label={t('file:vista.contenutoDi', { percorso: f.percorso })}><tbody>
+      <table aria-label={t('file:vista.contenutoDi', { percorso: f.percorso })} bind:this={tabella}><tbody>
         {#each righe as r, i (i)}
           {@const n = i + 1}
           {@const t = aggiunte.has(n) ? '+' : modificate.has(n) ? '~' : ''}
-          <tr class:agg={t === '+'} class:mod={t === '~'}><td class="n">{n}</td><td class="seg">{t}</td><td class="t">{#if colorate?.[i]}{#each colorate[i] as p, j (j)}<span style:color={p.colore} class:corsivo={p.corsivo}>{p.testo}</span>{/each}{:else}{r}{/if}</td></tr>
+          <tr class:agg={t === '+'} class:mod={t === '~'} class:mira={n === f.riga}><td class="n">{n}</td><td class="seg">{t}</td><td class="t">{#if colorate?.[i]}{#each colorate[i] as p, j (j)}<span style:color={p.colore} class:corsivo={p.corsivo}>{p.testo}</span>{/each}{:else}{r}{/if}</td></tr>
         {/each}
       </tbody></table>
     {:else if diff.length === 0}
@@ -213,6 +221,7 @@
   .t { white-space: pre; padding-right: 24px; }
   .corsivo { font-style: italic; }
   tr.agg { background: rgba(84, 154, 91, .16); }
+  tr.mira { background: color-mix(in srgb, var(--blue) 22%, transparent); }
   tr.agg .seg { color: #73bd79; box-shadow: inset 2px 0 0 #549a5b; }
   tr.mod { background: rgba(80, 120, 200, .16); }
   tr.mod .seg { color: #6e9ff5; box-shadow: inset 2px 0 0 #4c79c9; }

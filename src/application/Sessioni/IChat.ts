@@ -76,6 +76,22 @@ export interface AttivitaChat {
   readonly agenti: readonly AgenteWorkflowChat[];
 }
 
+/** Una fase di un workflow, come la dichiara il suo script. */
+export interface FaseWorkflowChat { readonly titolo: string; readonly dettaglio: string }
+/**
+ * Ciò che Claude Code salva di un workflow (workflows/<corsa>.json): fasi con la loro descrizione, ciò che lo script ha scritto
+ * nel registro, il risultato. Il file si trova di norma a workflow concluso; prima c'è solo l'avanzamento degli agenti.
+ */
+export interface DettaglioWorkflowChat {
+  readonly stato: StatoSfondoChat | null;
+  readonly riepilogo: string;
+  readonly fasi: readonly FaseWorkflowChat[];
+  readonly log: readonly string[];
+  /** Il risultato, come testo (JSON rientrato se è un oggetto); vuoto se non c'è. */
+  readonly risultato: string;
+  readonly agenti: readonly AgenteWorkflowChat[];
+}
+
 /** Di chi guardare i passi: il subagent lanciato da uno strumento, o un agente di un workflow (idCorsa e idAgente). */
 export interface RifAgenteChat { readonly idStrumento: string; readonly idAgente: string; readonly idCorsa: string }
 
@@ -182,6 +198,19 @@ export type AzioneMcpChat = 'riconnetti' | 'attiva' | 'disattiva';
 /** fatto; errore (col motivo di Claude Code, se lo dice); tempo: Claude Code non ha risposto in tempo, e può ancora finire. */
 export interface EsitoMcpChat { readonly esito: 'fatto' | 'errore' | 'tempo'; readonly motivo: string }
 
+/** Una domanda a margine già fatta (/btw), con la sua risposta: Claude Code la usa come seguito delle domande successive. */
+export interface DomandaMargineChat { readonly domanda: string; readonly risposta: string }
+/**
+ * Com'è andata una domanda a margine. occupato: Claude Code ne sta già servendo un'altra; tempo: non ha risposto in tempo;
+ * errore: col motivo di Claude Code, se lo dice. sintetica: la risposta non viene dal modello ma da Claude Code (non ha potuto chiedere).
+ */
+export interface EsitoMargineChat { readonly esito: 'fatto' | 'occupato' | 'tempo' | 'errore'; readonly risposta: string; readonly sintetica: boolean; readonly motivo: string }
+
+/** I token di un modello in questa conversazione, come li conta Claude Code (gli stessi di /usage). */
+export interface ConsumiModelloChat { readonly modello: string; readonly ingresso: number; readonly uscita: number; readonly cacheLetta: number; readonly cacheScritta: number; /** Dollari, alle tariffe delle API. */ readonly costo: number }
+/** I consumi della conversazione dall'inizio, anche attraverso le riprese (da capo dopo /clear): Claude Code li dice alla fine di ogni turno. */
+export interface ConsumiSessioneChat { readonly modelli: readonly ConsumiModelloChat[]; /** Dollari, alle tariffe delle API. */ readonly costo: number }
+
 /**
  * Ciò che Claude Code dice di sé e dell'abbonamento, per la barra della chat.
  * Ogni dato può mancare (testo vuoto, null, elenco vuoto): Claude Code non lo ha detto, e allora non si mostra.
@@ -204,6 +233,8 @@ export interface InfoChat {
   readonly versione: string;
   /** I server MCP della sessione: dall'avvio, e aggiornati ogni volta che si chiede l'elenco. */
   readonly mcp: readonly ServerMcpChat[];
+  /** null finché Claude Code non ha concluso un turno in questo processo. */
+  readonly consumiSessione: ConsumiSessioneChat | null;
 }
 
 /** Dove sta la conversazione di una sessione ferma: serve a rileggerne lo storico dal registro dell'agente. */
@@ -229,10 +260,17 @@ export interface IChat {
    * Riconnette un server MCP, o lo attiva o disattiva: per Claude Code la scelta resta per la cartella della sessione, anche ai prossimi avvii.
    */
   agisciMcp(idSessione: string, nome: string, azione: AzioneMcpChat): Promise<EsitoMcpChat>;
+  /**
+   * Una domanda a margine (/btw): Claude Code risponde guardando la conversazione, anche a turno in corso, senza aggiungerla
+   * alla conversazione e senza strumenti. storia: le domande a margine di prima, che la risposta può riprendere.
+   */
+  aMargine(idSessione: string, domanda: string, storia: readonly DomandaMargineChat[]): Promise<EsitoMargineChat>;
   /** Le voci della sessione aperta; per una sessione ferma, quelle rilette dal registro (se c'è l'origine). */
   storico(idSessione: string, origine?: OrigineChat): { voci: VoceChat[]; occupato: boolean; inSfondo: number; comandi: ComandoSfondoChat[]; compatta: boolean; info: InfoChat | null };
   /** I passi di un subagent o di un agente di workflow: dalla memoria se sta lavorando in questa chat, altrimenti dal suo registro. */
   agente(idSessione: string, rif: RifAgenteChat, origine?: OrigineChat): VoceChat[];
+  /** Ciò che Claude Code ha salvato di una corsa di workflow; null se il file non c'è (ancora) o non si legge. */
+  workflow(idSessione: string, idCorsa: string, origine?: OrigineChat): DettaglioWorkflowChat | null;
   /** padre: vuoto per la conversazione; altrimenti lo strumento che ha lanciato il subagent di cui la voce è un passo (arrivano solo quelli dell'ultimo subagent chiesto con agente). */
   suVoce(ascoltatore: (idSessione: string, voce: VoceChat, padre: string) => void): void;
   suStato(ascoltatore: (idSessione: string, stato: StatoChat) => void): void;

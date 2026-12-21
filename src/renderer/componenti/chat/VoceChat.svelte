@@ -7,13 +7,16 @@
   import { rispostaInMarkdown } from '../../chatScrittura';
   import DettaglioChat from './DettaglioChat.svelte';
   import AttivitaChat from './AttivitaChat.svelte';
+  import TestoConLink from '../TestoConLink.svelte';
 
   /**
    * Una voce della conversazione. Ciò che scrivi tu sta in un riquadro; ciò che fa Claude (testo, strumenti, domande, piani)
    * è una fila di passi con un segno a sinistra, e il colore del segno dice com'è andato il passo.
    * Le richieste che aspettano una risposta non passano di qui: stanno sopra il campo dove si scrive.
    */
-  let { voce, cartella = '', apri, breve = false, sospeso = false, uscitaSfondo }: {
+  let { voce, cartella = '', apri, apriWorkflow, breve = false, sospeso = false, uscitaSfondo }: {
+    /** Apre la pagina di un workflow (fasi, agenti, registro, risultato). */
+    apriWorkflow?: (idStrumento: string, idCorsa: string, nome: string) => void;
     voce: VoceChatDto;
     /** La cartella della sessione: i percorsi lì dentro si dicono da lì in giù. */
     cartella?: string;
@@ -83,7 +86,7 @@
   <div class="passo {passo}">
     <span class="segno" aria-hidden="true"></span>
     <div class="corpo">
-      {#if voce.attivita}<AttivitaChat {voce} attivita={voce.attivita} {apri} />{:else}
+      {#if voce.attivita}<AttivitaChat {voce} attivita={voce.attivita} {apri} {apriWorkflow} />{:else}
       <button class="testa" aria-expanded={mostra} title={t('chat:strumento.dettagli', { nome: voce.nome })} onclick={() => (aperto = !aperto)}>
         <span class="nome">{voce.nome}</span>
         {#if descrizione}<span class="sintesi">{descrizione}</span>
@@ -102,18 +105,18 @@
                   {:else if scrittoSfondo === undefined}<span class="niente">{t('chat:sfondo.leggo')}</span>
                   {:else if scrittoSfondo === null}<span class="niente">{t('chat:sfondo.persa')}</span>
                   {:else if !scrittoSfondo.trim()}<span class="niente">{t('chat:sfondo.nessunaUscita')}</span>
-                  {:else}<pre>{scrittoSfondo}</pre>{/if}
+                  {:else}<pre><TestoConLink testo={scrittoSfondo} /></pre>{/if}
                 </div>
               {/if}
             {:else if voce.stato !== 'in-corso' && (voce.uscita || voce.stato !== 'fermato')}
-              <div class="io"><span class="lato">{t('chat:strumento.uscita')}</span>{#if voce.uscita}<pre class:stretta={!tutto && lunga(voce.uscita)}>{voce.uscita}</pre>{:else}<span class="niente">{t('chat:strumento.nessunRisultato')}</span>{/if}</div>
+              <div class="io"><span class="lato">{t('chat:strumento.uscita')}</span>{#if voce.uscita}<pre class:stretta={!tutto && lunga(voce.uscita)}><TestoConLink testo={voce.uscita} /></pre>{:else}<span class="niente">{t('chat:strumento.nessunRisultato')}</span>{/if}</div>
             {/if}
           </div>
           {#if lunga(voce.uscita)}<button class="piu" onclick={() => (tutto = !tutto)}>{tutto ? t('chat:mostraMeno') : t('chat:mostraTutto')}</button>{/if}
         {:else}
           <DettaglioChat dettaglio={voce.dettaglio} conFile={false} />
           {#if voce.uscita && (voce.dettaglio.tipo === 'json' || voce.stato === 'errore')}
-            <pre class="uscita" class:stretta={!tutto && lunga(voce.uscita)}>{voce.uscita}</pre>
+            <pre class="uscita" class:stretta={!tutto && lunga(voce.uscita)}><TestoConLink testo={voce.uscita} /></pre>
             {#if lunga(voce.uscita)}<button class="piu" onclick={() => (tutto = !tutto)}>{tutto ? t('chat:mostraMeno') : t('chat:mostraTutto')}</button>{/if}
           {/if}
         {/if}

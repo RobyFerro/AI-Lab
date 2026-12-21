@@ -45,6 +45,13 @@ const MIGRAZIONI: readonly string[] = [
    alter table sessioni add column ambiente text not null default '';`,
   `alter table sessioni add column interfaccia text not null default '';`,
   `alter table sessioni add column nome_automatico integer not null default 0;`,
+  `create table estensioni(
+     id text primary key,
+     accesa integer not null default 1,
+     fidata integer not null default 0);
+   create table estensioni_sviluppo(
+     cartella text primary key,
+     aggiunta_il text not null);`,
 ];
 
 /** Apre (o crea) il database di AI Lab e applica le migrazioni mancanti, in ordine. */

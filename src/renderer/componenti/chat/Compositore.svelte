@@ -4,6 +4,8 @@
   import { comandoInScrittura, filtraComandi, menzione, modalitaOfferte } from '../../chatScrittura';
   import { eImmagine, preparaImmagine } from '../../immaginiChat';
   import { t } from '../../i18n.svelte';
+  import { ui } from '../../stato.svelte';
+  import { chiediAMargine } from '../../margine.svelte';
   import Icona from '../Icona.svelte';
   import ComandiSfondoChat from './ComandiSfondoChat.svelte';
   import ServerMcpChat from './ServerMcpChat.svelte';
@@ -44,7 +46,9 @@
   let pannello = $state(false);
 
   const cerca = $derived(comandoInScrittura(testo));
-  const proposte = $derived(cerca === null || menuChiuso ? [] : filtraComandi(comandi, cerca));
+  /** /btw lo serve AI Lab (Claude Code non lo offre in questo modo): si aggiunge ai comandi, se Claude Code non lo dice già. */
+  const conMargine = $derived(comandi.some((c) => c.nome === 'btw') ? comandi : [{ nome: 'btw', descrizione: t('chat:margine.comando'), argomenti: t('chat:margine.argomenti'), alias: [] }, ...comandi]);
+  const proposte = $derived(cerca === null || menuChiuso ? [] : filtraComandi(conMargine, cerca));
   const inPreparazione = $derived(allegati.some((a) => !a.pronta));
   const siPuoInviare = $derived((!!testo.trim() || allegati.length > 0) && !inPreparazione);
   const modalita = $derived(info?.modalita ? modalitaOfferte(info, MODALITA_CHAT) : []);
@@ -149,6 +153,9 @@
     if (!siPuoInviare) return;
     // /mcp da solo, nel terminale, apre l'elenco dei server: qui apre il pannello (in -p Claude Code ne darebbe solo il conto).
     if (/^\/mcp\s*$/.test(testo.trim()) && !allegati.length) { testo = ''; mcpAperto = true; pannello = false; void tick().then(adatta); return; }
+    // /btw domanda: va a margine, non nella conversazione (anche mentre Claude lavora). Da solo apre il pannello.
+    const btw = /^\/btw(?:\s+([\s\S]*))?$/.exec(testo.trim());
+    if (btw && !allegati.length) { testo = ''; ui.destro = 'margine'; if (btw[1]?.trim()) chiediAMargine(sessione.id, btw[1]); void tick().then(adatta); return; }
     const x = testo, a = allegati;
     testo = '';
     allegati = [];

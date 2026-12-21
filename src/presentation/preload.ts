@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { Canali, type AdeApi, type SessioneDto, type StatoBrowserDto, type StatoAggiornamentoDto, type InfoChatDto, type StatoChatDto, type VoceChatDto } from './contracts/api';
+import { Canali, type AdeApi, type SessioneDto, type StatoBrowserDto, type StatoAggiornamentoDto, type InfoChatDto, type StatoChatDto, type VoceChatDto, type EventoEstensioniDto } from './contracts/api';
 
 function ascolta<T extends unknown[]>(canale: string, a: (...x: T) => void): () => void {
   const f = (_e: unknown, ...x: unknown[]) => a(...(x as T));
@@ -54,6 +54,13 @@ const api: AdeApi = {
     progetto: (idProgetto, giorno) => ipcRenderer.invoke(Canali.consumiProgetto, idProgetto, giorno),
     attivita: (idProgetto, giorno) => ipcRenderer.invoke(Canali.consumiAttivita, idProgetto, giorno),
   },
+  note: {
+    elenco: (idProgetto) => ipcRenderer.invoke(Canali.noteElenco, idProgetto),
+    leggi: (idProgetto, nome) => ipcRenderer.invoke(Canali.noteLeggi, idProgetto, nome),
+    crea: (idProgetto, titolo) => ipcRenderer.invoke(Canali.noteCrea, idProgetto, titolo),
+    salva: (idProgetto, nome, testo, versione) => ipcRenderer.invoke(Canali.noteSalva, idProgetto, nome, testo, versione),
+    elimina: (idProgetto, nome) => ipcRenderer.invoke(Canali.noteElimina, idProgetto, nome),
+  },
   file: {
     albero: (id, sotto) => ipcRenderer.invoke(Canali.fileAlbero, id, sotto),
     contenuto: (id, percorso, dallaRadice) => ipcRenderer.invoke(Canali.fileContenuto, id, percorso, dallaRadice),
@@ -74,7 +81,7 @@ const api: AdeApi = {
   },
   sistema: {
     linguaIniziale: process.argv.find((a) => a.startsWith('--ailab-lingua='))?.slice('--ailab-lingua='.length) ?? 'it',
-    scegliCartella: () => ipcRenderer.invoke(Canali.sistemaScegliCartella),
+    scegliCartella: (titolo) => ipcRenderer.invoke(Canali.sistemaScegliCartella, titolo),
     scegliProgramma: (titolo) => ipcRenderer.invoke(Canali.sistemaScegliProgramma, titolo),
     versione: () => ipcRenderer.invoke(Canali.sistemaVersione),
     salvaImmagine: (dati, tipo) => ipcRenderer.invoke(Canali.sistemaSalvaImmagine, dati, tipo),
@@ -83,8 +90,22 @@ const api: AdeApi = {
     finestra: (comando) => ipcRenderer.send(Canali.finestraComando, comando),
     riprendiFuoco: () => ipcRenderer.send(Canali.finestraFuoco),
     suMassimizzata: (a) => ascolta<[boolean]>(Canali.finestraMassimizzata, a),
-    suChiusuraRichiesta: (a) => ascolta<[boolean]>(Canali.finestraChiusuraRichiesta, a),
+    suChiusuraRichiesta: (a) => ascolta<[number, number]>(Canali.finestraChiusuraRichiesta, a),
     nonSalvati: (quanti) => ipcRenderer.send(Canali.finestraNonSalvati, quanti),
+    stacca: (id) => ipcRenderer.send(Canali.finestraStacca, id),
+    riporta: (id) => ipcRenderer.send(Canali.finestraRiporta, id),
+    suSessioneTornata: (a) => ascolta<[string]>(Canali.finestraSessioneTornata, a),
+  },
+  estensioni: {
+    elenco: () => ipcRenderer.invoke(Canali.estensioniElenco),
+    carica: (cartella) => ipcRenderer.invoke(Canali.estensioniCarica, cartella),
+    imposta: (id, scelta) => ipcRenderer.invoke(Canali.estensioniImposta, id, scelta),
+    togli: (cartella) => ipcRenderer.invoke(Canali.estensioniTogli, cartella),
+    riavvia: () => ipcRenderer.invoke(Canali.estensioniRiavvia),
+    stato: () => ipcRenderer.invoke(Canali.estensioniStato),
+    esegui: (comando) => ipcRenderer.invoke(Canali.estensioniEsegui, comando),
+    rispondi: (richiesta, valore) => ipcRenderer.send(Canali.estensioniRispondi, richiesta, valore),
+    suEvento: (a) => ascolta<[EventoEstensioniDto]>(Canali.estensioniEvento, a),
   },
   aggiornamenti: {
     leggi: () => ipcRenderer.invoke(Canali.aggiornamentiLeggi),
@@ -109,6 +130,8 @@ const api: AdeApi = {
     uscitaComando: (id, idComando) => ipcRenderer.invoke(Canali.chatUscitaComando, id, idComando),
     mcp: (id) => ipcRenderer.invoke(Canali.chatMcp, id),
     agisciMcp: (id, nome, azione) => ipcRenderer.invoke(Canali.chatAgisciMcp, id, nome, azione),
+    aMargine: (id, domanda, storia) => ipcRenderer.invoke(Canali.chatMargine, id, domanda, storia),
+    workflow: (id, idCorsa) => ipcRenderer.invoke(Canali.chatWorkflow, id, idCorsa),
     rispondi: (id, idVoce, risposta) => ipcRenderer.send(Canali.chatRispondi, id, idVoce, risposta),
     ferma: (id) => ipcRenderer.send(Canali.chatFerma, id),
     storico: (id) => ipcRenderer.invoke(Canali.chatStorico, id),

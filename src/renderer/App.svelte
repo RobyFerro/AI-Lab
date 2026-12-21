@@ -14,11 +14,16 @@
   import Icona from './componenti/Icona.svelte';
   import IconaStato from './componenti/IconaStato.svelte';
   import Palette from './componenti/Palette.svelte';
+  import RichiesteEstensioni from './componenti/RichiesteEstensioni.svelte';
+  import type { VoceStatoDto } from '../presentation/contracts/api';
+  import { eseguiComandoEstensione, estensioni, seguiEstensioni } from './estensioni.svelte';
   import PannelloReport from './componenti/PannelloReport.svelte';
   import PannelloFile from './componenti/PannelloFile.svelte';
   import PannelloCommit from './componenti/PannelloCommit.svelte';
   import PannelloSfondo from './componenti/PannelloSfondo.svelte';
   import PannelloNote from './componenti/PannelloNote.svelte';
+  import PannelloMargine from './componenti/PannelloMargine.svelte';
+  import { margine } from './margine.svelte';
   import PannelloCronologia from './componenti/PannelloCronologia.svelte';
   import VistaFile from './componenti/VistaFile.svelte';
   import DialogoAmbiente from './componenti/DialogoAmbiente.svelte';
@@ -36,7 +41,7 @@
   import Chat from './componenti/Chat.svelte';
   import PannelloBrowser from './componenti/PannelloBrowser.svelte';
   import { misure } from './misure.svelte';
-  import { aggiornamento, chiediAggiornamento, sfondoChat, agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive, inChat, infoChat } from './stato.svelte';
+  import { aggiornamento, chiediAggiornamento, sfondoChat, agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, noteNonSalvate, puoAffiancare, spostaSessione, spostaFile, spostaDiUno, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive, inChat, infoChat, SOLO, staccaSessione, svuotaNote } from './stato.svelte';
   import TesseraAgente from './componenti/TesseraAgente.svelte';
   import { percento, token, trascorso } from './formati';
   import { t } from './i18n.svelte';
@@ -60,11 +65,31 @@
   const modelloInUso = $derived((attiva && chatViva ? infoChat.di[attiva.id]?.nomeModello : '') || report?.modello || '');
 
   /** Quanti lavori in background hanno le sessioni vive: il numero sul tasto del pannello. */
-  const quantiSfondo = $derived(ui.sessioni.filter((s) => eViva(s)).reduce((n, s) => n + (sfondoChat.di[s.id] ? sfondoChat.di[s.id].comandi.length + sfondoChat.di[s.id].agenti : 0), 0));
-  function destro(p: 'report' | 'file' | 'commit' | 'sfondo' | 'note') { ui.destro = ui.destro === p ? null : p; }
+  /** Le domande a margine della sessione in vista che aspettano risposta: si vedono anche a pannello chiuso. */
+  const inAttesaMargine = $derived(attiva ? (margine.di[attiva.id] ?? []).filter((v) => v.stato === 'attesa').length : 0);
+  // Come il pannello: i lavori in background della sessione attiva.
+  const quantiSfondo = $derived.by(() => { const s = attiva, l = s && eViva(s) ? sfondoChat.di[s.id] : undefined; return l ? l.comandi.length + l.agenti : 0; });
+  function destro(p: NonNullable<typeof ui.destro>) { ui.destro = ui.destro === p ? null : p; }
   const fileAttivo = $derived(ui.fileAperti.find((f) => f.chiave === ui.fileAttivo));
   // Il processo principale chiede conferma alla chiusura anche se ci sono file non salvati.
-  $effect(() => window.ade.sistema.nonSalvati(ui.fileAperti.filter((f) => f.sporco).length));
+  $effect(() => window.ade.sistema.nonSalvati(ui.fileAperti.filter((f) => f.sporco).length + noteNonSalvate.n));
+
+  /** Alla richiesta di chiusura: prima si salvano le note in sospeso; se poi non resta nulla da perdere, si chiude senza chiedere. */
+  let altreNonSalvate = $state(0);
+  async function chiusuraRichiesta(altre: number, vive: number) {
+    const note = svuotaNote.f ? await svuotaNote.f() : noteNonSalvate.n;
+    if (!vive && !altre && !note && !ui.fileAperti.some((f) => f.sporco)) { window.ade.sistema.finestra('chiudi-confermato'); return; }
+    altreNonSalvate = altre;
+    ui.dialogo = { tipo: 'chiusura' };
+  }
+
+  // La finestra staccata si chiude da sé se la sua sessione sparisce o viene archiviata.
+  let caricate = $state(false);
+  $effect(() => {
+    if (!SOLO || !caricate) return;
+    const s = ui.sessioni.find((x) => x.id === SOLO);
+    if (!s || s.archiviata) window.ade.sistema.finestra('chiudi');
+  });
 
   function vaiAllaPrima() { const s = attese[0]; if (s) apri(s.id); }
 
@@ -95,6 +120,8 @@
     if (e.key === 'F6' && !e.ctrlKey && !e.altKey) { e.preventDefault(); e.stopPropagation(); cambiaPannello(e.shiftKey); return; }
     altoSolo = e.key === 'Alt';
     if (e.ctrlKey && e.altKey && k === 's') { e.preventDefault(); ui.dialogo = { tipo: 'preferenze' }; return; }
+    // La finestra staccata mostra una sessione sola: niente altre sessioni, progetti nuovi, albero, divisione né browser.
+    if (SOLO && ((e.ctrlKey && e.shiftKey && ['a', 'p', 'o', 'n', 'b'].includes(k)) || (e.altKey && !e.ctrlKey && e.key === '1') || (e.ctrlKey && e.key === '\\'))) { e.preventDefault(); return; }
     if (e.ctrlKey && e.shiftKey && k === 'a') { e.preventDefault(); vaiAllaPrima(); }
     else if (e.ctrlKey && e.shiftKey && k === 'p') { e.preventDefault(); palette = true; }
     else if (e.ctrlKey && e.shiftKey && k === 'o') { e.preventDefault(); ui.dialogo = { tipo: 'progetto' }; }
@@ -105,13 +132,20 @@
     else if (e.altKey && !e.ctrlKey && e.key === '2') { e.preventDefault(); destro('file'); }
     else if (e.altKey && !e.ctrlKey && e.key === '9') { e.preventDefault(); ui.cronologia = !ui.cronologia; }
     else if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === '\\') { e.preventDefault(); dividi(); }
-    else if (e.ctrlKey && e.shiftKey && k === 'b' && attiva) { e.preventDefault(); browser.aperti[attiva.id] = !browser.aperti[attiva.id]; }
+    else if (e.ctrlKey && e.shiftKey && !e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
+      // Sposta di un posto la scheda in primo piano (come in VS Code). Fermato qui: il terminale scorrerebbe di una pagina.
+      e.preventDefault(); e.stopPropagation();
+      const verso = e.key === 'PageUp' ? -1 : 1;
+      if (ui.fileAttivo) spostaDiUno('file', ui.fileAttivo, verso);
+      else if (ui.attiva && ui.vista.tipo !== 'progetto') spostaDiUno('sessione', ui.attiva, verso);
+    }
+    else if (e.ctrlKey && e.shiftKey && k === 'b' && attiva && !ui.staccate[attiva.id]) { e.preventDefault(); browser.aperti[attiva.id] = !browser.aperti[attiva.id]; }
     else if (e.ctrlKey && !e.shiftKey && k === 'k' && !(e.target instanceof Element && e.target.closest('.xterm'))) { e.preventDefault(); destro('commit'); }
     else if (e.key === 'Escape' && ui.notificheAperte) ui.notificheAperte = false;
   }
 
   onMount(() => {
-    void carica().then(() => { ripristinaSchede(); return caricaConsumi(); });
+    void carica().then(() => { ripristinaSchede(); caricate = true; return caricaConsumi(); });
     // Il browser della sessione è una vista nativa: se ha preso la tastiera, un clic su AI Lab la riprende.
     const suPremi = () => { if (!document.hasFocus()) window.ade.sistema.riprendiFuoco(); };
     window.addEventListener('pointerdown', suPremi, true);
@@ -120,13 +154,15 @@
       window.ade.sessioni.suCambio((s) => { aggiornaSessione(s); void caricaCopie(); }),
       window.ade.sessioni.suVai((id) => apri(id)),
       window.ade.sistema.suMassimizzata((m) => (ui.massimizzata = m)),
-      window.ade.sistema.suChiusuraRichiesta(() => (ui.dialogo = { tipo: 'chiusura' })),
+      window.ade.sistema.suChiusuraRichiesta((altre, vive) => void chiusuraRichiesta(altre, vive)),
+      window.ade.sistema.suSessioneTornata((id) => { delete ui.staccate[id]; }),
       window.ade.browser.suStato((id, s) => (browser.stati[id] = s)),
       window.ade.browser.suRichiesta((id) => (browser.aperti[id] = true)),
       window.ade.aggiornamenti.suStato((s) => (aggiornamento.stato = s)),
       window.ade.chat.suStato((id, s) => { if (s.comandi.length || s.inSfondo) sfondoChat.di[id] = { comandi: [...s.comandi], agenti: s.inSfondo }; else delete sfondoChat.di[id]; }),
     ];
     void window.ade.aggiornamenti.leggi().then((s) => (aggiornamento.stato ??= s));
+    via.push(seguiEstensioni());
     const orologio = setInterval(() => (ui.adesso = Date.now()), 15_000);
     const consumi = setInterval(() => void caricaConsumi(), 4_000);
     const copie = setInterval(() => void caricaCopie(), 15_000);
@@ -141,6 +177,8 @@
   $effect(() => { void ui.attiva; ui.report = null; void caricaConsumi(); });
 
   // Vista divisa. Aprire una sessione che non è nei pannelli la mette al posto di quella attiva (come un gruppo di VS Code).
+  // Le voci delle estensioni nella barra di stato: priorità più alta più a sinistra, come in VS Code.
+  const vociEstensioni = (lato: VoceStatoDto['allineamento']) => estensioni.voci.filter((v) => v.allineamento === lato).sort((a, b) => b.priorita - a.priorita);
   const diviso = $derived(divisione.pannelli.length >= 2);
   let pannelloFocale = 0;
   $effect(() => {
@@ -219,6 +257,75 @@
     else if (e.key === 'Tab') { e.preventDefault(); menuSchede = null; }
   }
 
+  // Riordino col trascinamento. Il tipo è proprio: chat e terminale accettano solo «Files», quindi non lo scambiano per un allegato.
+  const TIPO_SCHEDA = 'application/x-ailab-scheda';
+  const LATI = ['sinistra', 'destra'] as const;
+  type TipoScheda = 'sessione' | 'file';
+  let trascinata = $state<{ tipo: TipoScheda; chiave: string; nome: string } | null>(null);
+  let mira = $state<{ chiave: string; dopo: boolean } | null>(null);
+  let latoRilascio = $state<'sinistra' | 'destra' | null>(null);
+  let avvioTrascina: ReturnType<typeof setTimeout> | undefined;
+  function iniziaTrascina(e: DragEvent, tipo: TipoScheda, chiave: string, nome: string) {
+    if (!e.dataTransfer) return;
+    e.dataTransfer.setData(TIPO_SCHEDA, chiave);
+    e.dataTransfer.effectAllowed = 'move';
+    // Dopo l'avvio: cambiare la pagina dentro dragstart può far annullare il trascinamento a Chromium.
+    clearTimeout(avvioTrascina);
+    avvioTrascina = setTimeout(() => (trascinata = { tipo, chiave, nome }));
+  }
+  const mia = (e: DragEvent) => !!e.dataTransfer?.types.includes(TIPO_SCHEDA);
+  function sopraScheda(e: DragEvent, tipo: TipoScheda, chiave: string) {
+    if (!trascinata || trascinata.tipo !== tipo || !mia(e)) return;
+    e.preventDefault(); e.dataTransfer!.dropEffect = 'move';
+    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    mira = { chiave, dopo: e.clientX > r.left + r.width / 2 };
+  }
+  function rilasciaScheda(e: DragEvent, tipo: TipoScheda, chiave: string) {
+    if (!trascinata || trascinata.tipo !== tipo || !mira || !mia(e)) return;
+    e.preventDefault();
+    const fila = tipo === 'sessione' ? ui.aperte : ui.fileAperti.map((f) => f.chiave);
+    const i = fila.indexOf(chiave);
+    if (i >= 0) { const a = i + (mira.dopo ? 1 : 0); if (tipo === 'sessione') spostaSessione(trascinata.chiave, a); else spostaFile(trascinata.chiave, a); }
+    fineTrascina();
+  }
+  function sopraLato(e: DragEvent, lato: 'sinistra' | 'destra') {
+    if (trascinata?.tipo !== 'sessione' || !mia(e)) return;
+    e.preventDefault(); e.dataTransfer!.dropEffect = 'move';
+    latoRilascio = lato;
+  }
+  function rilasciaLato(e: DragEvent, lato: 'sinistra' | 'destra') {
+    if (trascinata?.tipo !== 'sessione' || !mia(e)) return;
+    e.preventDefault();
+    affianca(trascinata.chiave, lato);
+    fineTrascina();
+  }
+  function fineTrascina() { clearTimeout(avvioTrascina); trascinata = null; mira = null; latoRilascio = null; }
+
+  // Menu della scheda (tasto destro o tasto Menu): spostare, affiancare, chiudere.
+  let menuScheda = $state<{ tipo: TipoScheda; chiave: string; nome: string; x: number; y: number; ritorno: HTMLElement } | null>(null);
+  let menuSchedaEl = $state<HTMLDivElement>();
+  async function apriMenuScheda(e: MouseEvent, tipo: TipoScheda, chiave: string, nome: string) {
+    e.preventDefault();
+    if (SOLO) return;
+    const scheda = e.currentTarget as HTMLElement, ritorno = scheda.querySelector<HTMLElement>('[role="tab"]') ?? scheda;
+    let x = e.clientX, y = e.clientY;
+    // Dalla tastiera il menu arriva senza coordinate: si apre sotto la scheda.
+    if (!x && !y) { const r = scheda.getBoundingClientRect(); x = r.left; y = r.bottom + 2; }
+    menuScheda = { tipo, chiave, nome, x: Math.max(8, Math.min(x, window.innerWidth - 248)), y: Math.min(y, window.innerHeight - 220), ritorno };
+    await tick();
+    menuSchedaEl?.querySelector<HTMLElement>('button:not(:disabled)')?.focus();
+  }
+  function chiudiMenuScheda(rimetti = true) { const r = menuScheda?.ritorno; menuScheda = null; if (rimetti && r?.isConnected) r.focus(); }
+  function voceMenuScheda(fai: () => void) { fai(); chiudiMenuScheda(); }
+  function tastiMenuScheda(e: KeyboardEvent) {
+    const voci = [...(menuSchedaEl?.querySelectorAll<HTMLButtonElement>('button:not(:disabled)') ?? [])];
+    const i = voci.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === 'Escape') { e.preventDefault(); chiudiMenuScheda(); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); voci[(i + 1) % voci.length]?.focus(); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); voci[(i - 1 + voci.length) % voci.length]?.focus(); }
+    else if (e.key === 'Tab') { e.preventDefault(); chiudiMenuScheda(false); }
+  }
+
   function dividi() {
     if (diviso) { chiudiDivisione(); return; }
     const altra = aperte.find((s) => s.id !== ui.attiva);
@@ -230,6 +337,7 @@
   <BarraTitolo apriPalette={() => (palette = true)} />
 
   <div class="corpo">
+    {#if !SOLO}
     <nav class="striscia sx" aria-label={t('app:finestra.strisciaSinistra')}>
       <button class="strumento" class:premuto={ui.sinistro} aria-pressed={ui.sinistro} aria-label={t('app:finestra.progettiSessioni')} title={t('app:finestra.progettiSessioniTitolo')} onclick={() => (ui.sinistro = !ui.sinistro)}>
         <Icona nome="sessioni" dim={20} />
@@ -240,6 +348,7 @@
     </nav>
 
     {#if ui.sinistro}<AlberoProgetti /><Divisore nome="albero" etichetta={t('app:finestra.larghezzaAlbero')} />{/if}
+    {/if}
 
     <main class="centro" data-pannello>
       {#if ui.vista.tipo === 'progetto'}
@@ -272,7 +381,8 @@
           <div class="elenco" role="tablist" aria-label={t('app:schede.aperte')} bind:this={elencoSchede} onwheel={rotellaSchede} onscroll={misuraSchede}>
             {#each aperte as s (s.id)}
               {@const sel = ui.attiva === s.id && !ui.fileAttivo}
-              <div class="scheda" class:sel role="presentation">
+              <div class="scheda" class:sel role="presentation" draggable={!SOLO} class:trascinata={trascinata?.chiave === s.id} class:mira-prima={mira?.chiave === s.id && !mira.dopo && trascinata?.chiave !== s.id} class:mira-dopo={mira?.chiave === s.id && mira.dopo && trascinata?.chiave !== s.id}
+                ondragstart={(e) => iniziaTrascina(e, 'sessione', s.id, s.nome)} ondragover={(e) => sopraScheda(e, 'sessione', s.id)} ondrop={(e) => rilasciaScheda(e, 'sessione', s.id)} ondragend={fineTrascina} oncontextmenu={(e) => apriMenuScheda(e, 'sessione', s.id, s.nome)}>
                 <button role="tab" aria-selected={sel} title="{s.nome} — {etichettaStato(s.stato)}" onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }} onauxclick={(e) => { if (e.button === 1) { e.preventDefault(); chiudiScheda(s.id); } }} onclick={() => { ui.attiva = s.id; ui.fileAttivo = null; }}>
                   <IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span>
                 </button>
@@ -281,7 +391,8 @@
             {/each}
             {#each ui.fileAperti as f (f.chiave)}
               {@const sel = ui.fileAttivo === f.chiave}
-              <div class="scheda" class:sel role="presentation">
+              <div class="scheda" class:sel role="presentation" draggable={!SOLO} class:trascinata={trascinata?.chiave === f.chiave} class:mira-prima={mira?.chiave === f.chiave && !mira.dopo && trascinata?.chiave !== f.chiave} class:mira-dopo={mira?.chiave === f.chiave && mira.dopo && trascinata?.chiave !== f.chiave}
+                ondragstart={(e) => iniziaTrascina(e, 'file', f.chiave, nomeScheda(f))} ondragover={(e) => sopraScheda(e, 'file', f.chiave)} ondrop={(e) => rilasciaScheda(e, 'file', f.chiave)} ondragend={fineTrascina} oncontextmenu={(e) => apriMenuScheda(e, 'file', f.chiave, nomeScheda(f))}>
                 <button role="tab" aria-selected={sel} title={f.percorso} onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }} onauxclick={(e) => { if (e.button === 1) { e.preventDefault(); chiudiFile(f.chiave); } }} onclick={() => { ui.fileAttivo = f.chiave; ui.attiva = f.idSessione; }}>
                   <Icona nome="file" /><span class="tronca">{nomeScheda(f)}{#if cartellaScheda(f)}<span class="cartella-scheda"> · {cartellaScheda(f)}</span>{/if}</span>{#if f.sporco}<span class="sporco" title={t('app:schede.modificheNonSalvate')} aria-label={t('app:schede.modificheNonSalvateEtichetta')}>●</span>{/if}
                 </button>
@@ -297,8 +408,10 @@
               {#if diviso}
                 <button class="icona" aria-label={divisione.verso === 'colonne' ? t('app:schede.disponiRighe') : t('app:schede.disponiColonne')} title={divisione.verso === 'colonne' ? t('app:schede.disponiRigheTitolo') : t('app:schede.disponiColonneTitolo')} onclick={() => (divisione.verso = divisione.verso === 'colonne' ? 'righe' : 'colonne')}><span style:display="flex" style:transform={divisione.verso === 'colonne' ? 'rotate(90deg)' : ''}><Icona nome="affianca" /></span></button>
               {/if}
+              {#if !SOLO && !ui.staccate[attiva.id]}
               <button class="icona" class:attivo={diviso} aria-pressed={diviso} disabled={!diviso && aperte.length < 2} aria-label={diviso ? t('app:schede.chiudiDivisa') : t('app:schede.dividi')} title={diviso ? t('app:schede.chiudiDivisaTitolo') : aperte.length < 2 ? t('app:schede.dividiNonPossibile') : t('app:schede.dividiTitolo')} onclick={dividi}><Icona nome="affianca" /></button>
               <button class="icona" class:attivo={browser.aperti[attiva.id]} aria-pressed={!!browser.aperti[attiva.id]} aria-label={t('app:schede.browser')} title={t('app:schede.browserTitolo')} onclick={() => (browser.aperti[attiva.id] = !browser.aperti[attiva.id])}><Icona nome="globo" /></button>
+              {/if}
               {#if eViva(attiva)}
                 <button class="icona" aria-label={t('app:schede.interrompi')} title={t('app:schede.interrompi')} onclick={() => (ui.dialogo = { tipo: 'interrompi', idSessione: attiva.id })}><Icona nome="ferma" /></button>
               {/if}
@@ -311,6 +424,14 @@
           <div class="banner errore" role="note"><IconaStato stato="errore" /><span>{t('app:banner.errore')}</span></div>
         {/if}
         <div class="terminali" class:nascosto={ui.vista.tipo === 'progetto'} bind:this={areaTerminali}>
+          {#if trascinata?.tipo === 'sessione' && !fileAttivo && ui.vista.tipo !== 'progetto' && puoAffiancare(trascinata.chiave)}
+            <!-- Rilasciando una scheda di sessione su un lato dell'area la si affianca da quella parte. -->
+            {#each LATI as lato (lato)}
+              <div class="zona-affianca {lato}" class:mira={latoRilascio === lato} role="region" aria-label={t('app:schede.rilascia', { nome: trascinata.nome })} ondragover={(e) => sopraLato(e, lato)} ondragleave={() => { if (latoRilascio === lato) latoRilascio = null; }} ondrop={(e) => rilasciaLato(e, lato)}>
+                {#if latoRilascio === lato}<span>{lato === 'sinistra' ? t('app:schede.affiancaSinistra') : t('app:schede.affiancaDestra')}</span>{/if}
+              </div>
+            {/each}
+          {/if}
           <!-- Ogni terminale resta sempre lo stesso: nella vista divisa cambia solo dove sta, così non si perde ciò che mostra. -->
           {#each aperte as s (s.id)}
             {@const i = divisione.pannelli.indexOf(s.id)}
@@ -327,7 +448,16 @@
                 </div>
               {/if}
               <div class="corpo-slot">
-                <div class="posto-terminale">{#if inChat(s)}<Chat sessione={s} visibile={!fileAttivo && (inDivisione || (!diviso && ui.attiva === s.id))} attivo={ui.attiva === s.id && !fileAttivo} />{:else}<Terminale sessione={s} visibile={!fileAttivo && (inDivisione || (!diviso && ui.attiva === s.id))} attivo={ui.attiva === s.id && !fileAttivo} />{/if}</div>
+                <div class="posto-terminale">{#if ui.staccate[s.id]}
+                  <div class="staccata">
+                    <h3>{t('app:staccata.titolo', { nome: s.nome })}</h3>
+                    <p class="secondario">{t('app:staccata.testo')}</p>
+                    <div class="bottoni">
+                      <button class="btn primario" onclick={() => window.ade.sistema.stacca(s.id)}>{t('app:staccata.mostra')}</button>
+                      <button class="btn" onclick={() => window.ade.sistema.riporta(s.id)}>{t('app:staccata.riporta')}</button>
+                    </div>
+                  </div>
+                {:else if inChat(s)}<Chat sessione={s} visibile={!fileAttivo && (inDivisione || (!diviso && ui.attiva === s.id))} attivo={ui.attiva === s.id && !fileAttivo} />{:else}<Terminale sessione={s} visibile={!fileAttivo && (inDivisione || (!diviso && ui.attiva === s.id))} attivo={ui.attiva === s.id && !fileAttivo} />{/if}</div>
                 {#if browser.aperti[s.id]}
                   <Divisore nome="browser" verso={-1} etichetta={t('app:finestra.larghezzaBrowser')} />
                   <div class="posto-browser" style:width="min({misure.browser}px, 75%)"><PannelloBrowser sessione={s} visibile={visto} /></div>
@@ -360,7 +490,7 @@
 
     {#if ui.vista.tipo === 'sessioni'}
       {#if ui.destro}<Divisore nome="destro" verso={-1} etichetta={t('app:finestra.larghezzaDestro')} />{/if}
-      {#if ui.destro === 'report'}<PannelloReport />{:else if ui.destro === 'file'}<PannelloFile />{:else if ui.destro === 'commit'}<PannelloCommit />{:else if ui.destro === 'sfondo'}<PannelloSfondo />{:else if ui.destro === 'note'}<PannelloNote />{/if}
+      {#if ui.destro === 'report'}<PannelloReport />{:else if ui.destro === 'file'}<PannelloFile />{:else if ui.destro === 'commit'}<PannelloCommit />{:else if ui.destro === 'sfondo'}<PannelloSfondo />{:else if ui.destro === 'note'}<PannelloNote />{:else if ui.destro === 'margine'}<PannelloMargine />{/if}
     {/if}
 
     <nav class="striscia dx" aria-label={t('app:finestra.strisciaDestra')}>
@@ -369,11 +499,12 @@
       <button class="strumento" class:premuto={ui.destro === 'commit'} aria-pressed={ui.destro === 'commit'} aria-label={t('app:finestra.commit')} title={t('app:finestra.commitTitolo')} onclick={() => destro('commit')}><Icona nome="commit" dim={20} /></button>
       <button class="strumento" class:premuto={ui.destro === 'sfondo'} aria-pressed={ui.destro === 'sfondo'} aria-label={quantiSfondo ? t('app:finestra.sfondo') + ' (' + quantiSfondo + ')' : t('app:finestra.sfondo')} title={t('app:finestra.sfondoTitolo')} onclick={() => destro('sfondo')}><Icona nome="sfondo" dim={20} />{#if quantiSfondo}<span class="pallino" aria-hidden="true">{quantiSfondo}</span>{/if}</button>
       <button class="strumento" class:premuto={ui.destro === 'note'} aria-pressed={ui.destro === 'note'} aria-label={t('app:finestra.note')} title={t('app:finestra.noteTitolo')} onclick={() => destro('note')}><Icona nome="nota" dim={20} /></button>
+      <button class="strumento" class:premuto={ui.destro === 'margine'} aria-pressed={ui.destro === 'margine'} aria-label={t('app:finestra.margine')} title={t('app:finestra.margineTitolo')} onclick={() => destro('margine')}><Icona nome="margine" dim={20} />{#if inAttesaMargine}<span class="pallino" aria-hidden="true">{inAttesaMargine}</span>{/if}</button>
     </nav>
   </div>
 
   <footer class="barra">
-    <div class="contatori">
+    <div class="contatori" class:nascosto={!!SOLO}>
       {#if attese.length}
         <button title={t('app:barraStato.vaiAttesa')} onclick={() => prossimaIn('ti-aspetta')}><IconaStato stato="ti-aspetta" />{trascorso(attese[0]!.statoDal, ui.adesso) === t('formati.ora') ? t('app:barraStato.attesePoco', { count: attese.length }) : t('app:barraStato.attese', { count: attese.length, tempo: trascorso(attese[0]!.statoDal, ui.adesso) })}</button>
       {/if}
@@ -384,7 +515,9 @@
         <button title={t('app:barraStato.vaiErrore')} onclick={() => prossimaIn('errore')}><IconaStato stato="errore" />{t('app:barraStato.errori', { count: errori.length })}</button>
       {/if}
     </div>
+    {#each vociEstensioni('sinistra') as v (v.chiave)}{@render voceEstensione(v)}{/each}
     <span class="spazio"></span>
+    {#each vociEstensioni('destra') as v (v.chiave)}{@render voceEstensione(v)}{/each}
     {#if aggiornamento.stato?.fase === 'pronto'}
       <button class="aggiorna" title={t('app:aggiornamento.prontoTitolo')} onclick={chiediAggiornamento}><Icona nome="scarica" />{t('app:aggiornamento.pronto', { versione: aggiornamento.stato.versione })}</button>
     {:else if aggiornamento.stato?.fase === 'scarico'}
@@ -400,7 +533,7 @@
   </footer>
 </div>
 
-{#if fumetto && fumetto.stato === 'ti-aspetta'}
+{#if !SOLO && fumetto && fumetto.stato === 'ti-aspetta'}
   <div class="fumetto" role="group" aria-label={t('app:fumetto.etichetta')}>
     <span class="ic"><IconaStato stato="ti-aspetta" /></span>
     <div class="testo">
@@ -412,7 +545,13 @@
   </div>
 {/if}
 
-{#if palette}<Palette chiudi={() => (palette = false)} />{/if}
+{#snippet voceEstensione(v: VoceStatoDto)}
+  {#if v.comando}<button class="voce" title={v.suggerimento} onclick={() => void eseguiComandoEstensione(v.comando)}>{v.testo}</button>
+  {:else}<span class="voce" title={v.suggerimento}>{v.testo}</span>{/if}
+{/snippet}
+
+{#if palette && !SOLO}<Palette chiudi={() => (palette = false)} />{/if}
+<RichiesteEstensioni />
 
 {#if ui.dialogo?.tipo === 'progetto'}
   <DialogoProgetto />
@@ -445,11 +584,33 @@
 {:else if ui.dialogo?.tipo === 'ripristina'}
   <DialogoRipristina />
 {:else if ui.dialogo?.tipo === 'chiusura'}
-  <DialogoChiusura />
+  <DialogoChiusura altre={altreNonSalvate} />
 {:else if ui.dialogo?.tipo === 'togli-progetto'}
   <DialogoTogliProgetto idProgetto={ui.dialogo.idProgetto} />
 {:else if ui.dialogo?.tipo === 'rimuovi-worktree'}
   <DialogoRimuoviWorktree idProgetto={ui.dialogo.idProgetto} percorso={ui.dialogo.percorso} />
+{/if}
+
+{#if menuScheda}
+  {@const m = menuScheda}
+  {@const fila = m.tipo === 'sessione' ? ui.aperte : ui.fileAperti.map((f) => f.chiave)}
+  {@const i = fila.indexOf(m.chiave)}
+  {@const affiancabile = m.tipo === 'sessione' && puoAffiancare(m.chiave)}
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="cattura" onpointerdown={() => chiudiMenuScheda(false)} oncontextmenu={(e) => { e.preventDefault(); chiudiMenuScheda(false); }}></div>
+  <div class="menu-schede" role="menu" tabindex="-1" aria-label={t('app:schede.menuScheda', { nome: m.nome })} style:top="{m.y}px" style:left="{m.x}px" bind:this={menuSchedaEl} onkeydown={tastiMenuScheda}>
+    <button role="menuitem" disabled={i <= 0} onclick={() => voceMenuScheda(() => spostaDiUno(m.tipo, m.chiave, -1))}><span class="tronca">{t('app:schede.spostaSinistra')}</span><span class="tasto secondario">Ctrl+Shift+PgUp</span></button>
+    <button role="menuitem" disabled={i < 0 || i >= fila.length - 1} onclick={() => voceMenuScheda(() => spostaDiUno(m.tipo, m.chiave, 1))}><span class="tronca">{t('app:schede.spostaDestra')}</span><span class="tasto secondario">Ctrl+Shift+PgDn</span></button>
+    {#if m.tipo === 'sessione'}
+      <div class="separatore" role="separator"></div>
+      {#each LATI as lato (lato)}
+        <button role="menuitem" disabled={!affiancabile} title={affiancabile ? undefined : divisione.pannelli.length >= 4 ? t('app:schede.affiancaPieno') : t('app:schede.dividiNonPossibile')} onclick={() => voceMenuScheda(() => affianca(m.chiave, lato))}><span class="tronca">{lato === 'sinistra' ? t('app:schede.affiancaSinistra') : t('app:schede.affiancaDestra')}</span></button>
+      {/each}
+      <button role="menuitem" disabled={!!browser.aperti[m.chiave]} title={browser.aperti[m.chiave] ? t('app:schede.staccaBrowser') : undefined} onclick={() => voceMenuScheda(() => void staccaSessione(m.chiave))}><span class="tronca">{t('app:schede.stacca')}</span></button>
+    {/if}
+    <div class="separatore" role="separator"></div>
+    <button role="menuitem" onclick={() => voceMenuScheda(() => (m.tipo === 'sessione' ? chiudiScheda(m.chiave) : chiudiFile(m.chiave)))}><span class="tronca">{t('app:schede.chiudi')}</span></button>
+  </div>
 {/if}
 
 {#if menuSchede}
@@ -510,6 +671,17 @@
   .menu-schede button { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text); cursor: pointer; text-align: left; font-size: 13px; }
   .menu-schede button:hover, .menu-schede button:focus-visible { background: var(--sel, rgba(255,255,255,.08)); outline: none; }
   .menu-schede button.sel { font-weight: 600; }
+  .menu-schede button:disabled { color: var(--text2); opacity: .55; cursor: default; background: transparent; }
+  .menu-schede .tasto { margin-left: auto; padding-left: 16px; font-size: 11px; }
+  .menu-schede .separatore { height: 1px; margin: 4px 2px; background: var(--line); }
+  .scheda.trascinata { opacity: .45; }
+  .scheda.mira-prima { box-shadow: inset 2px 0 0 var(--tab); }
+  .scheda.mira-dopo { box-shadow: inset -2px 0 0 var(--tab); }
+  .zona-affianca { position: absolute; top: 0; bottom: 0; width: 25%; z-index: 30; display: grid; place-items: center; }
+  .zona-affianca.sinistra { left: 0; }
+  .zona-affianca.destra { right: 0; }
+  .zona-affianca.mira { width: 50%; background: color-mix(in srgb, var(--tab) 18%, transparent); outline: 2px dashed var(--tab); outline-offset: -6px; }
+  .zona-affianca span { padding: 4px 10px; border-radius: 4px; background: var(--raised); color: var(--text); font-size: 13px; }
   .titolo-menu { font-size: 11px; padding: 6px 8px 2px; }
   .piccolo-menu { font-size: 11px; margin-left: auto; max-width: 45%; }
   .scheda { position: relative; flex: 0 0 auto; min-width: 120px; max-width: 220px; display: flex; align-items: center; gap: 2px; padding-right: 4px; }
@@ -547,6 +719,10 @@
   .icona.attivo { background: var(--sel); color: var(--text); }
   .icona:disabled { opacity: .4; cursor: default; }
   .nascosto { display: none !important; }
+  .staccata { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+  .staccata h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
+  .staccata p { margin: 0; }
+  .staccata .bottoni { display: flex; gap: 8px; }
   .nessuna { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
   .nessuna h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }
   .nessuna p { margin: 0; }
@@ -557,6 +733,8 @@
   .contatori button:hover { background: var(--hover); }
   .voce { display: flex; align-items: center; gap: 4px; }
   .spazio { flex: 1; }
+  button.voce { height: 20px; padding: 0 6px; border: 0; border-radius: 4px; background: transparent; color: inherit; font-size: 12px; cursor: pointer; }
+  button.voce:hover { background: var(--hover); color: var(--text); }
   .aggiorna { height: 20px; display: flex; align-items: center; gap: 4px; padding: 0 8px; border: 1px solid var(--blue); border-radius: 4px; background: transparent; color: var(--blue); font-size: 12px; cursor: pointer; }
   .aggiorna:hover { background: var(--hover); }
   .fumetto { position: fixed; right: 52px; bottom: 36px; z-index: 10; width: 360px; padding: 12px 8px 12px 14px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: inset 3px 0 0 var(--orange), 0 8px 24px rgba(0,0,0,.5); display: flex; gap: 10px; }

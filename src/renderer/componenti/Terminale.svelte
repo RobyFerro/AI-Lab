@@ -4,6 +4,7 @@
   import { FitAddon } from '@xterm/addon-fit';
 import { ImageAddon } from '@xterm/addon-image';
 import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
+  import { apriWeb, registraLinkWeb } from '../linkWeb';
   import type { SessioneDto } from '../../presentation/contracts/api';
   import { aggiornaSessione, esito, eViva, impostaPreferenza, togliSessione, ui } from '../stato.svelte';
   import { registraMisura } from '../anteprime';
@@ -148,7 +149,8 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
   }
 
   onMount(() => {
-    term = new Terminal({ ...opzioniXterm(profilo), allowProposedApi: false });
+    // I link dichiarati dai programmi (OSC 8) si aprono come gli altri, solo se sono indirizzi web.
+    term = new Terminal({ ...opzioniXterm(profilo), allowProposedApi: false, linkHandler: { activate: (_e, testo) => { if (/^(https?:|mailto:)/i.test(testo)) apriWeb(testo); } } });
     // Copia alla selezione, come in iTerm2: solo se scelta nelle preferenze.
     term.onSelectionChange(() => { if (profilo.copiaSelezione && term?.hasSelection()) void navigator.clipboard.writeText(term.getSelection()); });
     fit = new FitAddon();
@@ -157,6 +159,7 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
     term.loadAddon(new ImageAddon({ sixelSizeLimit: 25_000_000, storageLimit: 64 }));
     term.open(contenitore);
     const link = registraLinkImmagini(term, (b) => void suPassa(b), (p) => void suApri(p));
+    const linkWeb = registraLinkWeb(term);
     // In cattura: prima di xterm, che con solo un'immagine negli appunti non incollerebbe nulla.
     const suIncolla = (e: ClipboardEvent) => void incolla(e);
     contenitore.addEventListener('paste', suIncolla, true);
@@ -173,13 +176,16 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
       return true;
     });
     adatta();
-    void window.ade.terminale.storico(sessione.id).then((t) => t && term?.write(t));
+    // Lo storico si rilegge e basta: le domande che conteneva (es. «che terminale sei?») hanno già avuto risposta dal terminale di prima,
+    // e le risposte di xterm andrebbero al programma come testo digitato. Finché lo si scrive, ciò che xterm produce si scarta.
+    let rileggo = true;
+    void window.ade.terminale.storico(sessione.id).then((t) => { if (t && term) term.write(t, () => (rileggo = false)); else rileggo = false; });
     const via = window.ade.terminale.suDati((id, dati) => { if (id !== sessione.id) return; term?.write(dati); if (inApertura && visibileIn(dati)) fineApertura(); });
-    term.onData((d) => window.ade.terminale.scrivi(sessione.id, d));
+    term.onData((d) => { if (!rileggo) window.ade.terminale.scrivi(sessione.id, d); });
     const osserva = new ResizeObserver(() => adatta());
     osserva.observe(contenitore);
     if (ui.daAvviare[sessione.id]) { delete ui.daAvviare[sessione.id]; void avvia(); }
-    return () => { clearTimeout(scadenzaApertura); via(); osserva.disconnect(); contenitore.removeEventListener('paste', suIncolla, true); link.dispose(); term?.dispose(); };
+    return () => { clearTimeout(scadenzaApertura); via(); osserva.disconnect(); contenitore.removeEventListener('paste', suIncolla, true); link.dispose(); linkWeb.dispose(); term?.dispose(); };
   });
 
   $effect(() => { const a = attivo; if (visibile) queueMicrotask(() => { adatta(); if (a) term?.focus(); }); });

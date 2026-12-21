@@ -2,7 +2,7 @@
   import { misure } from '../misure.svelte';
   import Icona from './Icona.svelte';
   import IconaStato from './IconaStato.svelte';
-  import { etichettaStato, ui } from '../stato.svelte';
+  import { etichettaStato, eViva, inChat, infoChat, ui } from '../stato.svelte';
   import { minuti, orario, percento, token, trascorso } from '../formati';
   import { t, tPezzi } from '../i18n.svelte';
 
@@ -11,6 +11,10 @@
   const picco = $derived(r && r.perTurno.length ? Math.max(...r.perTurno) : 0);
   const barre = $derived(r ? r.perTurno.slice(-24) : []);
   const primoTurno = $derived(r ? Math.max(1, r.perTurno.length - barre.length + 1) : 1);
+  /** Con la sessione aperta in chat i totali li dà Claude Code (gli stessi di /usage); altrimenti si ricavano dal registro. */
+  const cs = $derived(s && inChat(s) && eViva(s) ? infoChat.di[s.id]?.consumiSessione ?? null : null);
+  const totali = $derived(cs ? cs.modelli.reduce((a, m) => ({ ingresso: a.ingresso + m.ingresso, uscita: a.uscita + m.uscita, cacheLetta: a.cacheLetta + m.cacheLetta, cacheScritta: a.cacheScritta + m.cacheScritta }), { ingresso: 0, uscita: 0, cacheLetta: 0, cacheScritta: 0 }) : r);
+  const dollari = (x: number) => (x > 0 && x < 0.01 ? '< ' + (0.01).toLocaleString(undefined, { style: 'currency', currency: 'USD' }) : x.toLocaleString(undefined, { style: 'currency', currency: 'USD' }));
   /** Il testo di una chiave diviso nei suoi segnaposti, per dare a questi un markup proprio: l'ordine delle parole resta quello del catalogo. */
 </script>
 
@@ -33,11 +37,21 @@
           {[r.inizio ? t('report:info.avviata', { ora: orario(r.inizio) }) : null, r.durataTotale ? t('report:info.lavoro', { durata: minuti(Math.round(r.durataTotale / 60000)) }) : null, t('report:info.turni', { count: r.turni }), r.rispostaMedia != null ? t('report:info.risposta', { secondi: Math.round(r.rispostaMedia / 1000) }) : null].filter(Boolean).join(' · ')}
         </p>
         <div class="tessere">
-          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.ingresso')}</span><span class="cifra">{token(r.ingresso)}</span></div>
-          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.uscita')}</span><span class="cifra">{token(r.uscita)}</span></div>
-          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.cacheLetta')}</span><span class="cifra">{token(r.cacheLetta)}</span></div>
-          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.cacheScritta')}</span><span class="cifra">{token(r.cacheScritta)}</span></div>
+          <div class="tessera" title={t('report:tessere.ingressoTitolo')}><span class="secondario piccolo">{t('report:tessere.ingresso')}</span><span class="cifra">{token(totali?.ingresso ?? 0)}</span></div>
+          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.uscita')}</span><span class="cifra">{token(totali?.uscita ?? 0)}</span></div>
+          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.cacheLetta')}</span><span class="cifra">{token(totali?.cacheLetta ?? 0)}</span></div>
+          <div class="tessera"><span class="secondario piccolo">{t('report:tessere.cacheScritta')}</span><span class="cifra">{token(totali?.cacheScritta ?? 0)}</span></div>
         </div>
+        {#if cs}
+          <p class="secondario piccolo riga-info">{t('report:fonteClaude')}</p>
+          <p class="piccolo riga-info" title={t('report:costoTitolo')}>{t('report:costo', { costo: dollari(cs.costo) })}</p>
+          {#if cs.modelli.length > 1}
+            <h3>{t('report:perModello')}</h3>
+            <ul class="modelli">{#each cs.modelli as m (m.modello)}<li><span class="forte5 tronca">{m.modello}</span><span class="secondario">{t('report:modello', { token: token(m.uscita), costo: dollari(m.costo) })}</span></li>{/each}</ul>
+          {/if}
+        {:else}
+          <p class="secondario piccolo riga-info">{t('report:fonteRegistro')}</p>
+        {/if}
         {#if r.subagenti.numero}<p class="secondario piccolo riga-info">{t('report:subagenti', { count: r.subagenti.numero, token: token(r.subagenti.token) })}</p>{/if}
 
         <h3>{t('report:contesto')}</h3>
@@ -85,6 +99,8 @@
   .barra span { display: block; height: 100%; background: var(--blue); }
   .grafico { height: 64px; display: flex; align-items: flex-end; gap: 3px; margin-bottom: 6px; }
   .colonna { flex: 1; min-width: 2px; background: var(--blue); border-radius: 1px 1px 0 0; }
+  .modelli { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 12px; }
+  .modelli li { display: flex; justify-content: space-between; gap: 8px; }
   .azioni { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
   .azioni li { display: grid; grid-template-columns: 44px 72px 1fr; gap: 0 8px; align-items: baseline; }
   .mono { font-family: var(--mono); font-size: 12px; }

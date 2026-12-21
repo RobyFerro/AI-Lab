@@ -1,11 +1,15 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
   import IconaStato from './IconaStato.svelte';
-  import { etichettaStato, eViva, ui } from '../stato.svelte';
+  import { etichettaStato, eViva, noteNonSalvate, SOLO, ui } from '../stato.svelte';
+
+  /** File non salvati nelle finestre staccate: chiudendo la principale si chiudono anche quelle. */
+  let { altre = 0 }: { altre?: number } = $props();
   import { t } from '../i18n.svelte';
 
   const chiudi = () => (ui.dialogo = null);
-  const vive = $derived(ui.sessioni.filter(eViva));
+  // La finestra staccata, chiudendosi, non ferma nulla: la sessione torna nella principale.
+  const vive = $derived(SOLO ? [] : ui.sessioni.filter(eViva));
   // Prima quelle che stanno lavorando o aspettano una risposta: sono quelle che si perdono a metà.
   const ordine = (s: { stato: string }) => (s.stato === 'al-lavoro' ? 0 : s.stato === 'ti-aspetta' ? 1 : 2);
   const lavorano = $derived(vive.filter((s) => ordine(s) < 2).sort((a, b) => ordine(a) - ordine(b)));
@@ -19,6 +23,8 @@
 
 <Dialogo titolo={t('dialoghi:chiusura.titolo')} {chiudi}>
   {#if nonSalvati.length}<p>{nonSalvati.length === 1 ? t('dialoghi:chiusura.nonSalvato', { file: nonSalvati[0]!.percorso.split('/').pop() }) : t('dialoghi:chiusura.nonSalvati', { n: nonSalvati.length })}</p>{/if}
+  {#if altre}<p>{t('dialoghi:chiusura.altreFinestre', { count: altre })}</p>{/if}
+  {#if noteNonSalvate.n}<p>{t('dialoghi:chiusura.noteNonSalvate', { count: noteNonSalvate.n })}</p>{/if}
   {#if vive.length}<p>{t('dialoghi:chiusura.aperte', { count: vive.length })}</p>{/if}
   {#if vive.length}
     <div class="elenco">

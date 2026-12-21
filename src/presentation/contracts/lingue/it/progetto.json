@@ -4,7 +4,8 @@
     "harness": "Harness",
     "worktree": "Worktree",
     "attivita": "Attività",
-    "impostazioni": "Impostazioni"
+    "impostazioni": "Impostazioni",
+    "note": "Note"
   },
   "generale": {
     "copie_one": "{{count}} copia di lavoro",
@@ -288,5 +289,110 @@
     "commitNonInBase": "Commit non ancora nel ramo di base",
     "modificheNonInCommit": "Modifiche non ancora in un commit",
     "nuovoFile": "nuovo"
+  },
+  "note": {
+    "elenco": "Note del progetto",
+    "nuova": "Nuova nota",
+    "titoloNuova": "Titolo della nota",
+    "crea": "Crea",
+    "annulla": "Annulla",
+    "dove": "File Markdown in {{cartella}}: entrano nel commit come gli altri file.",
+    "vuoto": "Nessuna nota. Crea la prima: è un file Markdown nel progetto, e va nel repository col prossimo commit.",
+    "scegli": "Scegli una nota a sinistra o creane una nuova.",
+    "senzaTitolo": "Senza titolo",
+    "salvataggio": "Salvataggio…",
+    "salvata": "Salvata",
+    "daSalvare": "Modifiche da salvare",
+    "elimina": "Elimina",
+    "eliminaConferma": "Elimina «{{titolo}}»",
+    "eliminaAiuto": "Toglie il file dal progetto. Se era in un commit, Git lo mostra come file eliminato e lo si può recuperare.",
+    "conflitto": "La nota è cambiata sul disco mentre la modificavi (forse un agente o un pull).",
+    "ricarica": "Ricarica dal disco",
+    "tieniMie": "Tieni le mie modifiche",
+    "immaginiNo": "Le immagini non si incollano nelle note: salvale nel progetto e collegale con un percorso relativo.",
+    "linkAiuto": "Ctrl+clic su un link per aprirlo nel browser.",
+    "editor": "Testo della nota {{titolo}}",
+    "caricamento": "Apertura dell’editor…",
+    "crepe": {
+      "common": {
+        "confirm": "Conferma"
+      },
+      "placeholder": {
+        "text": "Scrivi, oppure / per scegliere un blocco…"
+      },
+      "format": {
+        "bold": "Grassetto",
+        "italic": "Corsivo",
+        "strikethrough": "Barrato",
+        "inlineCode": "Codice",
+        "inlineMath": "Formula",
+        "link": "Link"
+      },
+      "block": {
+        "paragraph": "Paragrafo",
+        "heading1": "Titolo 1",
+        "heading2": "Titolo 2",
+        "heading3": "Titolo 3",
+        "heading4": "Titolo 4",
+        "heading5": "Titolo 5",
+        "heading6": "Titolo 6",
+        "quote": "Citazione",
+        "divider": "Separatore",
+        "bulletList": "Elenco puntato",
+        "orderedList": "Elenco numerato",
+        "taskList": "Cose da fare",
+        "image": "Immagine",
+        "table": "Tabella",
+        "codeBlock": "Blocco di codice",
+        "mathBlock": "Formula"
+      },
+      "slashMenu": {
+        "textGroup": "Testo",
+        "listGroup": "Elenchi",
+        "advancedGroup": "Altro",
+        "componentGroup": "Componenti",
+        "text": "Testo",
+        "bulletList": "Elenco puntato",
+        "orderedList": "Elenco numerato",
+        "taskList": "Cose da fare",
+        "codeBlock": "Codice",
+        "math": "Formula"
+      },
+      "blockHandle": {
+        "add": "Aggiungi un blocco"
+      },
+      "link": {
+        "placeholder": "Incolla un link…",
+        "copy": "Copia il link",
+        "edit": "Modifica il link",
+        "remove": "Togli il link"
+      },
+      "image": {
+        "upload": "Carica",
+        "uploadFile": "Carica un file",
+        "pasteLink": "oppure scrivi un percorso relativo",
+        "caption": "Didascalia"
+      },
+      "code": {
+        "searchLanguage": "Cerca un linguaggio",
+        "noResult": "Nessun risultato",
+        "noLanguage": "Testo",
+        "copy": "Copia",
+        "edit": "Modifica",
+        "hide": "Nascondi",
+        "preview": "Anteprima",
+        "previewLoading": "Caricamento…"
+      },
+      "table": {
+        "addRow": "Aggiungi una riga",
+        "addColumn": "Aggiungi una colonna",
+        "deleteRow": "Elimina la riga",
+        "deleteColumn": "Elimina la colonna",
+        "alignLeft": "Allinea la colonna a sinistra",
+        "alignCenter": "Centra la colonna",
+        "alignRight": "Allinea la colonna a destra"
+      }
+    },
+    "bozza": "Questa nota ha modifiche che non si erano potute salvare."
   }
 }

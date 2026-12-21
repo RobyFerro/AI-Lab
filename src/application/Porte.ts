@@ -18,6 +18,9 @@ import type { IPreparatoreWorktree } from './Versioni/IPreparatoreWorktree';
 import type { IRilevatoreAgenti } from './Sessioni/IRilevatoreAgenti';
 import type { ILettoreConsumi } from './Consumi/ILettoreConsumi';
 import type { INoteSessioni } from './Sessioni/INoteSessioni';
+import type { IRepositoryEstensioni } from '../domain/Estensioni/Repositories/IRepositoryEstensioni';
+import type { ILettoreEstensioni } from './Estensioni/ILettoreEstensioni';
+import type { IHostEstensioni } from './Estensioni/IHostEstensioni';
 
 /** Tutto ciò di cui gli handler hanno bisogno. Il composition root (presentation/main.ts) lo compone. */
 export interface Porte {
@@ -40,6 +43,10 @@ export interface Porte {
   readonly rilevatoreAgenti: IRilevatoreAgenti;
   readonly lettoreConsumi: ILettoreConsumi;
   readonly noteSessioni: INoteSessioni;
+  readonly repositoryEstensioni: IRepositoryEstensioni;
+  readonly lettoreEstensioni: ILettoreEstensioni;
+  /** Il processo delle estensioni: lo fornisce la presentation, perché usa Electron. */
+  readonly hostEstensioni: IHostEstensioni;
   readonly generatoreId: IGeneratoreId;
   readonly orologio: IOrologio;
   readonly log: ILog;

@@ -68,6 +68,19 @@ Un codice è stabile e non si riusa mai: se un errore sparisce, il suo numero re
 | FIL_004 | Salvataggio rifiutato: il file sul disco non è più la versione aperta (l'ha cambiato l'agente o un altro programma). |
 | FIL_005 | Scrittura del file fallita: è in sola lettura o un altro programma lo tiene bloccato. Il file resta com'era. |
 
+## Note di progetto (NOT)
+
+| Codice | Quando |
+|---|---|
+| NOT_001 | Il nome chiesto non è quello di una nota: deve essere un file `.md` nella cartella `.ailab/note`, senza cartelle né «..». |
+| NOT_002 | Il titolo di una nota nuova è vuoto, va su più righe o supera 120 caratteri. |
+| NOT_003 | La nota chiesta non esiste più. |
+| NOT_004 | La nota non è in UTF-8 o supera 2 MB: AI Lab non la apre nell'editor né la salva. |
+| NOT_005 | Salvataggio rifiutato: la nota sul disco non è più la versione aperta (l'ha cambiata un agente, un pull o un altro programma). |
+| NOT_006 | Salvataggio rifiutato: il testo contiene immagini incorporate (`data:` o `blob:`), che non vanno nel repository. |
+| NOT_007 | Scrittura della nota fallita: è in sola lettura o un altro programma la tiene bloccata. |
+| NOT_008 | Esistono già 99 note con un nome derivato dallo stesso titolo. |
+
 ## Opzioni di Claude (AMB)
 
 | Codice | Quando |
@@ -81,3 +94,17 @@ Un codice è stabile e non si riusa mai: se un errore sparisce, il suo numero re
 | PRF_001 | La chiave non è una preferenza di AI Lab. |
 | PRF_002 | Il valore di una preferenza non è valido (percorso non completo o non un programma, carattere con simboli, dimensione fuori da 9–24, notifiche diverse da si/no). |
 | PRF_003 | Il programma scelto per un agente non esiste. |
+
+## Estensioni (EST)
+
+| Codice | Quando |
+|---|---|
+| EST_001 | Nella cartella dell'estensione non c'è un package.json. |
+| EST_002 | Il package.json dell'estensione non si legge (JSON non valido o file troppo grande). |
+| EST_003 | Il package.json non è un manifesto valido: nome, editore, versione, engines.ailab, main, eventi di attivazione o comandi fuori dalle regole. |
+| EST_004 | L'estensione dichiara in engines.ailab versioni di AI Lab che non comprendono quella in uso. |
+| EST_005 | Il file indicato in main non esiste nella cartella dell'estensione. |
+| EST_006 | Un'altra cartella porta già un'estensione con lo stesso id (editore.nome). |
+| EST_007 | Nessuna estensione con l'id o la cartella indicati. |
+| EST_008 | Si prova a togliere un'estensione installata: si toglie solo quella caricata da una cartella. |
+| EST_009 | La cartella scelta per caricare un'estensione non esiste. |

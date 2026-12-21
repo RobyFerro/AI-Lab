@@ -5,7 +5,7 @@
   import IconaStato from './IconaStato.svelte';
   import { agente, apriFile, esito, ui } from '../stato.svelte';
   import { giornoLocale } from '../formati';
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { t } from '../i18n.svelte';
 
   /** copia: la pagina Git del progetto lavora su una copia di lavoro, senza sessione; suFile mostra le differenze lì accanto. */
@@ -25,9 +25,12 @@
   let fatto = $state('');
   let avvisoInvio = $state('');
 
+  // La risposta può arrivare a pannello già chiuso: allora non si legge più nulla del componente.
+  let chiuso = false;
+  onDestroy(() => (chiuso = true));
   async function carica(k: string, b: BersaglioDto) {
     const r = await window.ade.versioni.modifiche($state.snapshot(b), giornoLocale());
-    if (chiave !== k) return;
+    if (chiuso || chiave !== k) return;
     mod = r.ok ? r.valore : null; motivo = r.ok ? '' : r.errore.messaggio;
     if (mod) for (const m of mod.modifiche) if (scelti[m.percorso] === undefined) scelti[m.percorso] = m.stato !== 'U';
   }

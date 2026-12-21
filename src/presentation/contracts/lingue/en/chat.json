@@ -50,11 +50,10 @@
     "pannello": {
       "titolo": "Background work",
       "nascondi": "Hide the panel",
-      "vuoto": "No session has background work.",
+      "vuoto": "This session has no background work.",
       "agenti_one": "One agent or workflow in background",
       "agenti_other": "{{count}} agents or workflows in background",
-      "apri": "Open session {{nome}}",
-      "quanti": "{{count}} in background"
+      "scegliSessione": "Open a session to see its background work."
     }
   },
   "scelta": {
@@ -258,5 +257,47 @@
     "erroreSenzaMotivo": "Failed.",
     "autorizza": "claude.ai connectors are authorized in the connector settings on claude.ai; other servers with /mcp in the terminal.",
     "resta": "Enabled or disabled stays that way for this folder, also next time."
+  },
+  "margine": {
+    "comando": "Ask a side question: Claude answers from the conversation without adding to it",
+    "argomenti": "<question>",
+    "titolo": "Side questions",
+    "etichetta": "Side questions",
+    "nascondi": "Hide side questions",
+    "svuota": "Remove all side questions of this session",
+    "spiegazione": "Ask something about the conversation without interrupting it: Claude answers even while it works, without tools, and the question does not enter the conversation. In the chat box, type “/btw question”.",
+    "scegliSessione": "Pick a session open in chat to ask a side question.",
+    "soloChat": "Side questions work only in sessions open in chat, while they are running.",
+    "segnaposto": "Side question…",
+    "chiedi": "Ask",
+    "chiediAiuto": "Ask (Enter). Shift+Enter adds a new line.",
+    "attesa": "Claude is answering…",
+    "occupato": "Claude Code cannot answer a side question right now: try again shortly.",
+    "tempo": "No answer in time.",
+    "errore": "Could not ask.",
+    "erroreMotivo": "Could not ask: {{motivo}}",
+    "sintetica": "Claude Code got no answer for this question: try again, or ask in the conversation.",
+    "riprova": "Try again"
+  },
+  "workflow": {
+    "apri": "Details",
+    "apriAiuto": "Open the details of {{nome}}: phases, agents, log and result",
+    "senzaNome": "Workflow",
+    "senzaFase": "No phase",
+    "nonSalvato": "Phase descriptions, log and result appear when Claude Code saves them, usually when the workflow ends.",
+    "finiti": "{{finiti}} of {{totale}} done",
+    "agente": {
+      "in-coda": "queued",
+      "in-corso": "working",
+      "finito": "done",
+      "fallito": "failed",
+      "fermato": "stopped"
+    },
+    "piuAgente": "Task and answer",
+    "menoAgente": "Hide task and answer",
+    "compito": "Task received",
+    "riportato": "Start of what it reported",
+    "log": "Script log",
+    "risultato": "Result"
   }
 }

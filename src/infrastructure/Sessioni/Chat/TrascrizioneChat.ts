@@ -1,4 +1,4 @@
-import type { AgenteWorkflowChat, AttivitaChat, DettaglioStrumento, DomandaChat, StatoSfondoChat, VoceChat } from '../../../application/Sessioni/IChat';
+import type { AgenteWorkflowChat, AttivitaChat, DettaglioStrumento, DettaglioWorkflowChat, DomandaChat, StatoSfondoChat, VoceChat } from '../../../application/Sessioni/IChat';
 import { fileScritto, modificaDaPatch, modificaDaTesti } from './ModificheChat';
 
 // Traduce l'uscita di Claude Code in modalità programmatica (--output-format stream-json) e le righe del suo registro .jsonl
@@ -185,6 +185,19 @@ export function attivitaDaStatoWorkflow(prima: AttivitaChat, salvato: unknown): 
     durataMs: numero(o['durationMs']) ?? prima.durataMs,
     agenti: agentiDaAvanzamento(prima.agenti, o['workflowProgress']),
   });
+}
+
+/** Quanto si tiene di ciò che un workflow ha salvato: è testo dello script e dei suoi agenti, e va a schermo così com'è (mai come HTML). */
+const MAX_FASI = 50, MAX_LOG = 500, MAX_RIGA_LOG = 2000, MAX_RISULTATO = 60_000;
+
+/** Il dettaglio di un workflow dal file che Claude Code gli tiene accanto al registro. */
+export function dettaglioDaStatoWorkflow(salvato: unknown): DettaglioWorkflowChat {
+  const o = oggetto(salvato);
+  const fasi = (Array.isArray(o['phases']) ? o['phases'] : []).slice(0, MAX_FASI).map((x) => { const f = oggetto(x); return { titolo: unaRiga(f['title'], 120), dettaglio: tronca(testo(f['detail']), 2000) }; }).filter((f) => f.titolo);
+  const log = (Array.isArray(o['logs']) ? o['logs'] : []).slice(-MAX_LOG).map((x) => tronca(typeof x === 'string' ? x : JSON.stringify(x) ?? '', MAX_RIGA_LOG));
+  const r = o['result'];
+  const risultato = r === undefined || r === null ? '' : tronca(typeof r === 'string' ? r : JSON.stringify(r, null, 2) ?? '', MAX_RISULTATO);
+  return { stato: statoAttivita(o['status']) ?? null, riepilogo: tronca(testo(o['summary']), 4000), fasi, log, risultato, agenti: agentiDaAvanzamento([], o['workflowProgress']) };
 }
 
 /** Il compito di un agente di workflow arriva dentro una cornice di servizio, rientrato di due spazi: resta il compito. */

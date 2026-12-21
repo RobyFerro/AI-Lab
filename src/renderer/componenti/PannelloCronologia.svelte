@@ -5,7 +5,7 @@
   import TesseraAgente from './TesseraAgente.svelte';
   import { quando } from '../formati';
   import { ui } from '../stato.svelte';
-  import { untrack } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import { t } from '../i18n.svelte';
 
   /** copia: nella pagina Git del progetto la cronologia è quella di una copia di lavoro, senza sessione. */
@@ -31,9 +31,12 @@
   const origine = (o: 'ade' | 'registro') => t(`git:cronologia.origine.${o}`);
   const autoreSessione = (c: CommitLogDto) => (c.sessione ? ui.sessioni.find((x) => x.id === c.sessione!.id) : undefined);
 
+  // La risposta può arrivare a pannello già chiuso: allora non si legge più nulla del componente.
+  let chiuso = false;
+  onDestroy(() => (chiuso = true));
   async function carica(k: string, b: BersaglioDto) {
     const r = await window.ade.versioni.cronologia($state.snapshot(b), 300, tutti);
-    if (chiave !== k) return;
+    if (chiuso || chiave !== k) return;
     dati = r.ok ? r.valore : null; motivo = r.ok ? '' : r.errore.messaggio;
     if (dati && scelto && !dati.commit.some((c) => c.hash === scelto!.hash)) scelto = null;
   }

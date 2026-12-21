@@ -1,16 +1,33 @@
 <script lang="ts">
   import MarkdownIt from 'markdown-it';
+  import { getContext } from 'svelte';
   import { colora } from '../../evidenzia';
+  import { bersaglioFile, eCodiceFile } from '../../linkFile';
+  import { apriWeb } from '../../linkWeb';
+  import { apriFile, SESSIONE_CHAT } from '../../stato.svelte';
+  import type { SessioneDto } from '../../../presentation/contracts/api';
 
   /**
    * Il testo di Claude in Markdown. L'HTML nel testo NON passa (html: false): viene dal modello, e questa pagina ha accesso a terminali e file.
-   * I link web vanno al browser di sistema; i blocchi di codice si colorano solo a testo concluso (colorare a ogni pezzo costa troppo).
+   * I link web vanno al browser di sistema; i link a file e i percorsi fra apici inversi («src/a.ts:12») si aprono qui, alla riga, ma solo
+   * dentro la cartella della sessione. I blocchi di codice si colorano solo a testo concluso (colorare a ogni pezzo costa troppo).
+   * sessione: di chi sono i file; se manca, quella della chat in cui il testo sta.
    */
-  let { testo, concluso = true }: { testo: string; concluso?: boolean } = $props();
+  let { testo, concluso = true, sessione }: { testo: string; concluso?: boolean; sessione?: SessioneDto } = $props();
+  const dellaChat = getContext<(() => SessioneDto) | undefined>(SESSIONE_CHAT);
+  const di = $derived(sessione ?? dellaChat?.());
 
   const md = new MarkdownIt({ html: false, linkify: true, typographer: false, breaks: false });
   const html = $derived(md.render(testo));
   let corpo = $state<HTMLDivElement>();
+
+  // I percorsi di file fra apici inversi diventano cliccabili (solo se c'è una sessione in cui aprirli).
+  $effect(() => {
+    void html;
+    const el = corpo;
+    if (!el || !di) return;
+    for (const code of el.querySelectorAll<HTMLElement>(':not(pre) > code')) if (eCodiceFile(code.textContent ?? '')) { code.classList.add('file'); code.title = code.textContent ?? ''; }
+  });
 
   $effect(() => {
     void html;
@@ -34,11 +51,20 @@
   });
 
   function clic(e: MouseEvent) {
-    const a = (e.target as Element).closest('a');
+    const bersaglio = e.target as Element;
+    const code = bersaglio.closest('code.file');
+    if (code) { apriBersaglio(code.textContent ?? ''); return; }
+    const a = bersaglio.closest('a');
     if (!a) return;
     e.preventDefault();
     const href = a.getAttribute('href') ?? '';
-    if (/^(https?:|mailto:)/i.test(href)) window.open(href, '_blank');
+    if (/^(https?:|mailto:)/i.test(href)) apriWeb(href);
+    else apriBersaglio(href);
+  }
+  function apriBersaglio(href: string) {
+    const s = di;
+    const b = s ? bersaglioFile(href, s.cartella) : null;
+    if (s && b) apriFile(s.id, b.percorso, false, 'file', b.riga);
   }
 </script>
 
@@ -57,6 +83,8 @@
   .md :global(li + li) { margin-top: .2em; }
   .md :global(a) { color: var(--blue); text-decoration: none; cursor: pointer; }
   .md :global(a:hover) { text-decoration: underline; }
+  .md :global(code.file) { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--blue) 60%, transparent); text-underline-offset: 3px; }
+  .md :global(code.file:hover) { color: var(--blue); }
   .md :global(code) { font: .9em var(--mono); padding: .1em .35em; border-radius: 4px; background: var(--panel); }
   .md :global(pre) { padding: 10px 12px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); overflow: auto; }
   .md :global(pre code) { padding: 0; background: none; font-size: 12.5px; line-height: 19px; white-space: pre; }

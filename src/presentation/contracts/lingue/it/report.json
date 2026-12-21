@@ -14,10 +14,11 @@
     "risposta": "{{secondi}} s a risposta"
   },
   "tessere": {
-    "ingresso": "Token in ingresso",
+    "ingresso": "Ingresso non in cache",
     "uscita": "Token in uscita",
     "cacheLetta": "Letti da cache",
-    "cacheScritta": "Scritti in cache"
+    "cacheScritta": "Scritti in cache",
+    "ingressoTitolo": "Token mandati al modello senza passare dalla cache, sommati su tutte le chiamate della conversazione: non sono solo i tuoi messaggi."
   },
   "subagenti_one": "Compreso un subagent (anche dei workflow): {{token}} token",
   "subagenti_other": "Compresi {{count}} subagent (anche dei workflow): {{token}} token",
@@ -34,5 +35,11 @@
   "commit_other": "{{count}} commit",
   "commitSessione": "{{commit}} di questa sessione (aprili con «{{filtro}}» nella Cronologia, Alt+9)",
   "ultimeAzioni": "Ultime azioni",
-  "nota": "Limiti dell'abbonamento e costo equivalente non sono mostrati: AI Lab non ha una fonte affidabile da cui leggerli."
+  "nota": "Token per turno e ultime azioni vengono dal registro della conversazione. I limiti dell’abbonamento sono nella barra della chat.",
+  "fonteClaude": "Totali di Claude Code per questa conversazione, gli stessi di /usage.",
+  "fonteRegistro": "Totali ricavati dal registro della conversazione: possono essere un po’ più bassi di quelli di Claude Code, che conta anche alcune chiamate interne.",
+  "costo": "Costo equivalente alle tariffe API: {{costo}}",
+  "costoTitolo": "Quanto costerebbero questi token pagati a consumo. Con un abbonamento non è una spesa: i limiti sono nella barra della chat.",
+  "perModello": "Per modello",
+  "modello": "{{token}} in uscita, {{costo}}"
 }

@@ -7,7 +7,8 @@ import { ATTESA_DOMANDA, ATTESA_FIDUCIA_CARTELLA, ATTESA_PERMESSO } from '../../
 import type { SessioneVista } from '../../application/Sessioni/SessioneVista';
 import type { WorktreeCreato } from '../../application/Versioni/Commands/CreaWorktree/CreaWorktreeCommand';
 import type { EsitoRimozione } from '../../application/Versioni/Commands/RimuoviWorktree/RimuoviWorktreeCommand';
-import type { AmbienteDto, HarnessDto, ReportDto, SessioneDto } from '../contracts/api';
+import type { EstensioneVista } from '../../application/Estensioni/Estensioni';
+import type { AmbienteDto, EstensioneDto, HarnessDto, ReportDto, SessioneDto } from '../contracts/api';
 import { t } from '../lingua/i18n';
 import { erroreTradotto, seEsiste, testoTradotto } from '../lingua/Testi';
 
@@ -77,4 +78,9 @@ export function rimozioneDto(r: EsitoRimozione): { motivoRamo?: string } {
 export function progettoCreatoDto(p: ProgettoCreato): Omit<ProgettoCreato, 'avvisoGit'> & { avvisoGit?: string } {
   const { avvisoGit, ...resto } = p;
   return avvisoGit ? { ...resto, avvisoGit: testoTradotto(t, avvisoGit) } : resto;
+}
+
+export function estensioneDto(e: EstensioneVista): EstensioneDto {
+  const { problema, erroreHost, ...resto } = e;
+  return { ...resto, problema: problema ? erroreTradotto(t, problema).messaggio : '', erroreHost: erroreHost ?? '' };
 }

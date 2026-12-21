@@ -10,6 +10,7 @@ import { registraHarnessInfrastructure } from './Harness/HarnessRegistration';
 import { registraFileInfrastructure } from './File/FileRegistration';
 import { registraPreferenzeInfrastructure } from './Preferenze/PreferenzeRegistration';
 import { NoteSessioniFile } from './Sessioni/NoteSessioniFile';
+import { registraEstensioniInfrastructure } from './Estensioni/EstensioniRegistration';
 
 export interface OpzioniInfrastruttura {
   /** Dove AI Lab tiene il suo database (in produzione: la cartella dati dell'utente). */
@@ -32,6 +33,7 @@ export function registraInfrastruttura(o: OpzioniInfrastruttura) {
       ...registraHarnessInfrastructure(),
       ...registraFileInfrastructure(),
       ...registraPreferenzeInfrastructure(db),
+      ...registraEstensioniInfrastructure(db, join(o.cartellaDati, 'estensioni')),
       noteSessioni: new NoteSessioniFile(join(o.cartellaDati, 'note')),
       generatoreId: generatoreUuid,
       orologio: orologioDiSistema,

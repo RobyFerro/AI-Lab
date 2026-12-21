@@ -13,10 +13,10 @@
    * le rimette il salvataggio nel processo principale. Il testo vive qui; chi lo usa sa che è cambiato (onCambia),
    * riceve la richiesta di salvare (Ctrl+S, onSalva) e il testo quando l'editor sparisce (onLascia).
    */
-  let { testo, percorso, onCambia, onSalva, onLascia }: { testo: string; percorso: string; onCambia: () => void; onSalva: () => void; onLascia?: (testo: string) => void } = $props();
+  let { testo, percorso, riga, vaiA, onCambia, onSalva, onLascia }: { testo: string; percorso: string; riga?: number; vaiA?: number; onCambia: () => void; onSalva: () => void; onLascia?: (testo: string) => void } = $props();
 
   let contenitore = $state<HTMLDivElement>();
-  let vista: EditorView | undefined;
+  let vista = $state.raw<EditorView>();
   const lingua = new Compartment();
   /** Le sostituzioni fatte da qui (ricarica dal disco) non sono modifiche dell'utente. */
   let daFuori = false;
@@ -48,6 +48,15 @@
   });
   // Prima di sparire (cambio di scheda o di modo) consegna il testo: la bozza sopravvive fuori dal componente.
   onDestroy(() => { if (vista) { onLascia?.(vista.state.doc.toString()); vista.destroy(); } });
+
+  // Aperto da un link «file:riga»: il cursore va all'inizio di quella riga, in vista.
+  $effect(() => {
+    void vaiA;
+    const v = vista, n = riga;
+    if (!v || !n) return;
+    const l = v.state.doc.line(Math.min(Math.max(1, n), v.state.doc.lines));
+    v.dispatch({ selection: { anchor: l.from }, effects: EditorView.scrollIntoView(l.from, { y: 'center' }) });
+  });
 
   // Il testo iniziale si legge una volta sola: dopo, il documento è dell'editor.
   function untrackTesto() { return testo; }

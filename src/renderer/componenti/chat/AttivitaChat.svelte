@@ -9,7 +9,9 @@
    * Il lavoro che Claude affida ad altri, come lo racconta la CLI: chi lavora e a cosa, a che punto è, quanto ha consumato.
    * Di un subagent si aprono i passi; di un workflow si vedono gli agenti, fase per fase, e si entra in ciascuno.
    */
-  let { voce, attivita, apri }: {
+  let { voce, attivita, apri, apriWorkflow }: {
+    /** Apre la pagina del workflow. */
+    apriWorkflow?: (idStrumento: string, idCorsa: string, nome: string) => void;
     voce: Extract<VoceChatDto, { tipo: 'strumento' }>;
     attivita: AttivitaChatDto;
     /** Entra nei passi di un agente. workflow: il nome del workflow di cui fa parte; vuoto per un subagent. */
@@ -52,6 +54,7 @@
       {#if apri}<span class="entra" aria-hidden="true"><Icona nome="freccia" dim={12} /></span>{/if}
     </button>
   {/if}
+  {#if eWorkflow && apriWorkflow && attivita.rif}<button class="dettagli" title={t('chat:workflow.apriAiuto', { nome })} onclick={() => apriWorkflow(voce.id, attivita.rif, nome)}>{t('chat:workflow.apri')}<span class="entra" aria-hidden="true"><Icona nome="freccia" dim={12} /></span></button>{/if}
   {#if esito}<span class="esito">{esito}</span>{/if}
 </div>
 <div class="ramo">
@@ -94,6 +97,8 @@
   .tipo { flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 11.5px; line-height: 16px; color: var(--text2); }
   .sintesi { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); }
   .entra { flex: none; display: inline-grid; place-items: center; width: 12px; align-self: center; color: var(--text2); transform: rotate(-90deg); }
+  .dettagli { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; border: 0; background: none; color: var(--blue); font: inherit; font-size: 12px; cursor: pointer; }
+  .dettagli:hover { text-decoration: underline; }
   .esito { flex: none; margin-left: auto; font-size: 12px; color: var(--text2); }
 
   /* Sotto il titolo, il ramo della CLI: cosa sta facendo adesso, o com'è finita. */

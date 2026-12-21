@@ -1,0 +1,55 @@
+{
+  "comandoFallito": "Il comando «{{comando}}» non è andato: {{errore}}",
+  "chiudi": "Chiudi",
+  "messaggi": "Messaggi delle estensioni",
+  "scegliCartella": "Scegli la cartella dell’estensione",
+  "scelta": {
+    "segnaposto": "Scrivi per filtrare",
+    "cerca": "Filtra le voci",
+    "nessuna": "Nessuna voce corrisponde."
+  },
+  "host": {
+    "nonAttivo": "Nessuna estensione è in esecuzione.",
+    "tempo": "L’estensione non ha risposto entro 5 minuti.",
+    "bloccato": "Il processo delle estensioni non risponde da {{secondi}} secondi: AI Lab lo riavvia.",
+    "caduto": "Il processo delle estensioni si è fermato (codice {{codice}}).",
+    "troppeCadute": "Il processo delle estensioni si è fermato {{volte}} volte in pochi minuti: AI Lab non lo riavvia più da solo. Correggi l’estensione e usa «Ricarica estensioni».",
+    "fermato": "Il processo delle estensioni si è fermato prima di rispondere."
+  },
+  "stato": {
+    "attiva": "Attiva",
+    "in-attesa": "Aspetta un comando",
+    "spenta": "Spenta",
+    "da-confermare": "Da confermare",
+    "non-valida": "Non valida",
+    "errore": "Errore",
+    "senza-estensioni": "Ferma"
+  },
+  "pagina": {
+    "titolo": "Estensioni",
+    "parole": "estensioni plugin componenti aggiuntivi sviluppo registro",
+    "aiuto": "Le estensioni aggiungono comandi alla palette (Ctrl+Shift+P) e voci alla barra di stato. Come quelle di VS Code, eseguono codice con i tuoi permessi: attiva solo quelle di cui ti fidi.",
+    "carica": "Carica da cartella…",
+    "ricarica": "Ricarica estensioni",
+    "ricaricaAiuto": "Rilegge le estensioni dal disco e le riavvia: serve dopo aver modificato il codice di un’estensione.",
+    "senzaEstensioni": "AI Lab è partito senza estensioni (ADE_SENZA_ESTENSIONI=1): nessuna è in esecuzione.",
+    "nessuna": "Nessuna estensione. Caricane una da una cartella che contiene il suo package.json, oppure mettila in una sottocartella di %APPDATA%\\ade\\estensioni.",
+    "sviluppo": "da cartella",
+    "attiva": "Attiva…",
+    "spegni": "Spegni",
+    "accendi": "Accendi",
+    "togli": "Togli",
+    "togliAiuto": "Toglie l’estensione da AI Lab; la cartella resta dov’è.",
+    "registro_one": "Registro ({{count}} riga)",
+    "registro_other": "Registro ({{count}} righe)",
+    "nascondiRegistro": "Nascondi registro",
+    "registroProcesso_one": "Registro del processo delle estensioni ({{count}} riga)",
+    "registroProcesso_other": "Registro del processo delle estensioni ({{count}} righe)"
+  },
+  "fiducia": {
+    "titolo": "Ti fidi di «{{nome}}»?",
+    "testo": "«{{nome}}» eseguirà codice con i tuoi permessi: potrà leggere e modificare i tuoi file, avviare programmi e usare la rete. Attivala solo se ti fidi di chi l’ha scritta.",
+    "conferma": "Mi fido, attiva",
+    "annulla": "Annulla"
+  }
+}

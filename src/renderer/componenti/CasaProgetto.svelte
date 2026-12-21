@@ -7,6 +7,7 @@
   import Impostazioni from './progetto/Impostazioni.svelte';
   import Attivita from './progetto/Attivita.svelte';
   import Git from './progetto/Git.svelte';
+  import Note from './progetto/Note.svelte';
   import { esito, sessioniDi, ui, type SezioneProgetto } from '../stato.svelte';
   import { giornoLocale } from '../formati';
   import { t } from '../i18n.svelte';
@@ -44,6 +45,7 @@
 
   const SEZIONI = $derived<{ id: SezioneProgetto; nome: string; tasto: string }[]>([
     { id: 'riepilogo', nome: t('progetto:sezioni.riepilogo'), tasto: 'Alt+0' },
+    { id: 'note', nome: t('progetto:sezioni.note'), tasto: '' },
     { id: 'harness', nome: t('progetto:sezioni.harness'), tasto: 'Alt+5' },
     { id: 'git', nome: 'Git', tasto: 'Alt+3' },
     { id: 'worktree', nome: t('progetto:sezioni.worktree'), tasto: 'Alt+6' },
@@ -67,11 +69,11 @@
       </div>
       <div class="sezioni" role="tablist" aria-label={t('progetto:casa.sezioni')}>
         {#each SEZIONI as s (s.id)}
-          <button role="tab" aria-selected={sezione === s.id} class:sel={sezione === s.id} title="{s.nome} ({s.tasto})" onclick={() => vai(s.id)}>{s.nome}</button>
+          <button role="tab" aria-selected={sezione === s.id} class:sel={sezione === s.id} title={s.tasto ? `${s.nome} (${s.tasto})` : s.nome} onclick={() => vai(s.id)}>{s.nome}</button>
         {/each}
       </div>
     </header>
-    <div class="contenuto" class:pieno={sezione === 'git'}>
+    <div class="contenuto" class:pieno={sezione === 'git' || sezione === 'note'}>
       {#if sezione === 'riepilogo'}
         <Riepilogo {progetto} sessioni={voci} copie={visibili} {consumi} {harness} />
       {:else if sezione === 'attivita'}
@@ -80,6 +82,8 @@
         <Impostazioni {progetto} />
       {:else if sezione === 'git'}
         <Git {progetto} copie={ui.copie[progetto.id]?.length ? ui.copie[progetto.id]! : visibili} />
+      {:else if sezione === 'note'}
+        <Note {progetto} />
       {:else if sezione === 'harness'}
         <Harness {progetto} />
       {:else}

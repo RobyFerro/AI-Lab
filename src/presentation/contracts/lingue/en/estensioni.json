@@ -1,0 +1,55 @@
+{
+  "comandoFallito": "The command “{{comando}}” failed: {{errore}}",
+  "chiudi": "Close",
+  "messaggi": "Extension messages",
+  "scegliCartella": "Choose the extension folder",
+  "scelta": {
+    "segnaposto": "Type to filter",
+    "cerca": "Filter the items",
+    "nessuna": "No items match."
+  },
+  "host": {
+    "nonAttivo": "No extension is running.",
+    "tempo": "The extension didn’t answer within 5 minutes.",
+    "bloccato": "The extension process hasn’t answered for {{secondi}} seconds: AI Lab is restarting it.",
+    "caduto": "The extension process stopped (code {{codice}}).",
+    "troppeCadute": "The extension process stopped {{volte}} times in a few minutes: AI Lab won’t restart it on its own anymore. Fix the extension and use “Reload extensions”.",
+    "fermato": "The extension process stopped before answering."
+  },
+  "stato": {
+    "attiva": "Active",
+    "in-attesa": "Waiting for a command",
+    "spenta": "Off",
+    "da-confermare": "To confirm",
+    "non-valida": "Not valid",
+    "errore": "Error",
+    "senza-estensioni": "Stopped"
+  },
+  "pagina": {
+    "titolo": "Extensions",
+    "parole": "extensions plugins add-ons development log",
+    "aiuto": "Extensions add commands to the palette (Ctrl+Shift+P) and items to the status bar. Like VS Code’s, they run code with your permissions: only turn on the ones you trust.",
+    "carica": "Load from folder…",
+    "ricarica": "Reload extensions",
+    "ricaricaAiuto": "Reads the extensions from disk again and restarts them: use it after changing an extension’s code.",
+    "senzaEstensioni": "AI Lab started without extensions (ADE_SENZA_ESTENSIONI=1): none is running.",
+    "nessuna": "No extensions. Load one from a folder that holds its package.json, or put it in a subfolder of %APPDATA%\\ade\\estensioni.",
+    "sviluppo": "from folder",
+    "attiva": "Turn on…",
+    "spegni": "Turn off",
+    "accendi": "Turn on",
+    "togli": "Remove",
+    "togliAiuto": "Removes the extension from AI Lab; the folder stays where it is.",
+    "registro_one": "Log ({{count}} line)",
+    "registro_other": "Log ({{count}} lines)",
+    "nascondiRegistro": "Hide log",
+    "registroProcesso_one": "Extension process log ({{count}} line)",
+    "registroProcesso_other": "Extension process log ({{count}} lines)"
+  },
+  "fiducia": {
+    "titolo": "Do you trust “{{nome}}”?",
+    "testo": "“{{nome}}” will run code with your permissions: it can read and change your files, start programs and use the network. Only turn it on if you trust whoever wrote it.",
+    "conferma": "I trust it, turn on",
+    "annulla": "Cancel"
+  }
+}

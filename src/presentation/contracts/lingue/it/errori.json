@@ -21,6 +21,51 @@
       "interruttoreSolo": "i valori ammessi sono {{acceso}}."
     }
   },
+  "EST_001": {
+    "messaggio": "Nella cartella «{{cartella}}» non c’è un package.json."
+  },
+  "EST_002": {
+    "messaggio": "Il package.json di «{{cartella}}» non si legge."
+  },
+  "EST_003": {
+    "messaggio": "Il package.json di «{{nome}}» non va: {{motivo}}",
+    "motivo": {
+      "nonOggetto": "package.json non contiene un oggetto JSON.",
+      "nome": "il campo name deve avere da 1 a 50 caratteri fra lettere minuscole, cifre e trattini.",
+      "editore": "il campo publisher deve avere da 1 a 50 caratteri fra lettere minuscole, cifre e trattini.",
+      "versione": "il campo version deve essere una versione come 1.0.0.",
+      "motore": "il campo engines.ailab deve dire con quali versioni di AI Lab funziona, come ^0.4.0.",
+      "principale": "il campo main deve indicare un file .js dentro la cartella dell’estensione.",
+      "nomeVisibile": "il campo displayName deve avere da 1 a 80 caratteri.",
+      "descrizione": "il campo description deve essere un testo di al massimo 300 caratteri.",
+      "attivazione": "il campo activationEvents deve essere un elenco di testi.",
+      "eventoSconosciuto": "l’evento di attivazione «{{evento}}» non è fra quelli che AI Lab conosce: *, onStartupFinished, onCommand:<comando>.",
+      "contributi": "il campo contributes deve essere un oggetto.",
+      "comandi": "contributes.commands deve essere un elenco di al massimo {{massimo}} comandi.",
+      "comando": "ogni comando deve avere un identificativo che comincia con «{{prefisso}}», come «{{prefisso}}apri».",
+      "titoloComando": "il comando «{{comando}}» deve avere un title da 1 a 80 caratteri.",
+      "categoria": "la category del comando «{{comando}}» deve avere al massimo 40 caratteri.",
+      "comandoDoppio": "il comando «{{comando}}» compare due volte."
+    }
+  },
+  "EST_004": {
+    "messaggio": "«{{nome}}» funziona con AI Lab {{motore}}, non con la {{versione}}."
+  },
+  "EST_005": {
+    "messaggio": "Il file «{{principale}}» di «{{nome}}» non esiste."
+  },
+  "EST_006": {
+    "messaggio": "L’estensione «{{id}}» è già caricata da «{{cartella}}»."
+  },
+  "EST_007": {
+    "messaggio": "Nessuna estensione «{{id}}»."
+  },
+  "EST_008": {
+    "messaggio": "«{{nome}}» è installata, non caricata da una cartella: si può solo spegnere."
+  },
+  "EST_009": {
+    "messaggio": "La cartella «{{cartella}}» non esiste."
+  },
   "FIL_001": {
     "messaggio": "«{{percorso}}» non è dentro la cartella della sessione."
   },
@@ -42,6 +87,30 @@
   },
   "HRN_002": {
     "messaggio": "«{{percorso}}» non è un file del harness di questo progetto."
+  },
+  "NOT_001": {
+    "messaggio": "«{{nome}}» non è il nome di una nota."
+  },
+  "NOT_002": {
+    "messaggio": "Il titolo della nota è vuoto, va su più righe o supera 120 caratteri."
+  },
+  "NOT_003": {
+    "messaggio": "La nota «{{nome}}» non esiste più."
+  },
+  "NOT_004": {
+    "messaggio": "«{{nome}}» non è in UTF-8 o supera 2 MB: AI Lab non la modifica."
+  },
+  "NOT_005": {
+    "messaggio": "«{{nome}}» è cambiata sul disco dopo che l’hai aperta."
+  },
+  "NOT_006": {
+    "messaggio": "«{{nome}}» contiene immagini incorporate nel testo: AI Lab non le salva nel repository."
+  },
+  "NOT_007": {
+    "messaggio": "Non riesco a scrivere «{{nome}}» (sola lettura o aperta da un altro programma)."
+  },
+  "NOT_008": {
+    "messaggio": "Ci sono già troppe note con questo titolo: scegline un altro."
   },
   "PRF_001": {
     "messaggio": "«{{chiave}}» non è una preferenza di AI Lab."

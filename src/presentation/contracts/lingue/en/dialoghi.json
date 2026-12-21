@@ -47,7 +47,11 @@
     "resto_one": "and {{count}} more that is not working",
     "resto_other": "and {{count}} more that are not working",
     "chiudiEInterrompi": "Close and stop",
-    "chiudiSenzaSalvare": "Close without saving"
+    "chiudiSenzaSalvare": "Close without saving",
+    "noteNonSalvate_one": "A project note has unsaved changes: they will be lost on close.",
+    "noteNonSalvate_other": "{{count}} project notes have unsaved changes: they will be lost on close.",
+    "altreFinestre_one": "A file in another window has unsaved changes: they will be lost on close.",
+    "altreFinestre_other": "{{count}} files in other windows have unsaved changes: they will be lost on close."
   },
   "togliProgetto": {
     "titolo": "Remove “{{nome}}” from the list?",

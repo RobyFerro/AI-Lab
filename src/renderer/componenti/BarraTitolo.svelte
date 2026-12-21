@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icona from './Icona.svelte';
   import IconaStato from './IconaStato.svelte';
-  import { apri, apriProgetto, copiaDi, ui } from '../stato.svelte';
+  import { apri, apriProgetto, copiaDi, SOLO, ui } from '../stato.svelte';
   import { trascorso } from '../formati';
   import { t } from '../i18n.svelte';
 
@@ -18,8 +18,8 @@
   // Il menu principale: solo azioni che esistono già altrove (ognuna col suo tasto).
   const progettoPerSessione = $derived(idProgetto ?? ui.progetti[0]?.id);
   const vociMenu = $derived([
-    { titolo: t('app:menu.aggiungiProgetto'), tasto: 'Ctrl+Shift+O', esegui: () => (ui.dialogo = { tipo: 'progetto' }) },
-    { titolo: t('app:menu.nuovaSessione'), tasto: 'Ctrl+Shift+N', disattiva: !progettoPerSessione, esegui: () => { if (progettoPerSessione) ui.dialogo = { tipo: 'sessione', idProgetto: progettoPerSessione }; } },
+    { titolo: t('app:menu.aggiungiProgetto'), tasto: 'Ctrl+Shift+O', disattiva: !!SOLO, esegui: () => (ui.dialogo = { tipo: 'progetto' }) },
+    { titolo: t('app:menu.nuovaSessione'), tasto: 'Ctrl+Shift+N', disattiva: !progettoPerSessione || !!SOLO, esegui: () => { if (progettoPerSessione) ui.dialogo = { tipo: 'sessione', idProgetto: progettoPerSessione }; } },
     { titolo: t('app:menu.cerca'), tasto: 'Ctrl+Shift+P', esegui: apriPalette },
     { titolo: t('app:menu.impostazioni'), tasto: 'Ctrl+Alt+S', separa: true, esegui: () => (ui.dialogo = { tipo: 'preferenze' }) },
     { titolo: t('app:menu.scorciatoie'), esegui: () => (ui.dialogo = { tipo: 'scorciatoie' }) },

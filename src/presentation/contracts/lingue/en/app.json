@@ -17,9 +17,11 @@
     "commit": "Commit",
     "commitTitolo": "Commit (Ctrl+K)",
     "sfondo": "Background work",
-    "sfondoTitolo": "Background work of the sessions",
+    "sfondoTitolo": "Background work of the session",
     "note": "Session notes",
-    "noteTitolo": "Session notes (Markdown)"
+    "noteTitolo": "Session notes (Markdown)",
+    "margine": "Side questions",
+    "margineTitolo": "Side questions (/btw)"
   },
   "benvenuto": {
     "titolo": "No projects",
@@ -56,7 +58,17 @@
     "dividiNonPossibile": "Open at least two sessions to split the view",
     "browser": "Session browser",
     "browserTitolo": "Session browser: you see it and the agent uses it (Ctrl+Shift+B)",
-    "interrompi": "Stop session…"
+    "interrompi": "Stop session…",
+    "menuScheda": "Actions for the tab {{nome}}",
+    "spostaSinistra": "Move left",
+    "spostaDestra": "Move right",
+    "affiancaSinistra": "Split to the left",
+    "affiancaDestra": "Split to the right",
+    "affiancaPieno": "At most 4 sessions side by side",
+    "chiudi": "Close",
+    "rilascia": "Drop here to place {{nome}} alongside",
+    "stacca": "Open in a new window",
+    "staccaBrowser": "Close the session’s browser first: it stays in this window"
   },
   "banner": {
     "tiAspetta": "Waiting for you: reply in its terminal.",
@@ -143,7 +155,9 @@
     "mostraReport": "Show session report",
     "impostazioni": "AI Lab settings…",
     "scorciatoie": "Keyboard shortcuts",
-    "nessunRisultato": "No results."
+    "nessunRisultato": "No results.",
+    "mostraMargine": "Show side questions (/btw)",
+    "nascondiMargine": "Hide side questions"
   },
   "scorciatoie": {
     "titolo": "Keyboard shortcuts",
@@ -191,5 +205,11 @@
     "statoSviluppo": "Automatic updates are off in this build.",
     "nonSalvati_one": "The file with unsaved changes is lost.",
     "nonSalvati_other": "The {{count}} files with unsaved changes are lost."
+  },
+  "staccata": {
+    "titolo": "“{{nome}}” is in another window",
+    "testo": "The session goes on there. Closing that window brings it back here.",
+    "mostra": "Show the window",
+    "riporta": "Bring it back here"
   }
 }

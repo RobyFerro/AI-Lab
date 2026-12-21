@@ -50,11 +50,10 @@
     "pannello": {
       "titolo": "Lavori in background",
       "nascondi": "Nascondi il pannello",
-      "vuoto": "Nessuna sessione ha lavori in background.",
+      "vuoto": "Questa sessione non ha lavori in background.",
       "agenti_one": "Un agente o workflow in background",
       "agenti_other": "{{count}} agenti o workflow in background",
-      "apri": "Apri la sessione {{nome}}",
-      "quanti": "{{count}} in background"
+      "scegliSessione": "Apri una sessione per vederne i lavori in background."
     }
   },
   "scelta": {
@@ -258,5 +257,47 @@
     "erroreSenzaMotivo": "Non riuscito.",
     "autorizza": "I connettori di claude.ai si autorizzano nelle impostazioni dei connettori su claude.ai; gli altri server con /mcp nel terminale.",
     "resta": "Attivo o disattivato resta così per questa cartella, anche ai prossimi avvii."
+  },
+  "margine": {
+    "comando": "Fai una domanda a margine: Claude risponde guardando la conversazione, senza entrarci",
+    "argomenti": "<domanda>",
+    "titolo": "A margine",
+    "etichetta": "Domande a margine",
+    "nascondi": "Nascondi le domande a margine",
+    "svuota": "Togli tutte le domande a margine di questa sessione",
+    "spiegazione": "Chiedi qualcosa sulla conversazione senza interromperla: Claude risponde anche mentre lavora, senza strumenti, e la domanda non entra nella conversazione. Nel campo della chat si scrive «/btw domanda».",
+    "scegliSessione": "Scegli una sessione aperta in chat per fare una domanda a margine.",
+    "soloChat": "Le domande a margine si fanno solo nelle sessioni aperte in chat, mentre sono attive.",
+    "segnaposto": "Domanda a margine…",
+    "chiedi": "Chiedi",
+    "chiediAiuto": "Chiedi (Invio). Maiusc+Invio va a capo.",
+    "attesa": "Claude sta rispondendo…",
+    "occupato": "Claude Code non può rispondere ora a una domanda a margine: riprova fra poco.",
+    "tempo": "Nessuna risposta in tempo.",
+    "errore": "Non è stato possibile chiedere.",
+    "erroreMotivo": "Non è stato possibile chiedere: {{motivo}}",
+    "sintetica": "Claude Code non ha avuto una risposta per questa domanda: riprova, o chiedi nella conversazione.",
+    "riprova": "Riprova"
+  },
+  "workflow": {
+    "apri": "Dettagli",
+    "apriAiuto": "Apri i dettagli di {{nome}}: fasi, agenti, registro e risultato",
+    "senzaNome": "Workflow",
+    "senzaFase": "Senza fase",
+    "nonSalvato": "Descrizione delle fasi, registro e risultato compaiono quando Claude Code li salva, di solito alla fine del workflow.",
+    "finiti": "{{finiti}} di {{totale}} finiti",
+    "agente": {
+      "in-coda": "in coda",
+      "in-corso": "al lavoro",
+      "finito": "finito",
+      "fallito": "non riuscito",
+      "fermato": "fermato"
+    },
+    "piuAgente": "Compito e risposta",
+    "menoAgente": "Nascondi compito e risposta",
+    "compito": "Compito ricevuto",
+    "riportato": "Inizio di ciò che ha riportato",
+    "log": "Registro dello script",
+    "risultato": "Risultato"
   }
 }

@@ -21,6 +21,51 @@
       "interruttoreSolo": "the only allowed value is {{acceso}}."
     }
   },
+  "EST_001": {
+    "messaggio": "There’s no package.json in the folder “{{cartella}}”."
+  },
+  "EST_002": {
+    "messaggio": "The package.json of “{{cartella}}” can’t be read."
+  },
+  "EST_003": {
+    "messaggio": "The package.json of “{{nome}}” isn’t valid: {{motivo}}",
+    "motivo": {
+      "nonOggetto": "package.json doesn’t hold a JSON object.",
+      "nome": "the name field must have 1 to 50 characters among lowercase letters, digits and hyphens.",
+      "editore": "the publisher field must have 1 to 50 characters among lowercase letters, digits and hyphens.",
+      "versione": "the version field must be a version such as 1.0.0.",
+      "motore": "the engines.ailab field must say which AI Lab versions it works with, such as ^0.4.0.",
+      "principale": "the main field must point to a .js file inside the extension folder.",
+      "nomeVisibile": "the displayName field must have 1 to 80 characters.",
+      "descrizione": "the description field must be a text of at most 300 characters.",
+      "attivazione": "the activationEvents field must be a list of texts.",
+      "eventoSconosciuto": "the activation event “{{evento}}” isn’t one AI Lab knows: *, onStartupFinished, onCommand:<command>.",
+      "contributi": "the contributes field must be an object.",
+      "comandi": "contributes.commands must be a list of at most {{massimo}} commands.",
+      "comando": "every command needs an identifier starting with “{{prefisso}}”, such as “{{prefisso}}open”.",
+      "titoloComando": "the command “{{comando}}” needs a title of 1 to 80 characters.",
+      "categoria": "the category of the command “{{comando}}” must have at most 40 characters.",
+      "comandoDoppio": "the command “{{comando}}” appears twice."
+    }
+  },
+  "EST_004": {
+    "messaggio": "“{{nome}}” works with AI Lab {{motore}}, not with {{versione}}."
+  },
+  "EST_005": {
+    "messaggio": "The file “{{principale}}” of “{{nome}}” doesn’t exist."
+  },
+  "EST_006": {
+    "messaggio": "The extension “{{id}}” is already loaded from “{{cartella}}”."
+  },
+  "EST_007": {
+    "messaggio": "No extension “{{id}}”."
+  },
+  "EST_008": {
+    "messaggio": "“{{nome}}” is installed, not loaded from a folder: it can only be turned off."
+  },
+  "EST_009": {
+    "messaggio": "The folder “{{cartella}}” doesn’t exist."
+  },
   "FIL_001": {
     "messaggio": "“{{percorso}}” is not inside the session folder."
   },
@@ -42,6 +87,30 @@
   },
   "HRN_002": {
     "messaggio": "“{{percorso}}” is not a harness file of this project."
+  },
+  "NOT_001": {
+    "messaggio": "“{{nome}}” is not a note name."
+  },
+  "NOT_002": {
+    "messaggio": "The note title is empty, spans several lines or is longer than 120 characters."
+  },
+  "NOT_003": {
+    "messaggio": "The note “{{nome}}” no longer exists."
+  },
+  "NOT_004": {
+    "messaggio": "“{{nome}}” isn’t UTF-8 or is larger than 2 MB: AI Lab doesn’t edit it."
+  },
+  "NOT_005": {
+    "messaggio": "“{{nome}}” changed on disk after you opened it."
+  },
+  "NOT_006": {
+    "messaggio": "“{{nome}}” contains images embedded in the text: AI Lab doesn’t save them in the repository."
+  },
+  "NOT_007": {
+    "messaggio": "Can’t write “{{nome}}” (read-only or open in another program)."
+  },
+  "NOT_008": {
+    "messaggio": "There are already too many notes with this title: choose another one."
   },
   "PRF_001": {
     "messaggio": "“{{chiave}}” is not an AI Lab preference."

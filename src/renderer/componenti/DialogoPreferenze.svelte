@@ -1,6 +1,6 @@
 <script lang="ts" module>
   /** La pagina aperta l'ultima volta: le impostazioni si riaprono lì. */
-  let ultimaPagina: 'aspetto' | 'comportamento' | 'agenti' | 'interfaccia' | 'claude' | 'notifiche' | 'lingua' = 'aspetto';
+  let ultimaPagina: 'aspetto' | 'comportamento' | 'agenti' | 'interfaccia' | 'claude' | 'notifiche' | 'lingua' | 'estensioni' = 'aspetto';
 </script>
 
 <script lang="ts">
@@ -9,6 +9,7 @@
   import TesseraAgente from './TesseraAgente.svelte';
   import AnteprimaTerminale from './AnteprimaTerminale.svelte';
   import OpzioniAmbiente from './OpzioniAmbiente.svelte';
+  import PaginaEstensioni from './PaginaEstensioni.svelte';
   import { caratteriInstallati, TEMI, TERMINALE_PREDEFINITO, type Tema } from '../temiTerminale';
   import type { TerminaleDto } from '../../presentation/contracts/api';
   import { untrack } from 'svelte';
@@ -19,7 +20,7 @@
   const chiudi = () => (ui.dialogo = null);
 
   // Le sezioni, come nelle impostazioni degli IDE JetBrains: albero a sinistra con ricerca, una pagina per volta a destra.
-  type IdPagina = 'aspetto' | 'comportamento' | 'agenti' | 'interfaccia' | 'chat' | 'claude' | 'notifiche' | 'lingua';
+  type IdPagina = 'aspetto' | 'comportamento' | 'agenti' | 'interfaccia' | 'chat' | 'claude' | 'notifiche' | 'lingua' | 'estensioni';
   const PAGINE = $derived<{ id: IdPagina; gruppo: string | null; titolo: string; parole: string }[]>([
     { id: 'aspetto', gruppo: t('impostazioni:gruppi.terminale'), titolo: t('impostazioni:pagine.aspetto.titolo'), parole: t('impostazioni:pagine.aspetto.parole') },
     { id: 'comportamento', gruppo: t('impostazioni:gruppi.terminale'), titolo: t('impostazioni:pagine.comportamento.titolo'), parole: t('impostazioni:pagine.comportamento.parole') },
@@ -29,6 +30,7 @@
     { id: 'claude', gruppo: t('impostazioni:gruppi.agenti'), titolo: t('impostazioni:pagine.claude.titolo'), parole: t('impostazioni:pagine.claude.parole') },
     { id: 'notifiche', gruppo: null, titolo: t('impostazioni:pagine.notifiche.titolo'), parole: t('impostazioni:pagine.notifiche.parole') },
     { id: 'lingua', gruppo: null, titolo: t('lingua.titolo'), parole: t('lingua.parole') },
+    { id: 'estensioni', gruppo: null, titolo: t('estensioni:pagina.titolo'), parole: t('estensioni:pagina.parole') },
   ]);
   let pagina = $state<IdPagina>(ultimaPagina);
   $effect(() => { ultimaPagina = pagina; });
@@ -255,6 +257,8 @@
               </select>
               {#if errori['lingua']}<p class="errore" role="alert">{errori['lingua']}</p>{:else}<p class="aiuto">{t('lingua.aiuto')}</p>{/if}</div>
           </div>
+        {:else if pagina === 'estensioni'}
+          <PaginaEstensioni />
         {/if}
         <!-- Le opzioni di Claude restano montate: cambiando pagina le modifiche non applicate non si perdono. -->
         <div class:nascosta={pagina !== 'claude'}>

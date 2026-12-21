@@ -476,6 +476,53 @@ describe('Server MCP nella chat', () => {
     expect(f.scritte.filter((s) => f.sottotipo(s) === 'mcp_toggle')).toHaveLength(1);
   });
 
+  it('Domanda a margine: la richiesta giusta con le domande di prima, e la risposta', async () => {
+    const f = chatFinta();
+    const r = f.chat.aMargine('s1', 'Che colore?', [{ domanda: 'Come ti chiami?', risposta: 'Claude' }]);
+    expect(f.ultima('side_question')!['request']).toEqual({ subtype: 'side_question', question: 'Che colore?', history: [{ question: 'Come ti chiami?', response: 'Claude' }] });
+    f.conferma('side_question', { response: 'Verde.', synthetic: false });
+    expect(await r).toEqual({ esito: 'fatto', risposta: 'Verde.', sintetica: false, motivo: '' });
+    // Nessun turno: la sessione non si mette al lavoro e nella conversazione non entra nulla.
+    expect(f.voci).toEqual([]);
+  });
+
+  it('Domanda a margine: occupato, risposta di Claude Code, errore, sessione chiusa, domanda vuota', async () => {
+    const f = chatFinta();
+    let r = f.chat.aMargine('s1', 'Uno?', []);
+    f.rifiuta('side_question', 'side_question_busy');
+    expect(await r).toMatchObject({ esito: 'occupato' });
+    r = f.chat.aMargine('s1', 'Due?', []);
+    f.conferma('side_question', { response: '(No answer available for this side question.)', synthetic: true });
+    expect(await r).toMatchObject({ esito: 'fatto', sintetica: true });
+    r = f.chat.aMargine('s1', 'Tre?', []);
+    f.rifiuta('side_question', 'side_question: question must be a string');
+    expect(await r).toEqual({ esito: 'errore', risposta: '', sintetica: false, motivo: 'side_question: question must be a string' });
+    const quante = f.scritte.filter((s) => f.sottotipo(s) === 'side_question').length;
+    expect(await f.chat.aMargine('s1', '   ', [])).toMatchObject({ esito: 'errore' });
+    expect(await f.chat.aMargine('altra', 'Quattro?', [])).toMatchObject({ esito: 'errore' });
+    expect(f.scritte.filter((s) => f.sottotipo(s) === 'side_question')).toHaveLength(quante);
+  });
+
+  it('Consumi della conversazione: da modelUsage alla fine del turno, cumulativi come in /usage', () => {
+    const f = chatFinta();
+    f.chat.invia('s1', 'Ciao');
+    f.riga({ type: 'result', subtype: 'success', is_error: false, total_cost_usd: 0.25, modelUsage: {
+      'claude-haiku-5-5': { inputTokens: 505, outputTokens: 2025, cacheReadInputTokens: 117735, cacheCreationInputTokens: 25129, costUSD: 0.05 },
+      'claude-opus-5-5': { inputTokens: 10, outputTokens: 20, cacheReadInputTokens: 30, cacheCreationInputTokens: 40, costUSD: 0.2 },
+    } });
+    expect(f.info.at(-1)!.consumiSessione).toEqual({ costo: 0.25, modelli: [
+      { modello: 'claude-haiku-5-5', ingresso: 505, uscita: 2025, cacheLetta: 117735, cacheScritta: 25129, costo: 0.05 },
+      { modello: 'claude-opus-5-5', ingresso: 10, uscita: 20, cacheLetta: 30, cacheScritta: 40, costo: 0.2 },
+    ] });
+    // Un turno che non li dice lascia quelli di prima.
+    f.chat.invia('s1', 'Ancora');
+    f.riga({ type: 'result', subtype: 'success', is_error: false });
+    expect(f.info.at(-1)!.consumiSessione?.costo).toBe(0.25);
+    // /clear: conversazione nuova, Claude Code ricomincia da zero.
+    f.riga({ type: 'system', subtype: 'init', session_id: 'c2', model: 'claude-haiku-5-5' });
+    expect(f.info.at(-1)!.consumiSessione).toBeNull();
+  });
+
   it('Sessione non aperta in chat: nessun elenco', async () => {
     const f = chatFinta();
     expect(await f.chat.mcp('altra')).toBeNull();

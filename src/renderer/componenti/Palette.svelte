@@ -4,6 +4,7 @@
   import Icona from './Icona.svelte';
   import { apri, ui } from '../stato.svelte';
   import { t } from '../i18n.svelte';
+  import { comandiEstensioni, eseguiComandoEstensione } from '../estensioni.svelte';
 
   let { chiudi }: { chiudi: () => void } = $props();
   let testo = $state('');
@@ -19,10 +20,13 @@
       { chiave: 'c:progetto', titolo: t('app:palette.aggiungiProgetto'), dettaglio: 'Ctrl+Shift+O', esegui: () => (ui.dialogo = { tipo: 'progetto' }) },
       ...ui.progetti.map((p) => ({ chiave: 'c:s:' + p.id, titolo: t('app:palette.nuovaSessioneIn', { progetto: p.nome }), dettaglio: 'Ctrl+Shift+N', esegui: () => (ui.dialogo = { tipo: 'sessione', idProgetto: p.id }) })),
       { chiave: 'c:report', titolo: ui.destro === 'report' ? t('app:palette.nascondiReport') : t('app:palette.mostraReport'), dettaglio: 'Alt+4', esegui: () => (ui.destro = ui.destro === 'report' ? null : 'report') },
+      { chiave: 'c:margine', titolo: ui.destro === 'margine' ? t('app:palette.nascondiMargine') : t('app:palette.mostraMargine'), dettaglio: '', esegui: () => (ui.destro = ui.destro === 'margine' ? null : 'margine') },
       { chiave: 'c:preferenze', titolo: t('app:palette.impostazioni'), dettaglio: 'Ctrl+Alt+S', esegui: () => (ui.dialogo = { tipo: 'preferenze' }) },
       { chiave: 'c:scorciatoie', titolo: t('app:palette.scorciatoie'), dettaglio: '', esegui: () => (ui.dialogo = { tipo: 'scorciatoie' }) },
     ];
-    const tutte = [...sessioni, ...comandi];
+    // I comandi delle estensioni, col nome dell'estensione a destra.
+    const diEstensioni: Voce[] = comandiEstensioni().map((c) => ({ chiave: 'e:' + c.comando, titolo: c.titolo, dettaglio: c.estensione, esegui: () => void eseguiComandoEstensione(c.comando) }));
+    const tutte = [...sessioni, ...comandi, ...diEstensioni];
     return q ? tutte.filter((v) => (v.titolo + ' ' + v.dettaglio).toLowerCase().includes(q)) : tutte;
   });
 

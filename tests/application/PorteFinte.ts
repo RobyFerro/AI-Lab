@@ -6,8 +6,18 @@ import type { SessioneVista } from '../../src/application/Sessioni/SessioneVista
 import { appError, type AppError } from '../../src/application/Common/Errors/AppError';
 import type { ConversazioneTrovata } from '../../src/application/Sessioni/ILettoreConversazioni';
 import type { Attribuzione } from '../../src/domain/Versioni/Policies/Attribuzione';
+import type { SceltaEstensione } from '../../src/domain/Estensioni/Repositories/IRepositoryEstensioni';
+import type { EstensioneDaAvviare } from '../../src/application/Estensioni/IHostEstensioni';
+
+/** Le estensioni finte: cartella → contenuto di package.json (undefined: manca; stringa: JSON rotto). */
+export interface EstensioniFinte { installate: Record<string, unknown>; sviluppo: Record<string, unknown>; principaliMancanti: string[]; versioneApp: string; spento: boolean }
 
 export function porteFinte(opzioni: { cartelle?: Record<string, boolean>; avvio?: AppError; file?: string[] } = {}) {
+  const est: EstensioniFinte = { installate: {}, sviluppo: {}, principaliMancanti: [], versioneApp: '0.4.0', spento: false };
+  const cartelleSviluppo: string[] = [];
+  const scelte = new Map<string, SceltaEstensione>();
+  const avviiHost: EstensioneDaAvviare[][] = [];
+  const statiHost = new Map<string, { stato: 'attiva' | 'in-attesa' | 'errore'; motivo: string }>();
   const preferenze = new Map<string, string>();
   const note = new Map<string, string>();
   const attribuzioni: Attribuzione[] = [];
@@ -72,11 +82,41 @@ export function porteFinte(opzioni: { cartelle?: Record<string, boolean>; avvio?
     lettoreHarness: { leggi: async () => ({ voci: [], illeggibili: [] }), anteprima: async () => undefined },
     lettoreGit: { rami: async () => [], ramiRemoti: async () => [], fileLocaliDaCopiare: async () => undefined, radice: async () => undefined, modifiche: async () => [], diff: async () => '', cronologia: async () => [], fileDelCommit: async () => [], statoRamo: async () => undefined, copieDiLavoro: async () => [], ramoBase: async () => undefined, confronta: async () => ({ avantiBase: 0, dietroBase: 0, unito: false, commit: [], modifiche: [], ultimoCommit: null }) },
     scrittoreGit: { aggiungiWorktree: async () => Result.success(undefined), aggiornaDalRemoto: async () => Result.success(undefined), rimuoviWorktree: async () => Result.success(undefined), eliminaRamo: async () => Result.success(undefined), commit: async () => Result.success('abc1234'), push: async () => Result.success(undefined), pull: async () => Result.success(undefined), inizializza: async () => Result.success(true), ripristina: async () => Result.success(undefined) },
-    lettoreFile: { elenca: async () => [], leggi: async (p) => { const d = disco.get(p); return d === undefined ? undefined : { testo: d, binario: d.includes(String.fromCharCode(0)), troppoGrande: false, nonUtf8: d.includes(String.fromCharCode(0xfffd)), versione: 'v' + versioni.get(p) }; } },
-    scrittoreFile: { scrivi: async (p, t) => { disco.set(p, t); versioni.set(p, (versioni.get(p) ?? 0) + 1); } },
+    lettoreFile: { elenca: async (c) => [...disco.keys()].filter((k) => k.startsWith(c + '\\') && !k.slice(c.length + 1).includes('\\')).map((k) => ({ nome: k.slice(c.length + 1), cartella: false })), leggi: async (p) => { const d = disco.get(p); return d === undefined ? undefined : { testo: d, binario: d.includes(String.fromCharCode(0)), troppoGrande: false, nonUtf8: d.includes(String.fromCharCode(0xfffd)), versione: 'v' + versioni.get(p) }; } },
+    scrittoreFile: {
+      scrivi: async (p, t) => { disco.set(p, t); versioni.set(p, (versioni.get(p) ?? 0) + 1); },
+      crea: async (p, t) => { if (disco.has(p)) return false; disco.set(p, t); versioni.set(p, 1); return true; },
+      elimina: async (p) => { disco.delete(p); versioni.delete(p); },
+    },
     rilevatoreAgenti: { rileva: () => ({ claude: 'C:\\claude.exe', codex: null, shell: 'C:\\powershell.exe', node: 'C:\\node.exe' }) },
     preparatoreWorktree: { copia: async () => 0, esegui: async () => Result.success(undefined) },
     log: { info: () => undefined },
+    repositoryEstensioni: {
+      cartelleSviluppo: () => [...cartelleSviluppo],
+      aggiungiSviluppo: (c) => { if (!cartelleSviluppo.includes(c)) cartelleSviluppo.push(c); },
+      togliSviluppo: (c) => { const i = cartelleSviluppo.indexOf(c); if (i >= 0) cartelleSviluppo.splice(i, 1); },
+      scelte: () => new Map(scelte),
+      imposta: (id, s) => void scelte.set(id, s),
+      dimentica: (id) => void scelte.delete(id),
+    },
+    lettoreEstensioni: {
+      cartelleInstallate: async () => Object.keys(est.installate),
+      cartellaEsistente: async (c) => c in est.installate || c in est.sviluppo,
+      leggiManifesto: async (c) => {
+        const j = c in est.installate ? est.installate[c] : est.sviluppo[c];
+        if (j === undefined) return undefined;
+        if (typeof j === 'string') { try { return { json: JSON.parse(j) as unknown }; } catch (e) { return { errore: (e as Error).message }; } }
+        return { json: j };
+      },
+      fileEsistente: async (p) => !est.principaliMancanti.includes(p),
+      percorsoPrincipale: (c, m) => c + '\\' + m,
+    },
+    hostEstensioni: {
+      get spento() { return est.spento; },
+      get versioneApp() { return est.versioneApp; },
+      avvia: (e) => void avviiHost.push([...e]),
+      statoDi: (id) => statiHost.get(id),
+    },
   };
-  return { porte, progetti, sessioni, vivi, avvisi, avvii, notifiche, conversazioni, disco, versioni, note };
+  return { porte, progetti, sessioni, vivi, avvisi, avvii, notifiche, conversazioni, disco, versioni, note, est, cartelleSviluppo, scelte, avviiHost, statiHost };
 }

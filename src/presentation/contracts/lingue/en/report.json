@@ -14,10 +14,11 @@
     "risposta": "{{secondi}} s per response"
   },
   "tessere": {
-    "ingresso": "Input tokens",
+    "ingresso": "Uncached input",
     "uscita": "Output tokens",
     "cacheLetta": "Cache reads",
-    "cacheScritta": "Cache writes"
+    "cacheScritta": "Cache writes",
+    "ingressoTitolo": "Tokens sent to the model outside the cache, summed over every call of the conversation: not just your messages."
   },
   "subagenti_one": "Including one subagent (workflows too): {{token}} tokens",
   "subagenti_other": "Including {{count}} subagents (workflows too): {{token}} tokens",
@@ -34,5 +35,11 @@
   "commit_other": "{{count}} commits",
   "commitSessione": "{{commit}} from this session (open them with “{{filtro}}” in History, Alt+9)",
   "ultimeAzioni": "Recent actions",
-  "nota": "Subscription limits and equivalent cost aren't shown: AI Lab has no reliable source to read them from."
+  "nota": "Tokens per turn and latest actions come from the conversation log. Subscription limits are in the chat bar.",
+  "fonteClaude": "Claude Code totals for this conversation, the same as /usage.",
+  "fonteRegistro": "Totals read from the conversation log: they can be slightly lower than Claude Code’s, which also counts some internal calls.",
+  "costo": "Equivalent cost at API rates: {{costo}}",
+  "costoTitolo": "What these tokens would cost if paid per use. With a subscription it is not a charge: the limits are in the chat bar.",
+  "perModello": "By model",
+  "modello": "{{token}} output, {{costo}}"
 }

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick, untrack } from 'svelte';
-  import type { ComandoSfondoChatDto, InfoChatDto, RifAgenteChatDto, RispostaChatDto, SessioneDto, VoceChatDto } from '../../presentation/contracts/api';
+  import { ASPETTO_CHAT_PREDEFINITO, type ComandoSfondoChatDto, type InfoChatDto, type RifAgenteChatDto, type RispostaChatDto, type SessioneDto, type VoceChatDto } from '../../presentation/contracts/api';
   import { aggiornaSessione, esito, eViva, impostaPreferenza, infoChat, togliSessione, ui } from '../stato.svelte';
   import { t } from '../i18n.svelte';
   import Icona from './Icona.svelte';
@@ -44,6 +44,9 @@
   let trascinando = $state(false);
   /** L'utente è in fondo all'elenco: i messaggi nuovi lo tengono lì; se ha risalito, non lo si sposta. */
   let inFondo = true;
+  let mcpAperto = $state(false);
+  /** Caratteri, grandezza e larghezza scelti in Impostazioni › Aspetto della chat. */
+  const aspetto = $derived(ui.preferenze?.chat ?? ASPETTO_CHAT_PREDEFINITO);
 
   const viva = $derived(eViva(sessione));
   const ultima = $derived(voci.at(-1));
@@ -270,7 +273,7 @@
 
 <!-- Il fuoco resta nell'area anche con un clic sulla conversazione: così Esc funziona senza dover prima scegliere un comando. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
-<div class="area" class:nascosta={!visibile} tabindex="-1" role="region" aria-label={t('chat:etichetta', { nome: sessione.nome })} onkeydown={tastiArea} ondragover={sopra} ondragleave={() => (trascinando = false)} ondrop={rilascia}>
+<div class="area" class:nascosta={!visibile} style:--ui={aspetto.carattere ? aspetto.carattere + ', var(--ui-base)' : undefined} style:--mono={aspetto.carattereCodice ? aspetto.carattereCodice + ', var(--mono-base)' : undefined} style:--chat-zoom={aspetto.dimensione / 100} style:--chat-larghezza="{aspetto.larghezza}px" tabindex="-1" role="region" aria-label={t('chat:etichetta', { nome: sessione.nome })} onkeydown={tastiArea} ondragover={sopra} ondragleave={() => (trascinando = false)} ondrop={rilascia}>
   {#if cima}
     <div class="fascia">
       <nav class="percorso" aria-label={t('chat:dentro.percorso')}>
@@ -328,7 +331,7 @@
           <button class="btn" onclick={() => void esci(0)}>{t('chat:dentro.torna')}</button>
         </div>
       {:else if viva}
-        <Compositore bind:this={compositore} bind:testo {sessione} {info} {occupato} {inSfondo} {comandiSfondo} {trascinando} {ferma} inviato={() => (inFondo = true)} />
+        <Compositore bind:this={compositore} bind:testo bind:mcpAperto {sessione} {info} {occupato} {inSfondo} {comandiSfondo} {trascinando} {ferma} inviato={() => { inFondo = true; void scendi(true); }} />
       {:else}
         <div class="ferma-scheda">
           <p>
@@ -351,17 +354,19 @@
           {/if}
         </div>
       {/if}
-      <BarraChat {sessione} info={viva ? info : null} />
+      <BarraChat {sessione} info={viva ? info : null} {mcpAperto} apriMcp={() => (mcpAperto = !mcpAperto)} />
     </div>
   </div>
 </div>
 
 <style>
   /* --claude: l'arancio di Claude, per ciò che è suo (il segno mentre lavora, il tasto per scrivergli). Il resto usa i colori di AI Lab. */
-  .area { --claude: #d97757; position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); outline: none; }
+  /* font-family qui: il carattere scelto per la chat (--ui ridefinito sopra) vale anche per il testo che lo eredita. */
+  .area { --claude: #d97757; position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); outline: none; font-family: var(--ui); }
   .nascosta { visibility: hidden; pointer-events: none; }
   .elenco { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px 12px; scrollbar-gutter: stable; }
-  .colonna { display: flex; flex-direction: column; gap: 12px; max-width: 780px; margin: 0 auto; }
+  /* La grandezza scelta scala tutto ciò che sta nella colonna; la larghezza resta quella scelta, in pixel veri. */
+  .colonna { display: flex; flex-direction: column; gap: 12px; max-width: calc(var(--chat-larghezza, 780px) / var(--chat-zoom, 1)); margin: 0 auto; zoom: var(--chat-zoom, 1); }
   .vuota { display: grid; justify-items: center; gap: 12px; margin-top: 16vh; }
   .vuota p { margin: 0; }
   .marchio { color: var(--claude); font-size: 15px; line-height: 1; }
@@ -374,7 +379,7 @@
 
   /* Dentro un agente: in alto dove ci si trova (e come si torna), con gli altri agenti dello stesso workflow a portata di mano. */
   .fascia { display: grid; gap: 6px; padding: 8px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .percorso, .compagni { display: flex; align-items: center; gap: 4px; width: 100%; max-width: 780px; margin: 0 auto; min-width: 0; }
+  .percorso, .compagni { display: flex; align-items: center; gap: 4px; width: 100%; max-width: var(--chat-larghezza, 780px); margin: 0 auto; min-width: 0; }
   .verso { display: grid; transform: rotate(90deg); }
   .percorso .tondo { margin-right: 4px; }
   .briciola { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 2px 5px; border: 0; border-radius: 4px; background: none; color: var(--text2); font: inherit; }
@@ -397,10 +402,11 @@
   .nota { margin: 0; font-size: 12.5px; }
   .riportato { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 
-  .piede { padding: 4px 24px 8px; scrollbar-gutter: stable; }
+  .piede { min-width: 0; padding: 4px 24px 8px; scrollbar-gutter: stable; }
   .ritorno { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
   .dove { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .piede .colonna { gap: 8px; }
+  .piede .colonna { gap: 8px; min-width: 0; }
+  .piede .colonna > :global(*) { min-width: 0; }
   .tondo { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--ctl); border-radius: 50%; background: transparent; cursor: pointer; }
   .tondo:hover { background: var(--hover); }
   .ferma-scheda { display: grid; gap: 10px; justify-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }

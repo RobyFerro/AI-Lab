@@ -15,7 +15,11 @@
     "fileSessione": "File della sessione",
     "fileSessioneTitolo": "File della sessione (Alt+2)",
     "commit": "Commit",
-    "commitTitolo": "Commit (Ctrl+K)"
+    "commitTitolo": "Commit (Ctrl+K)",
+    "sfondo": "Lavori in background",
+    "sfondoTitolo": "Lavori in background delle sessioni",
+    "note": "Note della sessione",
+    "noteTitolo": "Note della sessione (Markdown)"
   },
   "benvenuto": {
     "titolo": "Nessun progetto",
@@ -169,5 +173,23 @@
     "versione": "Versione {{versione}}",
     "testo": "I terminali degli agenti (Claude Code, Codex) e delle shell, organizzati per progetto, con il loro stato, i consumi, i file e Git.",
     "chiudi": "Chiudi"
+  },
+  "aggiornamento": {
+    "titolo": "Aggiorna AI Lab",
+    "testo": "AI Lab si chiude, installa la versione {{versione}} e si riapre.",
+    "testoSessioni_one": "AI Lab si chiude, installa la versione {{versione}} e si riapre. La sessione aperta si interrompe e riparte alla riapertura.",
+    "testoSessioni_other": "AI Lab si chiude, installa la versione {{versione}} e si riapre. Le {{count}} sessioni aperte si interrompono e ripartono alla riapertura.",
+    "installa": "Riavvia e aggiorna",
+    "pronto": "AI Lab {{versione}} pronto",
+    "prontoTitolo": "La versione nuova è scaricata: riavvia per installarla, o si installerà quando chiudi AI Lab",
+    "scarico": "Scarico AI Lab {{versione}} · {{percento}}%",
+    "scaricoTitolo": "Una versione nuova di AI Lab si sta scaricando",
+    "controlla": "Controlla aggiornamenti",
+    "statoControllo": "Controllo se c’è una versione nuova…",
+    "statoAggiornato": "Hai l’ultima versione.",
+    "statoErrore": "Controllo non riuscito: {{errore}}",
+    "statoSviluppo": "In questa build l’aggiornamento automatico è spento.",
+    "nonSalvati_one": "Il file con modifiche non salvate si perde.",
+    "nonSalvati_other": "I {{count}} file con modifiche non salvate si perdono."
   }
 }

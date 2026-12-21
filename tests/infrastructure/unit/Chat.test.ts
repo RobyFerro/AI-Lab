@@ -1,7 +1,7 @@
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { TrascrizioneChat } from '../../../src/infrastructure/Sessioni/Chat/TrascrizioneChat';
 import { ARGOMENTI_CHAT, ChatClaude, storicoDaRegistro, type LeggiFile } from '../../../src/infrastructure/Sessioni/Chat/ChatClaude';
 import { dopoLaModifica, fileScritto, MAX_RIGHE_MODIFICA, modificaDaPatch, modificaDaTesti } from '../../../src/infrastructure/Sessioni/Chat/ModificheChat';
@@ -185,7 +185,7 @@ describe('Chat di Claude Code', () => {
         { valore: 'default', id: 'claude-opus-5-5', nome: 'Default (recommended)', effort: [], auto: false, passato: false },
         { valore: 'fable', id: 'claude-fable-5-2', nome: 'Fable 5.2', effort: [], auto: false, passato: false },
       ],
-      avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352',
+      avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352', mcp: [],
     };
     expect(f.info.at(-1)).toEqual(attesa);
     expect(f.chat.storico('s1').info).toEqual(attesa);
@@ -233,7 +233,7 @@ describe('Chat di Claude Code', () => {
     f.riga({ type: 'system', subtype: 'init', model: 'claude-haiku-5-5', permissionMode: 'default', claude_code_version: '2.1.352' });
     f.riga({ type: 'result', subtype: 'success', is_error: false });
     expect(lettureChieste(f, da)).toEqual([]);
-    expect(f.info.at(-1)).toEqual({ modello: 'claude-haiku-5-5', nomeModello: 'Haiku 5.5', effort: '', modalita: 'default', contesto: null, account: null, limiti: [], modelli: [], avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352' });
+    expect(f.info.at(-1)).toEqual({ modello: 'claude-haiku-5-5', nomeModello: 'Haiku 5.5', effort: '', modalita: 'default', contesto: null, account: null, limiti: [], modelli: [], avviataIl: '2026-12-19T08:00:00.000Z', versione: '2.1.352', mcp: [] });
   });
 
   it('Uno strumento rifiutato o fermato da te non è un errore: resta il tuo motivo, non il testo di servizio', () => {
@@ -646,5 +646,53 @@ describe('Modifiche ai file nella chat', () => {
     sblocca(undefined);
     await new Promise((r) => setTimeout(r, 0));
     expect(voce('r2')).toMatchObject({ stato: 'in-attesa', dettaglio: { tipo: 'file', file: 'nuovo.ts', nuovo: true } });
+  });
+});
+
+describe('Messaggi mandati mentre Claude lavora', () => {
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('Assorbiti nel turno in corso (un solo result): passato un momento, la sessione ha finito', () => {
+    vi.useFakeTimers();
+    const f = chatFinta();
+    f.chat.invia('s1', 'Esegui sleep 8');
+    f.riga({ type: 'assistant', message: { content: [{ type: 'tool_use', id: 'toolu_A', name: 'Bash', input: { command: 'sleep 8' } }] } });
+    f.chat.invia('s1', 'Dopo, scrivi FINE');
+    f.riga({ type: 'result', subtype: 'success', is_error: false, result: 'fatto. FINE' });
+    expect(f.chat.storico('s1').occupato).toBe(true);
+    expect(f.eventi).not.toContainEqual({ tipo: 'fine-turno' });
+    vi.advanceTimersByTime(3_000);
+    expect(f.chat.storico('s1').occupato).toBe(false);
+    expect(f.eventi.at(-1)).toEqual({ tipo: 'fine-turno' });
+  });
+
+  it('In coda (un turno ciascuno): il secondo turno resta al lavoro fino al suo result', () => {
+    vi.useFakeTimers();
+    const f = chatFinta();
+    f.chat.invia('s1', 'Elenca 150 animali');
+    f.chat.invia('s1', 'Poi scrivi FINE');
+    f.riga({ type: 'result', subtype: 'success', is_error: false, result: '1. Leone' });
+    f.riga({ type: 'system', subtype: 'init', session_id: 'c1' });
+    vi.advanceTimersByTime(5_000);
+    expect(f.chat.storico('s1').occupato).toBe(true);
+    expect(f.eventi).not.toContainEqual({ tipo: 'fine-turno' });
+    f.riga({ type: 'result', subtype: 'success', is_error: false, result: 'FINE' });
+    expect(f.chat.storico('s1').occupato).toBe(false);
+    expect(f.eventi.at(-1)).toEqual({ tipo: 'fine-turno' });
+  });
+
+  it('Un messaggio mandato durante l’attesa non si dà per assorbito', () => {
+    vi.useFakeTimers();
+    const f = chatFinta();
+    f.chat.invia('s1', 'uno');
+    f.chat.invia('s1', 'due');
+    f.riga({ type: 'result', subtype: 'success', is_error: false, result: 'uno e due' });
+    vi.advanceTimersByTime(1_000);
+    f.chat.invia('s1', 'tre');
+    vi.advanceTimersByTime(2_000);
+    expect(f.chat.storico('s1').occupato).toBe(true);
+    f.riga({ type: 'system', subtype: 'init', session_id: 'c1' });
+    f.riga({ type: 'result', subtype: 'success', is_error: false, result: 'tre' });
+    expect(f.chat.storico('s1').occupato).toBe(false);
   });
 });

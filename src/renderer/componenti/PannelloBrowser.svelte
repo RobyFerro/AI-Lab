@@ -73,7 +73,7 @@
   <div class="schede" role="tablist" aria-label={t('app-terminale:browser.schede')}>
     {#each stato?.schede ?? [] as s (s.id)}
       <div class="scheda" class:sel={s.id === stato?.attiva} role="presentation">
-        <button role="tab" aria-selected={s.id === stato?.attiva} title={s.url || t('app-terminale:browser.schedaVuota')} onclick={() => window.ade.browser.scheda(sessione.id, 'attiva', s.id)}>
+        <button role="tab" aria-selected={s.id === stato?.attiva} title={s.url || t('app-terminale:browser.schedaVuota')} onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }} onauxclick={(e) => { if (e.button === 1) { e.preventDefault(); window.ade.browser.scheda(sessione.id, 'chiudi', s.id); } }} onclick={() => window.ade.browser.scheda(sessione.id, 'attiva', s.id)}>
           {#if s.caricamento}<span class="gira" aria-hidden="true"></span>{/if}<span class="tronca">{s.titolo || s.url || t('app-terminale:browser.schedaVuota')}</span>
         </button>
         <button class="chiudi-scheda" aria-label={t('app-terminale:browser.chiudiScheda', { titolo: s.titolo || s.url })} title={t('app-terminale:browser.chiudiSchedaTitolo')} onclick={() => window.ade.browser.scheda(sessione.id, 'chiudi', s.id)}><Icona nome="chiudi" dim={12} /></button>

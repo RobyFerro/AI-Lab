@@ -24,9 +24,10 @@ export class AllineaSessioneHandler implements RequestHandler<AllineaSessioneCom
     if (id !== undefined && ID_CONVERSAZIONE.test(id) && !this.p.repositorySessioni.elenco().some((x) => x.id !== s.id && x.istantanea.idConversazione === id)) s.continuaIn(id);
     const modello = c.cambio.modello === undefined ? undefined : normalizzaModello(c.cambio.modello);
     if (modello !== undefined) s.usaModello(modello);
+    if (c.cambio.messaggio !== undefined) s.nominaDalMessaggio(c.cambio.messaggio);
     if (s.istantanea === prima) return Result.success(undefined);
     this.p.repositorySessioni.salva(s);
-    this.p.log.info('sessione allineata all’agente', { id: s.id, conversazione: s.istantanea.idConversazione !== prima.idConversazione, modello: s.istantanea.modello !== prima.modello });
+    this.p.log.info('sessione allineata all’agente', { id: s.id, conversazione: s.istantanea.idConversazione !== prima.idConversazione, modello: s.istantanea.modello !== prima.modello, nome: s.istantanea.nome !== prima.nome });
     this.p.avvisiInterfaccia.sessioneCambiata(vistaSessione(s), preferenzeCorrenti(this.p).notifiche);
     return Result.success(undefined);
   }

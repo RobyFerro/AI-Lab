@@ -36,6 +36,10 @@
     "notifiche": {
       "titolo": "Notifications",
       "parole": "notification windows alert waiting foreground"
+    },
+    "chat": {
+      "titolo": "Chat appearance",
+      "parole": "chat font typeface text code size zoom width column style"
     }
   },
   "aspetto": {
@@ -177,5 +181,14 @@
       "titolo": "Chat",
       "testo": "A conversation with messages, tools and permissions you approve with a click, like the VS Code extension."
     }
+  },
+  "chat": {
+    "carattere": "Text font",
+    "carattereAiuto": "Empty: AI Lab’s own. Several names separated by commas: the first installed one is used.",
+    "codice": "Code font",
+    "codiceAiuto": "For commands, diffs and code blocks. Empty: JetBrains Mono, then Consolas.",
+    "dimensione": "Size",
+    "larghezza": "Column width",
+    "anteprima": "This is how a message reads, with `code` in it."
   }
 }

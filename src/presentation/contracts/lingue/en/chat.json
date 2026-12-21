@@ -46,6 +46,15 @@
       "finito": "finished",
       "fallito": "failed",
       "fermato": "stopped"
+    },
+    "pannello": {
+      "titolo": "Background work",
+      "nascondi": "Hide the panel",
+      "vuoto": "No session has background work.",
+      "agenti_one": "One agent or workflow in background",
+      "agenti_other": "{{count}} agents or workflows in background",
+      "apri": "Open session {{nome}}",
+      "quanti": "{{count}} in background"
     }
   },
   "scelta": {
@@ -211,5 +220,43 @@
     "righe_other": "{{count}} lines",
     "altre_one": "The file goes on for one more line, not shown.",
     "altre_other": "The file goes on for {{count}} more lines, not shown."
+  },
+  "mcp": {
+    "etichetta": "MCP servers: {{connessi}} of {{totale}} connected",
+    "breve": "MCP {{connessi}}/{{totale}}",
+    "titolo": "MCP servers",
+    "sommario": "{{connessi}} of {{totale}} connected",
+    "aggiorna": "Refresh",
+    "chiudi": "Close MCP servers",
+    "leggo": "Asking Claude Code…",
+    "nessuno": "This session has no MCP servers.",
+    "strumenti_one": "one tool",
+    "strumenti_other": "{{count}} tools",
+    "stato": {
+      "connected": "connected",
+      "pending": "connecting…",
+      "needs-auth": "needs authorization",
+      "failed": "failed",
+      "disabled": "disabled"
+    },
+    "origine": {
+      "user": "yours",
+      "project": "project",
+      "local": "this folder",
+      "plugin": "from a plugin",
+      "claudeai": "claude.ai connector",
+      "dynamic": "given at start",
+      "managed": "organization"
+    },
+    "riconnetti": "Reconnect",
+    "attiva": "Enable",
+    "disattiva": "Disable",
+    "azioneAiuto": "{{azione}} {{nome}}",
+    "inCorso": "One moment…",
+    "tempo": "Claude Code is taking a while: the status updates when it’s done.",
+    "errore": "Failed: {{motivo}}",
+    "erroreSenzaMotivo": "Failed.",
+    "autorizza": "claude.ai connectors are authorized in the connector settings on claude.ai; other servers with /mcp in the terminal.",
+    "resta": "Enabled or disabled stays that way for this folder, also next time."
   }
 }

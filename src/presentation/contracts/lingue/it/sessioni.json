@@ -123,7 +123,9 @@
       "slug": "Dal nome non si ricava un nome di worktree valido: usa lettere o cifre.",
       "cartellaInesistente": "In {{progetto}} questa cartella non esiste. Correggi il nome o scegline una con «Sfoglia…».",
       "cartellaInesistenteQui": "In questo progetto questa cartella non esiste. Correggi il nome o scegline una con «Sfoglia…»."
-    }
+    },
+    "segnapostoNomeAutomatico": "vuoto: lo prende dal primo messaggio",
+    "nomeProvvisorio": "Nuova sessione"
   },
   "modello": {
     "altro": "Altro…",
@@ -144,5 +146,20 @@
     "apriPulsante": "Apri comunque",
     "senzaTesto": "(senza testo)",
     "nomePredefinito": "Conversazione"
+  },
+  "note": {
+    "titolo": "Note",
+    "nascondi": "Nascondi le note",
+    "scegliSessione": "Scegli una sessione per vederne le note.",
+    "segnaposto": "Appunti su questa sessione, in Markdown…",
+    "scrivi": "Scrivi",
+    "anteprima": "Anteprima",
+    "modo": "Scrivi o guarda l’anteprima",
+    "salvo": "Salvo…",
+    "salvate": "Salvate",
+    "errore": "Non salvate: {{motivo}}",
+    "vuote": "Nessuna nota.",
+    "dove": "Restano nei dati di AI Lab, fuori dal progetto e da Git.",
+    "leggo": "Leggo le note…"
   }
 }

@@ -1,5 +1,5 @@
 # Rilascio: un tag vX.Y.Z su un commit di master costruisce l'installer su Windows
-# e pubblica la release GitHub con l'eseguibile allegato.
+# e pubblica la release GitHub con l'eseguibile allegato, più latest.yml e il .blockmap per l'aggiornamento automatico.
 name: Release
 
 on:
@@ -59,5 +59,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $exe = "dist/AI-Lab-Setup-$env:VERSIONE.exe"
-          if (-not (Test-Path $exe)) { throw "Installer non trovato: $exe" }
-          gh release create $env:TAG $exe --verify-tag --title "AI Lab $env:VERSIONE" --generate-notes
+          $file = @($exe, "$exe.blockmap", "dist/latest.yml")
+          foreach ($f in $file) { if (-not (Test-Path $f)) { throw "File del rilascio non trovato: $f" } }
+          gh release create $env:TAG @file --verify-tag --title "AI Lab $env:VERSIONE" --generate-notes

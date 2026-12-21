@@ -3,7 +3,14 @@ import { percorsoScelto, preferenzeDa, validaPreferenza, TEMI_TERMINALE } from '
 
 describe('Preferenze', () => {
   it('Senza niente di salvato valgono i predefiniti', () => {
-    expect(preferenzeDa({})).toEqual({ percorsi: { claude: '', codex: '', shell: '' }, notifiche: true, lingua: 'sistema', interfacciaClaude: 'chat', terminale: { carattere: '', dimensione: 13, peso: 'normale', interlinea: 1, spaziatura: 0, cursore: 'blocco', lampeggio: true, tema: 'ailab-scuro', storico: 10000, copiaSelezione: false, grassettoBrillante: true, contrasto: 1 } });
+    expect(preferenzeDa({})).toEqual({ percorsi: { claude: '', codex: '', shell: '' }, notifiche: true, lingua: 'sistema', interfacciaClaude: 'chat', terminale: { carattere: '', dimensione: 13, peso: 'normale', interlinea: 1, spaziatura: 0, cursore: 'blocco', lampeggio: true, tema: 'ailab-scuro', storico: 10000, copiaSelezione: false, grassettoBrillante: true, contrasto: 1 }, chat: { carattere: '', carattereCodice: '', dimensione: 100, larghezza: 780 } });
+  });
+  it('Aspetto della chat: caratteri senza virgolette, grandezza fra 80% e 150%, larghezza fra 600 e 1600 px', () => {
+    expect(validaPreferenza('chat.carattere', 'Segoe UI, Arial').ok).toBe(true);
+    expect(validaPreferenza('chat.carattereCodice', 'x"; }').ok).toBe(false);
+    expect(validaPreferenza('chat.dimensione', '160').ok).toBe(false);
+    expect(validaPreferenza('chat.dimensione', '112')).toEqual({ ok: true, valore: '110' });
+    expect(preferenzeDa({ 'chat.larghezza': '1200', 'chat.dimensione': 'tanto' }).chat).toEqual({ carattere: '', carattereCodice: '', dimensione: 100, larghezza: 1200 });
   });
   it('Un percorso deve essere completo e portare a un programma; vuoto torna al PATH', () => {
     expect(validaPreferenza('percorso.codex', ' C:\\Strumenti\\codex.cmd ')).toEqual({ ok: true, valore: 'C:\\Strumenti\\codex.cmd' });

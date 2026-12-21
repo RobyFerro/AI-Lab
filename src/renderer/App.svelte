@@ -17,6 +17,8 @@
   import PannelloReport from './componenti/PannelloReport.svelte';
   import PannelloFile from './componenti/PannelloFile.svelte';
   import PannelloCommit from './componenti/PannelloCommit.svelte';
+  import PannelloSfondo from './componenti/PannelloSfondo.svelte';
+  import PannelloNote from './componenti/PannelloNote.svelte';
   import PannelloCronologia from './componenti/PannelloCronologia.svelte';
   import VistaFile from './componenti/VistaFile.svelte';
   import DialogoAmbiente from './componenti/DialogoAmbiente.svelte';
@@ -34,7 +36,7 @@
   import Chat from './componenti/Chat.svelte';
   import PannelloBrowser from './componenti/PannelloBrowser.svelte';
   import { misure } from './misure.svelte';
-  import { agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive, inChat, infoChat } from './stato.svelte';
+  import { aggiornamento, chiediAggiornamento, sfondoChat, agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive, inChat, infoChat } from './stato.svelte';
   import TesseraAgente from './componenti/TesseraAgente.svelte';
   import { percento, token, trascorso } from './formati';
   import { t } from './i18n.svelte';
@@ -57,7 +59,9 @@
   // In chat il modello si cambia a sessione aperta: vale quello che dice Claude Code ora, non l'ultimo scritto nel registro.
   const modelloInUso = $derived((attiva && chatViva ? infoChat.di[attiva.id]?.nomeModello : '') || report?.modello || '');
 
-  function destro(p: 'report' | 'file' | 'commit') { ui.destro = ui.destro === p ? null : p; }
+  /** Quanti lavori in background hanno le sessioni vive: il numero sul tasto del pannello. */
+  const quantiSfondo = $derived(ui.sessioni.filter((s) => eViva(s)).reduce((n, s) => n + (sfondoChat.di[s.id] ? sfondoChat.di[s.id].comandi.length + sfondoChat.di[s.id].agenti : 0), 0));
+  function destro(p: 'report' | 'file' | 'commit' | 'sfondo' | 'note') { ui.destro = ui.destro === p ? null : p; }
   const fileAttivo = $derived(ui.fileAperti.find((f) => f.chiave === ui.fileAttivo));
   // Il processo principale chiede conferma alla chiusura anche se ci sono file non salvati.
   $effect(() => window.ade.sistema.nonSalvati(ui.fileAperti.filter((f) => f.sporco).length));
@@ -119,7 +123,10 @@
       window.ade.sistema.suChiusuraRichiesta(() => (ui.dialogo = { tipo: 'chiusura' })),
       window.ade.browser.suStato((id, s) => (browser.stati[id] = s)),
       window.ade.browser.suRichiesta((id) => (browser.aperti[id] = true)),
+      window.ade.aggiornamenti.suStato((s) => (aggiornamento.stato = s)),
+      window.ade.chat.suStato((id, s) => { if (s.comandi.length || s.inSfondo) sfondoChat.di[id] = { comandi: [...s.comandi], agenti: s.inSfondo }; else delete sfondoChat.di[id]; }),
     ];
+    void window.ade.aggiornamenti.leggi().then((s) => (aggiornamento.stato ??= s));
     const orologio = setInterval(() => (ui.adesso = Date.now()), 15_000);
     const consumi = setInterval(() => void caricaConsumi(), 4_000);
     const copie = setInterval(() => void caricaCopie(), 15_000);
@@ -266,7 +273,7 @@
             {#each aperte as s (s.id)}
               {@const sel = ui.attiva === s.id && !ui.fileAttivo}
               <div class="scheda" class:sel role="presentation">
-                <button role="tab" aria-selected={sel} title="{s.nome} — {etichettaStato(s.stato)}" onclick={() => { ui.attiva = s.id; ui.fileAttivo = null; }}>
+                <button role="tab" aria-selected={sel} title="{s.nome} — {etichettaStato(s.stato)}" onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }} onauxclick={(e) => { if (e.button === 1) { e.preventDefault(); chiudiScheda(s.id); } }} onclick={() => { ui.attiva = s.id; ui.fileAttivo = null; }}>
                   <IconaStato stato={s.stato} /><span class="tronca">{s.nome}</span>
                 </button>
                 <button class="chiudi" aria-label={t('app:schede.chiudiScheda', { nome: s.nome })} title={t('app:schede.chiudiSchedaTitolo')} onclick={() => chiudiScheda(s.id)}><Icona nome="chiudi" /></button>
@@ -275,7 +282,7 @@
             {#each ui.fileAperti as f (f.chiave)}
               {@const sel = ui.fileAttivo === f.chiave}
               <div class="scheda" class:sel role="presentation">
-                <button role="tab" aria-selected={sel} title={f.percorso} onclick={() => { ui.fileAttivo = f.chiave; ui.attiva = f.idSessione; }}>
+                <button role="tab" aria-selected={sel} title={f.percorso} onmousedown={(e) => { if (e.button === 1) e.preventDefault(); }} onauxclick={(e) => { if (e.button === 1) { e.preventDefault(); chiudiFile(f.chiave); } }} onclick={() => { ui.fileAttivo = f.chiave; ui.attiva = f.idSessione; }}>
                   <Icona nome="file" /><span class="tronca">{nomeScheda(f)}{#if cartellaScheda(f)}<span class="cartella-scheda"> · {cartellaScheda(f)}</span>{/if}</span>{#if f.sporco}<span class="sporco" title={t('app:schede.modificheNonSalvate')} aria-label={t('app:schede.modificheNonSalvateEtichetta')}>●</span>{/if}
                 </button>
                 <button class="chiudi" aria-label={t('app:schede.chiudiFile', { percorso: f.percorso })} title={t('app:schede.chiudiFileTitolo')} onclick={() => chiudiFile(f.chiave)}><Icona nome="chiudi" /></button>
@@ -353,13 +360,15 @@
 
     {#if ui.vista.tipo === 'sessioni'}
       {#if ui.destro}<Divisore nome="destro" verso={-1} etichetta={t('app:finestra.larghezzaDestro')} />{/if}
-      {#if ui.destro === 'report'}<PannelloReport />{:else if ui.destro === 'file'}<PannelloFile />{:else if ui.destro === 'commit'}<PannelloCommit />{/if}
+      {#if ui.destro === 'report'}<PannelloReport />{:else if ui.destro === 'file'}<PannelloFile />{:else if ui.destro === 'commit'}<PannelloCommit />{:else if ui.destro === 'sfondo'}<PannelloSfondo />{:else if ui.destro === 'note'}<PannelloNote />{/if}
     {/if}
 
     <nav class="striscia dx" aria-label={t('app:finestra.strisciaDestra')}>
       <button class="strumento" class:premuto={ui.destro === 'report'} aria-pressed={ui.destro === 'report'} aria-label={t('app:finestra.reportSessione')} title={t('app:finestra.reportSessioneTitolo')} onclick={() => destro('report')}><Icona nome="report" dim={20} /></button>
       <button class="strumento" class:premuto={ui.destro === 'file'} aria-pressed={ui.destro === 'file'} aria-label={t('app:finestra.fileSessione')} title={t('app:finestra.fileSessioneTitolo')} onclick={() => destro('file')}><Icona nome="file" dim={20} /></button>
       <button class="strumento" class:premuto={ui.destro === 'commit'} aria-pressed={ui.destro === 'commit'} aria-label={t('app:finestra.commit')} title={t('app:finestra.commitTitolo')} onclick={() => destro('commit')}><Icona nome="commit" dim={20} /></button>
+      <button class="strumento" class:premuto={ui.destro === 'sfondo'} aria-pressed={ui.destro === 'sfondo'} aria-label={quantiSfondo ? t('app:finestra.sfondo') + ' (' + quantiSfondo + ')' : t('app:finestra.sfondo')} title={t('app:finestra.sfondoTitolo')} onclick={() => destro('sfondo')}><Icona nome="sfondo" dim={20} />{#if quantiSfondo}<span class="pallino" aria-hidden="true">{quantiSfondo}</span>{/if}</button>
+      <button class="strumento" class:premuto={ui.destro === 'note'} aria-pressed={ui.destro === 'note'} aria-label={t('app:finestra.note')} title={t('app:finestra.noteTitolo')} onclick={() => destro('note')}><Icona nome="nota" dim={20} /></button>
     </nav>
   </div>
 
@@ -376,6 +385,11 @@
       {/if}
     </div>
     <span class="spazio"></span>
+    {#if aggiornamento.stato?.fase === 'pronto'}
+      <button class="aggiorna" title={t('app:aggiornamento.prontoTitolo')} onclick={chiediAggiornamento}><Icona nome="scarica" />{t('app:aggiornamento.pronto', { versione: aggiornamento.stato.versione })}</button>
+    {:else if aggiornamento.stato?.fase === 'scarico'}
+      <span class="voce" title={t('app:aggiornamento.scaricoTitolo')}><Icona nome="scarica" />{t('app:aggiornamento.scarico', { versione: aggiornamento.stato.versione, percento: aggiornamento.stato.percento })}</span>
+    {/if}
     {#if copia?.ramo}
       <span class="voce" title={t('app:barraStato.ramo')}><Icona nome="ramo" />{copia.ramo}{copia.avanti ? ` ↑${copia.avanti}` : ''}{copia.indietro ? ` ↓${copia.indietro}` : ''}</span>
     {/if}
@@ -543,6 +557,8 @@
   .contatori button:hover { background: var(--hover); }
   .voce { display: flex; align-items: center; gap: 4px; }
   .spazio { flex: 1; }
+  .aggiorna { height: 20px; display: flex; align-items: center; gap: 4px; padding: 0 8px; border: 1px solid var(--blue); border-radius: 4px; background: transparent; color: var(--blue); font-size: 12px; cursor: pointer; }
+  .aggiorna:hover { background: var(--hover); }
   .fumetto { position: fixed; right: 52px; bottom: 36px; z-index: 10; width: 360px; padding: 12px 8px 12px 14px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: inset 3px 0 0 var(--orange), 0 8px 24px rgba(0,0,0,.5); display: flex; gap: 10px; }
   .fumetto .ic { display: flex; padding-top: 1px; }
   .fumetto .testo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }

@@ -6,5 +6,7 @@ export class CreaSessioneCommand implements Command<Result<SessioneVista>> {
   readonly tipo = CreaSessioneCommand.tipo;
   /** cartella vuota: la cartella del progetto. Altrimenti deve stare dentro il progetto o uno dei suoi worktree. */
   /** modello undefined: quello del progetto; vuoto: il predefinito dell'agente. */
-  constructor(readonly idProgetto: string, readonly nome: string, readonly agente: string, readonly cartella = '', readonly modello?: string, readonly argomenti = '') {}
+  constructor(readonly idProgetto: string, readonly nome: string, readonly agente: string, readonly cartella = '', readonly modello?: string, readonly argomenti = '',
+    /** Il nome è provvisorio: la sessione prenderà quello del primo messaggio. */
+    readonly nomeAutomatico = false) {}
 }

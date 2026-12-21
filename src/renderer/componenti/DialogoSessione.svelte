@@ -25,6 +25,8 @@
   let campoNome = $state<HTMLInputElement>();
 
   const progetto = $derived(ui.progetti.find((p) => p.id === idProgetto));
+  /** Senza nome, una sessione Claude Code in chat prende quello del primo messaggio (un worktree nuovo il nome lo usa per il ramo). */
+  const nomeAutomatico = $derived(agente === 'claude' && ui.preferenze?.interfacciaClaude === 'chat' && dove !== 'nuovo');
   const copie = $derived(ui.copie[idProgetto] ?? []);
   const principale = $derived(copie.find((c) => c.principale));
   const altreCopie = $derived(copie.filter((c) => !c.principale));
@@ -79,7 +81,7 @@
 
   async function salva(avvia: boolean) {
     errore = ''; erroreSotto = ''; avvisoPrep = '';
-    if (!nome.trim()) { errore = t('sessioni:nuova.errore.nome'); campoNome?.focus(); return; }
+    if (!nome.trim() && !nomeAutomatico) { errore = t('sessioni:nuova.errore.nome'); campoNome?.focus(); return; }
     if (dove === 'nuovo' && !slug) { errore = t('sessioni:nuova.errore.slug'); campoNome?.focus(); return; }
     let cartella = dove === 'principale' && !sottoPulita ? '' : cartellaFinale;
     if (dove === 'nuovo') {
@@ -92,7 +94,8 @@
       await caricaCopie();
     }
     fase = 'sessione';
-    const r = await window.ade.sessioni.crea(idProgetto, nome, agente, cartella, modello.trim() ? modello.trim() : undefined, argomenti);
+    const automatico = !nome.trim();
+    const r = await window.ade.sessioni.crea(idProgetto, automatico ? t('sessioni:nuova.nomeProvvisorio') : nome, agente, cartella, modello.trim() ? modello.trim() : undefined, argomenti, automatico);
     fase = '';
     if (!r.ok) {
       if (r.errore.codice === 'SES_005') { erroreSotto = progetto ? t('sessioni:nuova.errore.cartellaInesistente', { progetto: progetto.nome }) : t('sessioni:nuova.errore.cartellaInesistenteQui'); campoSotto?.focus(); }
@@ -116,7 +119,7 @@
     </div>
 
     <label for="ns-nome">{t('sessioni:nuova.nome')}</label>
-    <input id="ns-nome" bind:this={campoNome} bind:value={nome} placeholder={t('sessioni:nuova.segnapostoNome')} maxlength="80" />
+    <input id="ns-nome" bind:this={campoNome} bind:value={nome} placeholder={nomeAutomatico ? t('sessioni:nuova.segnapostoNomeAutomatico') : t('sessioni:nuova.segnapostoNome')} maxlength="80" />
 
     <span class="etichetta">{t('sessioni:nuova.agente')}</span>
     <div class="agenti" role="radiogroup" aria-label={t('sessioni:nuova.agente')}>

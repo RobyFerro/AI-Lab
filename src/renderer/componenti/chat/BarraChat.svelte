@@ -13,7 +13,9 @@
    * Ogni dato compare solo se Claude Code lo ha detto; a sessione ferma restano progetto e ramo.
    * Modello ed effort si cambiano da qui, fra quelli che Claude Code offre: vale da subito, anche mentre lavora.
    */
-  let { sessione, info }: { sessione: SessioneDto; info: InfoChatDto | null } = $props();
+  let { sessione, info, mcpAperto = false, apriMcp }: { sessione: SessioneDto; info: InfoChatDto | null; mcpAperto?: boolean; apriMcp?: () => void } = $props();
+  const mcpConnessi = $derived(info?.mcp.filter((s) => s.stato === 'connected').length ?? 0);
+  const mcpGuasti = $derived(info?.mcp.some((s) => s.stato === 'failed') ?? false);
 
   const LIVELLI = ['low', 'medium', 'high', 'xhigh', 'max'];
   const progetto = $derived(ui.progetti.find((p) => p.id === sessione.idProgetto));
@@ -64,6 +66,9 @@
           <span class="anello" style:--p={info.contesto.percento} aria-hidden="true"></span>{t('chat:info.contesto', { percento: info.contesto.percento })}
         </span>
       {/if}
+      {#if info?.mcp.length && apriMcp}
+        <button class="dato mcp" class:attenzione={mcpGuasti} aria-expanded={mcpAperto} aria-label={t('chat:mcp.etichetta', { connessi: mcpConnessi, totale: info.mcp.length })} title={t('chat:mcp.etichetta', { connessi: mcpConnessi, totale: info.mcp.length })} onclick={apriMcp}><Icona nome="spina" dim={13} />{t('chat:mcp.breve', { connessi: mcpConnessi, totale: info.mcp.length })}</button>
+      {/if}
       {#if progetto}
         <span class="dato" title={t('chat:info.progetto')}><Icona nome="ramo" dim={13} /><span class="tronca">{progetto.nome}{copia?.ramo ? ' (' + copia.ramo + ')' : ''}</span></span>
       {/if}
@@ -97,6 +102,9 @@
   .forte { color: var(--text); font-weight: 600; }
   .account { margin-left: auto; }
   .attenzione { color: var(--orange); }
+  button.dato { padding: 0 4px; margin: 0 -4px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; cursor: pointer; }
+  button.dato:hover, button.dato[aria-expanded='true'] { background: var(--hover); color: var(--text); }
+  button.dato.attenzione { color: var(--orange); }
   .critico { color: var(--red); }
 
   /* L'effort a tacche: più tacche piene, più il modello ragiona. */

@@ -2,7 +2,7 @@ import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
-import type { CambioChat, CambioSessioneChat, ComandoChat, ComandoSfondoChat, IChat, ImmagineChat, InfoChat, LimiteChat, ModelloChat, OrigineChat, RifAgenteChat, RispostaChat, StatoChat, VoceChat } from '../../../application/Sessioni/IChat';
+import type { AzioneMcpChat, CambioChat, CambioSessioneChat, ComandoChat, ComandoSfondoChat, EsitoMcpChat, IChat, ImmagineChat, InfoChat, LimiteChat, ModelloChat, OrigineChat, RifAgenteChat, RispostaChat, ServerMcpChat, StatoChat, VoceChat } from '../../../application/Sessioni/IChat';
 import { nomeModello } from '../../../domain/Consumi/Policies/Finestra';
 import type { EventoAgente } from '../../../domain/Sessioni/Policies/CicloStato';
 import { ATTESA_DOMANDA, ATTESA_PERMESSO } from '../../../application/Sessioni/IAvviatoreAgenti';
@@ -35,6 +35,8 @@ const INTERVALLO_AVANZAMENTO_MS = 300;
 const INTERVALLO_SEGNO_MS = 2_000;
 /** Finiti i lavori in background Claude Code di solito riparte da solo per dire com'è andata: se non lo fa, il turno è concluso. */
 const ATTESA_FINE_MS = 2_500;
+/** Dopo un «result» con altri messaggi ancora in conto: quanto aspettare che parta il loro turno prima di darli per assorbiti. */
+const ATTESA_CODA_MS = 3_000;
 
 /** La forma degli identificativi di Claude Code (sessioni, agenti, corse di workflow): con questi si compongono percorsi. */
 const ID = /^[A-Za-z0-9_-]{1,120}$/;
@@ -62,6 +64,12 @@ export const MAX_BASE64_IMMAGINE = 7 * 1024 * 1024;
 const TIPI_IMMAGINE: readonly string[] = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'];
 /** Quanto della fine dell'uscita di un comando in background si mostra. */
 const CODA_USCITA = 32 * 1024;
+/** Le richieste di cui qualcuno aspetta la risposta (i server MCP): id = prefisso + numero. */
+const PREFISSO_ATTESA = 'ailab-attendi-';
+const MAX_MCP = 200;
+/** L'elenco dei server arriva presto; collegarne uno può chiedere decine di secondi (un server lento ad avviarsi). */
+const TEMPO_MCP_MS = 15_000;
+const TEMPO_AZIONE_MCP_MS = 90_000;
 /** Le letture per la barra informativa: id = prefisso + cosa + '-' + numero. */
 const PREFISSO_LETTURA = 'ailab-leggi-';
 type Lettura = 'impostazioni' | 'contesto' | 'consumi';
@@ -242,6 +250,10 @@ interface Conversazione {
   compatta: boolean;
   /** I cambi chiesti e non ancora confermati (per id della richiesta), con ciò che c'era prima: se Claude Code rifiuta, torna quello. */
   readonly cambi: Map<string, { readonly cambio: CambioChat; readonly prima: string }>;
+  /** Le richieste di cui si aspetta la risposta, per id. */
+  readonly attese: Map<string, (esito: EsitoAttesa) => void>;
+  /** I server MCP come li ha detti Claude Code l'ultima volta. */
+  mcp: ServerMcpChat[];
   readonly inSospeso: Map<string, InSospeso>;
   /** Messaggi mandati e non ancora conclusi (Claude Code li mette in coda). */
   turni: number;
@@ -269,7 +281,30 @@ interface Conversazione {
   readonly avanzano: Set<string>;
   segnoSfondo: number;
   attesaFine?: ReturnType<typeof setTimeout>;
+  /** Cresce a ogni segno di un turno che parte (init, «requesting», un messaggio di Claude). */
+  segnoTurno: number;
+  attesaCoda?: ReturnType<typeof setTimeout>;
 }
+interface EsitoAttesa { readonly riuscita: boolean; readonly corpo: Record<string, unknown>; readonly errore: string; readonly scaduta: boolean }
+
+/**
+ * I server MCP da ciò che dice Claude Code (riga init o risposta a mcp_status). Si tengono nome, stato, origine, quanti strumenti, versione ed errore;
+ * la configurazione no: comandi, argomenti e indirizzi possono portare credenziali. Ciò che la riga non dice (gli strumenti) resta quello di prima.
+ */
+export function leggiServerMcp(elenco: unknown, prima: readonly ServerMcpChat[]): ServerMcpChat[] {
+  if (!Array.isArray(elenco)) return [...prima];
+  return elenco.map(oggetto).filter((o) => testo(o['name'], 200)).slice(0, MAX_MCP).map((o) => {
+    const nome = testo(o['name'], 200), stato = testo(o['status'], 40) || 'unknown';
+    const vecchio = prima.find((s) => s.nome === nome);
+    return {
+      nome, stato, origine: testo(o['source'], 40) || testo(o['scope'], 40),
+      strumenti: Array.isArray(o['tools']) ? o['tools'].length : vecchio && vecchio.stato === stato ? vecchio.strumenti : null,
+      versione: testo(oggetto(o['serverInfo'])['version'], 60) || (vecchio && vecchio.stato === stato ? vecchio.versione : ''),
+      errore: testo(o['error'], 400).replace(/\s+/g, ' ').trim(),
+    };
+  });
+}
+
 interface DatiProcesso {
   modello: string;
   /** Id del modello → nome che gli dà Claude Code. */
@@ -331,7 +366,7 @@ export class ChatClaude implements IChat {
     if (a.registro) for (const v of storicoDaRegistro(leggiCodaRegistro(a.registro), base, this.inPiccolo)) trascrizione.metti(v);
     const dati: DatiProcesso = { modello: '', modelli: new Map(), scelte: [], effort: '', modalita: '', contesto: null, account: null, versione: '', avviataIl: new Date(this.adesso()).toISOString() };
     const idConversazione = basename(base);
-    const c: Conversazione = { trascrizione, idConversazione: ID.test(idConversazione) ? idConversazione : '', comandi: [], soloTerminale: new Set(), sfondo: [], uscite: new Map(), compatta: false, cambi: new Map(), cartella: a.cartella, inSospeso: new Map(), turni: 0, fermata: false, richieste: 0, dati, chieste: new Set(), nonServite: new Set(), contestoChiesto: 0, annunciata: '', base, inSfondo: 0, daSolo: false, guardato: '', avanzano: new Set(), segnoSfondo: 0 };
+    const c: Conversazione = { trascrizione, idConversazione: ID.test(idConversazione) ? idConversazione : '', comandi: [], soloTerminale: new Set(), sfondo: [], uscite: new Map(), compatta: false, cambi: new Map(), attese: new Map(), mcp: [], cartella: a.cartella, inSospeso: new Map(), turni: 0, fermata: false, richieste: 0, dati, chieste: new Set(), nonServite: new Set(), contestoChiesto: 0, annunciata: '', base, inSfondo: 0, daSolo: false, guardato: '', avanzano: new Set(), segnoSfondo: 0, segnoTurno: 0 };
     this.conversazioni.set(idSessione, c);
     c.processo = this.lancia({ programma: a.programma, fileMcp: '', ambiente: a.ambiente }, a.argomenti, a.cartella, {
       riga: (r) => { if (this.conversazioni.get(idSessione) === c) this.suRiga(idSessione, c, r); },
@@ -340,6 +375,7 @@ export class ChatClaude implements IChat {
         this.svuota();
         this.svuotaLenti();
         if (c.attesaFine) clearTimeout(c.attesaFine);
+        if (c.attesaCoda) clearTimeout(c.attesaCoda);
         this.conversazioni.delete(idSessione);
         suUscita(codice ?? null, dettaglio);
       },
@@ -369,6 +405,8 @@ export class ChatClaude implements IChat {
     this.scrivi(c, { type: 'user', message: { role: 'user', content: contenuto } });
     this.stato(idSessione, c);
     this.eventi(idSessione, { tipo: 'prompt' });
+    // Una sessione creata senza nome lo prende dal primo messaggio: lo decide chi ascolta.
+    if (testo.trim()) for (const a of this.ascoltaSessioni) a(idSessione, { messaggio: testo.slice(0, 2000) });
     return true;
   }
 
@@ -454,6 +492,35 @@ export class ChatClaude implements IChat {
   uscitaComando(idSessione: string, idComando: string): string | null {
     const percorso = this.conversazioni.get(idSessione)?.uscite.get(idComando);
     return percorso ? leggiCoda(percorso, CODA_USCITA) : null;
+  }
+
+  mcp(idSessione: string): Promise<readonly ServerMcpChat[] | null> {
+    const c = this.conversazioni.get(idSessione);
+    if (!c) return Promise.resolve(null);
+    return this.attendi(c, { subtype: 'mcp_status' }, TEMPO_MCP_MS).then((e) => {
+      if (e.riuscita && this.conversazioni.get(idSessione) === c) { c.mcp = leggiServerMcp(e.corpo['mcpServers'], c.mcp); this.annuncia(idSessione, c); }
+      return c.mcp;
+    });
+  }
+
+  async agisciMcp(idSessione: string, nome: string, azione: AzioneMcpChat): Promise<EsitoMcpChat> {
+    const c = this.conversazioni.get(idSessione);
+    if (!c || !c.mcp.some((s) => s.nome === nome)) return { esito: 'errore', motivo: '' };
+    const richiesta = azione === 'riconnetti' ? { subtype: 'mcp_reconnect', serverName: nome } : { subtype: 'mcp_toggle', serverName: nome, enabled: azione === 'attiva' };
+    const e = await this.attendi(c, richiesta, TEMPO_AZIONE_MCP_MS);
+    // Com'è andata davvero lo dice lo stato del server: lo si rilegge comunque.
+    void this.mcp(idSessione);
+    return e.riuscita ? { esito: 'fatto', motivo: '' } : { esito: e.scaduta ? 'tempo' : 'errore', motivo: e.errore };
+  }
+
+  /** Una richiesta a Claude Code di cui serve la risposta; se non arriva in tempo, si risolve come scaduta. */
+  private attendi(c: Conversazione, richiesta: Record<string, unknown>, ms: number): Promise<EsitoAttesa> {
+    return new Promise((ok) => {
+      const id = PREFISSO_ATTESA + ++c.richieste;
+      const limite = setTimeout(() => { if (c.attese.delete(id)) ok({ riuscita: false, corpo: {}, errore: '', scaduta: true }); }, ms);
+      c.attese.set(id, (e) => { clearTimeout(limite); ok(e); });
+      this.scrivi(c, { type: 'control_request', request_id: id, request: richiesta });
+    });
   }
 
   private comandiInSfondo(c: Conversazione): ComandoSfondoChat[] {
@@ -542,7 +609,7 @@ export class ChatClaude implements IChat {
     const d = c.dati;
     return {
       modello: d.modello, nomeModello: d.modelli.get(d.modello) ?? nomeModello(d.modello || null) ?? '', effort: d.effort, modalita: d.modalita,
-      contesto: d.contesto, account: d.account, limiti: this.consumi.get(d.account?.email ?? '')?.limiti ?? [], modelli: d.scelte, avviataIl: d.avviataIl, versione: d.versione,
+      contesto: d.contesto, account: d.account, limiti: this.consumi.get(d.account?.email ?? '')?.limiti ?? [], modelli: d.scelte, avviataIl: d.avviataIl, versione: d.versione, mcp: c.mcp,
     };
   }
 
@@ -608,6 +675,8 @@ export class ChatClaude implements IChat {
     const riuscita = r['subtype'] === 'success';
     const corpo = oggetto(r['response']);
     const d = c.dati;
+    const attesa = c.attese.get(id);
+    if (attesa) { c.attese.delete(id); attesa({ riuscita, corpo, errore: testo(r['error'], 400), scaduta: false }); return; }
     if (id === ID_PRESENTAZIONE) {
       if (riuscita) {
         const a = oggetto(corpo['account']);
@@ -736,6 +805,7 @@ export class ChatClaude implements IChat {
       return;
     }
     c.trascrizione.riga(m);
+    if (m['type'] === 'assistant' || (m['type'] === 'system' && (m['subtype'] === 'init' || m['status'] === 'requesting'))) c.segnoTurno++;
     if (m['type'] === 'user') this.uscitaDiSfondo(c, oggetto(m['tool_use_result']));
     if (m['type'] === 'system') this.lavori(idSessione, c, m);
     // Di norma lo annuncia lo stato («requesting»); se manca, lo dice il primo messaggio di Claude fuori da ogni turno.
@@ -746,16 +816,38 @@ export class ChatClaude implements IChat {
       // Un turno partito da solo (la fine di un lavoro in background) non risponde a un messaggio mandato da qui.
       if (oggetto(m['origin'])['kind'] === 'task-notification' || (c.turni === 0 && c.daSolo)) c.daSolo = false;
       else c.turni = Math.max(0, c.turni - 1);
-      const libero = this.libero(c);
-      // Finché un lavoro in background continua, ciò che i suoi agenti hanno chiesto aspetta ancora una risposta, e la sessione non ha finito.
-      if (libero) { c.fermata = false; if (c.inSfondo === 0) this.annullaSospesi(c); }
-      this.stato(idSessione, c);
-      if (libero && c.inSfondo === 0) this.eventi(idSessione, { tipo: 'fine-turno' });
+      this.chiudiTurno(idSessione, c);
+      if (c.turni > 0) this.aspettaCoda(idSessione, c);
     }
     this.osserva(idSessione, c, m);
   }
 
   private libero(c: Conversazione): boolean { return c.turni === 0 && !c.daSolo; }
+
+  private chiudiTurno(idSessione: string, c: Conversazione): void {
+    const libero = this.libero(c);
+    // Finché un lavoro in background continua, ciò che i suoi agenti hanno chiesto aspetta ancora una risposta, e la sessione non ha finito.
+    if (libero) { c.fermata = false; if (c.inSfondo === 0) this.annullaSospesi(c); }
+    this.stato(idSessione, c);
+    if (libero && c.inSfondo === 0) this.eventi(idSessione, { tipo: 'fine-turno' });
+  }
+
+  /**
+   * Un messaggio mandato mentre Claude usa uno strumento entra nel turno in corso, che si chiude con un solo «result»: se dopo
+   * il «result» non parte un altro turno, i messaggi rimasti in conto erano stati assorbiti (Claude Code 2.1.353).
+   * Contano solo quelli in conto adesso: uno mandato durante l'attesa aspetta il suo turno.
+   */
+  private aspettaCoda(idSessione: string, c: Conversazione): void {
+    if (c.attesaCoda) clearTimeout(c.attesaCoda);
+    const segno = c.segnoTurno, inConto = c.turni;
+    c.attesaCoda = setTimeout(() => {
+      c.attesaCoda = undefined;
+      if (this.conversazioni.get(idSessione) !== c || c.segnoTurno !== segno) return;
+      c.turni = Math.max(0, c.turni - inConto);
+      this.chiudiTurno(idSessione, c);
+    }, ATTESA_CODA_MS);
+    c.attesaCoda.unref?.();
+  }
 
   /** Dove finisce l'uscita di un comando in background: lo dice Claude Code, e solo un file con quel nome si prende per buono. */
   private uscitaDiSfondo(c: Conversazione, dato: Record<string, unknown>, id = testo(dato['backgroundTaskId'], 80), percorso = testo(dato['backgroundOutputPath'], 1000)): void {
@@ -778,6 +870,7 @@ export class ChatClaude implements IChat {
       // La conversazione può avere un id diverso da quello chiesto (e dopo /clear è un'altra).
       this.cambiaConversazione(idSessione, c, testo(m['session_id']));
       if (Array.isArray(m['terminal_slash_commands'])) c.soloTerminale = new Set(m['terminal_slash_commands'].map((x) => testo(x)).filter(Boolean));
+      if (Array.isArray(m['mcp_servers'])) { c.mcp = leggiServerMcp(m['mcp_servers'], c.mcp); this.annuncia(idSessione, c); }
     } else if (sotto === 'commands_changed') this.leggiComandi(c, m['commands']);
     else if (sotto === 'task_notification') this.uscitaDiSfondo(c, {}, testo(m['task_id'], 80), testo(m['output_file'], 1000));
     else if (sotto === 'status' && (m['status'] === 'compacting') !== c.compatta) {

@@ -123,7 +123,9 @@
       "slug": "The name does not produce a valid worktree name: use letters or digits.",
       "cartellaInesistente": "This folder does not exist in {{progetto}}. Fix the name or pick one with “Browse…”.",
       "cartellaInesistenteQui": "This folder does not exist in this project. Fix the name or pick one with “Browse…”."
-    }
+    },
+    "segnapostoNomeAutomatico": "empty: taken from the first message",
+    "nomeProvvisorio": "New session"
   },
   "modello": {
     "altro": "Other…",
@@ -144,5 +146,20 @@
     "apriPulsante": "Open anyway",
     "senzaTesto": "(no text)",
     "nomePredefinito": "Conversation"
+  },
+  "note": {
+    "titolo": "Notes",
+    "nascondi": "Hide notes",
+    "scegliSessione": "Pick a session to see its notes.",
+    "segnaposto": "Notes on this session, in Markdown…",
+    "scrivi": "Write",
+    "anteprima": "Preview",
+    "modo": "Write or preview",
+    "salvo": "Saving…",
+    "salvate": "Saved",
+    "errore": "Not saved: {{motivo}}",
+    "vuote": "No notes.",
+    "dove": "They stay in AI Lab’s data, outside the project and Git.",
+    "leggo": "Reading notes…"
   }
 }

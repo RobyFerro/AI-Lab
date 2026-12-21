@@ -46,6 +46,15 @@
       "finito": "finito",
       "fallito": "non riuscito",
       "fermato": "fermato"
+    },
+    "pannello": {
+      "titolo": "Lavori in background",
+      "nascondi": "Nascondi il pannello",
+      "vuoto": "Nessuna sessione ha lavori in background.",
+      "agenti_one": "Un agente o workflow in background",
+      "agenti_other": "{{count}} agenti o workflow in background",
+      "apri": "Apri la sessione {{nome}}",
+      "quanti": "{{count}} in background"
     }
   },
   "scelta": {
@@ -211,5 +220,43 @@
     "righe_other": "{{count}} righe",
     "altre_one": "Il file continua per un’altra riga, non mostrata.",
     "altre_other": "Il file continua per altre {{count}} righe, non mostrate."
+  },
+  "mcp": {
+    "etichetta": "Server MCP: {{connessi}} collegati su {{totale}}",
+    "breve": "MCP {{connessi}}/{{totale}}",
+    "titolo": "Server MCP",
+    "sommario": "{{connessi}} collegati su {{totale}}",
+    "aggiorna": "Aggiorna",
+    "chiudi": "Chiudi i server MCP",
+    "leggo": "Chiedo a Claude Code…",
+    "nessuno": "Questa sessione non ha server MCP.",
+    "strumenti_one": "uno strumento",
+    "strumenti_other": "{{count}} strumenti",
+    "stato": {
+      "connected": "collegato",
+      "pending": "si collega…",
+      "needs-auth": "da autorizzare",
+      "failed": "non riuscito",
+      "disabled": "disattivato"
+    },
+    "origine": {
+      "user": "tuo",
+      "project": "del progetto",
+      "local": "di questa cartella",
+      "plugin": "da un plugin",
+      "claudeai": "connettore di claude.ai",
+      "dynamic": "dato all’avvio",
+      "managed": "dell’organizzazione"
+    },
+    "riconnetti": "Riconnetti",
+    "attiva": "Attiva",
+    "disattiva": "Disattiva",
+    "azioneAiuto": "{{azione}} {{nome}}",
+    "inCorso": "Un momento…",
+    "tempo": "Claude Code ci sta mettendo molto: lo stato si aggiorna quando finisce.",
+    "errore": "Non riuscito: {{motivo}}",
+    "erroreSenzaMotivo": "Non riuscito.",
+    "autorizza": "I connettori di claude.ai si autorizzano nelle impostazioni dei connettori su claude.ai; gli altri server con /mcp nel terminale.",
+    "resta": "Attivo o disattivato resta così per questa cartella, anche ai prossimi avvii."
   }
 }

@@ -3,7 +3,9 @@
   --bg: #1e1f22; --panel: #2b2d30; --raised: #43454a; --hover: #393b40; --sel: #2e436e; --line: #393b40;
   --ctl: #7c8088; --text: #dfe1e5; --text2: #a8abb2; --blue: #6f9efa; --btn: #366ace; --tab: #3574f0;
   --orange: #e8a33d; --green: #5fb865; --red: #f27b82;
-  --ui: Inter, 'Segoe UI', system-ui, sans-serif; --mono: 'JetBrains Mono', Consolas, monospace;
+  /* I caratteri di AI Lab; la chat può metterne altri davanti (Impostazioni › Aspetto della chat). */
+  --ui-base: Inter, 'Segoe UI', system-ui, sans-serif; --mono-base: 'JetBrains Mono', Consolas, monospace;
+  --ui: var(--ui-base); --mono: var(--mono-base);
 }
 * { box-sizing: border-box; }
 html, body, #app { height: 100%; margin: 0; }

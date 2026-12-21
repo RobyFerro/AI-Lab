@@ -67,7 +67,8 @@ In a terminal tab AI Lab starts the agent inside a pseudo-terminal (node-pty and
 
 - **State next to every session.** Working, waiting for you, turn finished. A session stopped on a permission prompt or a question raises a Windows notification when AI Lab is not in the foreground; clicking it opens that session. See [Sessions](#sessions).
 - **Chat or terminal for Claude Code.** A conversation with permission requests, diffs, attachments, slash commands and subagents you can open, or the CLI itself in a real terminal. See [Chat](#chat).
-- **Side by side.** Up to four sessions in the same view (`Ctrl+\`).
+- **Side by side.** Up to four sessions in the same view (`Ctrl+\`). A middle click closes a tab.
+- **Notes per session.** A Markdown notes panel in the right bar, kept in AI Lab’s data, outside the project and Git.
 - **Pick up where you left off.** Closing AI Lab ends the processes; reopening it brings back the tabs and restarts the sessions that were running, and Claude Code resumes each conversation with `--resume`.
 - **Session report.** Input and output tokens, cache, context window in use, tokens per turn, last actions and subagents, updated while the agent works. See [Report](#report).
 - **Files and commits per session.** The files this session changed, line-by-line diffs, a built-in editor, commit and push, pull, restore, and history with the branch graph. See [Files and Git](#files-and-git).
@@ -80,6 +81,10 @@ In a terminal tab AI Lab starts the agent inside a pseudo-terminal (node-pty and
 ## Sessions
 
 A session runs `claude`, `codex` or `powershell.exe` in the project folder or in one of its worktrees. The tree groups sessions by worktree and also lists Claude Code conversations started from another terminal in the project's folders: open one and it resumes there.
+
+A Claude Code chat session can start without a name, unless it opens in a new worktree: it takes one from the first message you send, its first line cut to 48 characters; slash commands do not count. Renaming it keeps your name.
+
+**Session notes** in the right bar hold Markdown notes for the selected session, with a preview. They are saved while you type, in `%APPDATA%\ade\note`, and deleted with the session.
 
 | | State | Meaning |
 |---|---|---|
@@ -96,10 +101,12 @@ A Claude Code session opens as a chat unless you pick **Terminal** under Setting
 - **File changes.** `Edit` and `Write` are shown as in the CLI: line numbers, removed lines in red and added lines in green, changed words marked, syntax highlighted by Shiki with the VS Code grammars. Changes longer than 400 lines are cut.
 - **Subagents and workflows.** A line shows what each one is doing, with tool uses, tokens and duration; click it to read its steps. A workflow lists its agents by phase.
 - **Attachments.** Drop images on the chat, paste them, or pick them with the paperclip: up to 10 per message, sent to Claude as images. PNG and JPEG files up to 3.5 MB and 2000 px go as they are; other formats and larger images are converted first. Any other file or folder is not uploaded: it is added to the message as an `@path` mention, and Claude Code reads it from disk.
-- **Slash commands.** Typing `/` lists the commands Claude Code reports for the session, skills and plugins included: arrows to move, `Tab` to complete, `Enter` to run. What a command answers is shown in the conversation. After `/clear` the session continues in the new conversation, and the previous one is listed in the tree like any conversation without a session.
-- **Background commands.** A shell command Claude leaves running in the background is listed next to the message box: you can read its output while it runs and stop it without stopping anything else. It does not keep the session in the working state.
+- **Slash commands.** Typing `/` lists the commands Claude Code reports for the session, skills and plugins included: arrows to move, `Tab` to complete, `Enter` to run. What a command answers is shown in the conversation; an answer that is not Markdown, such as the one of `/config`, keeps its lines as printed. After `/clear` the session continues in the new conversation, and the previous one is listed in the tree like any conversation without a session.
+- **Background commands.** A shell command Claude leaves running in the background is listed next to the message box: you can read its output while it runs and stop it without stopping anything else. It does not keep the session in the working state. **Background work** in the right bar lists background commands and subagents of every open session, with a dot while there are any.
+- **MCP servers.** The status bar shows how many MCP servers are connected. Click it, or send `/mcp`, to see each server with its state, origin, tools, version and error, and to reconnect, enable or disable it; Claude Code keeps the choice for that folder.
 - **Mode, model and effort.** The permission mode is changed from the message box, model and effort from the status bar, also while Claude is working. The model is kept the next times the session starts; mode and effort last until the session stops.
 - **Status bar.** Model, effort, context in use, project and branch, session duration, account, and the usage limits Claude Code reports with their reset time.
+- **Appearance.** Settings › Chat appearance sets the text and code fonts, the size (80–150%) and the width of the conversation column (600–1600 px).
 
 Limits: a message starting with `!` is not run as a shell command, it goes to Claude as text; commands that Claude Code reserves for its terminal interface, `/help` among them, answer that they are not available; a model set by typing `/model` is not kept at the next start; the mode without permission requests cannot be picked from the chat; `MultiEdit` changes have no line numbers and `NotebookEdit` is shown as raw data. For anything the chat lacks, switch the session to the terminal.
 
@@ -143,12 +150,12 @@ The interface is available in English and Italian. By default it follows the Win
 
 ## What AI Lab touches on your PC
 
-- **Its own data** in `%APPDATA%\ade`: projects, sessions, preferences (SQLite).
+- **Its own data** in `%APPDATA%\ade`: projects, sessions, preferences (SQLite), and session notes as `.md` files.
 - **Per-session files** in `%TEMP%\ade`: the hook settings and MCP configuration passed to Claude Code.
 - **Claude Code's logs**, read only, for the report and the chat history.
 - **Your repositories**, through Git when you create a worktree, commit, pull, push or restore a file. In a chat AI Lab also reads the file Claude Code asks to change, to show the change with its line numbers, and the output file Claude Code writes for a background command.
 
-AI Lab has no server, no account and no telemetry, and it does not update itself. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you pull or push, and from the pages opened in the browser pane.
+AI Lab has no server, no account and no telemetry. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you pull or push, from the pages opened in the browser pane, and from the update check, which asks GitHub for the latest release of this repository.
 
 ## FAQ
 
@@ -160,7 +167,9 @@ AI Lab has no server, no account and no telemetry, and it does not update itself
 
 **macOS or Linux?** Not yet. AI Lab runs on 64-bit Windows only.
 
-**Why does SmartScreen warn me?** The installer is not code-signed yet. There is no auto-update either: a new version installs over the previous one.
+**Why does SmartScreen warn me?** The installer is not code-signed yet.
+
+**How does it update?** At startup and every four hours AI Lab looks for a newer release on GitHub and downloads it in the background. When it is ready, the status bar says so: **Restart and update** closes AI Lab, installs the new version and reopens it with the sessions that were open; otherwise it installs the next time you close AI Lab. **About AI Lab** in the menu shows the state and checks again on request. Versions up to 0.3.1 have no updater: install the next one by hand once.
 
 ## Development
 
@@ -172,7 +181,7 @@ npm run pacchetto    # build and NSIS installer in dist/
 
 An Electron app with a Svelte 5 interface; terminals use xterm.js and node-pty, data is stored with `node:sqlite`. The code is split into layers (`src/domain`, `src/application`, `src/infrastructure`, `src/presentation` for the main process, `src/renderer` for the interface), checked by `tests/presidi`; error codes are listed in `ERROR_CODES.md`. Identifiers and comments are in Italian.
 
-**Releases.** Pushing a tag `vX.Y.Z` on a commit of `master` runs `.github/workflows/release.yml`: it checks that the tag matches `package.json`, runs the type check and the tests, builds the installer on Windows and publishes the release.
+**Releases.** Pushing a tag `vX.Y.Z` on a commit of `master` runs `.github/workflows/release.yml`: it checks that the tag matches `package.json`, runs the type check and the tests, builds the installer on Windows and publishes the release with the installer, its `.blockmap` and `latest.yml`, the files the updater reads.
 
 ## License
 

@@ -12,6 +12,7 @@ export class TogliSessioneHandler implements RequestHandler<TogliSessioneCommand
     if (!s) return Result.failure(SessioniErrors.SessioneNonTrovata(c.idSessione));
     if (this.p.avviatoreAgenti.eVivo(s.id)) return Result.failure(SessioniErrors.SessioneViva(s.istantanea.nome));
     this.p.repositorySessioni.rimuovi(s.id);
+    this.p.noteSessioni.togli(s.id);
     // Eliminata vuol dire eliminata: la sua conversazione non deve ricomparire fra quelle trovate sul disco.
     if (s.istantanea.agente === 'claude' && s.istantanea.giaAvviata) this.p.repositoryConversazioniNascoste.nascondi(s.istantanea.idConversazione, this.p.orologio.adesso());
     this.p.log.info('sessione tolta', { id: s.id, progetto: s.istantanea.idProgetto });

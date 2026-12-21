@@ -9,7 +9,11 @@
    * I comandi di shell che Claude ha lasciato in background (un server, una build che osserva i file):
    * che cosa sono, da quanto girano, che cosa stanno scrivendo, e il tasto per fermarne uno senza fermare il resto.
    */
-  let { idSessione, comandi, chiudi }: { idSessione: string; comandi: readonly ComandoSfondoChatDto[]; chiudi: () => void } = $props();
+  let { idSessione, comandi, chiudi, incassato = false }: {
+    idSessione: string; comandi: readonly ComandoSfondoChatDto[]; chiudi?: () => void;
+    /** Dentro il pannello di destra: senza cornice né testata (la dà il pannello). */
+    incassato?: boolean;
+  } = $props();
 
   /** Il comando di cui si guarda l'uscita; se ne guarda uno per volta. */
   let aperto = $state('');
@@ -46,11 +50,13 @@
   const daQuanto = (c: ComandoSfondoChatDto) => (ui.adesso - Date.parse(c.avviatoIl) < 60000 ? t('chat:sfondo.appena') : t('chat:sfondo.da', { tempo: trascorso(c.avviatoIl, ui.adesso) }));
 </script>
 
-<section class="sfondo" aria-label={t('chat:sfondo.titolo')}>
+<section class="sfondo" class:incassato aria-label={t('chat:sfondo.titolo')}>
+  {#if !incassato}
   <header>
     <h3>{t('chat:sfondo.titolo')}</h3>
     <button class="chiudi" aria-label={t('chat:sfondo.chiudi')} title={t('chat:sfondo.chiudi')} onclick={chiudi}><Icona nome="chiudi" dim={12} /></button>
   </header>
+  {/if}
   <ul>
     {#each comandi as c (c.id)}
       <li>
@@ -77,6 +83,10 @@
 
 <style>
   .sfondo { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  .sfondo.incassato { border-radius: 6px; background: var(--bg); }
+  .incassato ul { padding: 0; }
+  .incassato li { padding: 8px 10px; }
+  .incassato pre { margin: 0; }
   header { display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px 14px; }
   h3 { flex: 1; margin: 0; font-size: 12px; font-weight: 600; color: var(--text2); }
   .chiudi { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--text2); cursor: pointer; }
@@ -84,11 +94,12 @@
   ul { display: grid; margin: 0; padding: 0 0 6px; list-style: none; max-height: 46vh; overflow: auto; }
   li { display: grid; gap: 6px; padding: 6px 8px 6px 14px; }
   li + li { border-top: 1px solid var(--line); }
-  .capo { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  /* Stretto (il pannello di destra) i tasti vanno sotto il nome invece di spingerlo fuori. */
+  .capo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; min-width: 0; }
   .punto { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--claude); animation: pulsa 1.2s ease-in-out infinite; }
   @keyframes pulsa { 50% { opacity: .3; } }
   @media (prefers-reduced-motion: reduce) { .punto { animation: none; } }
-  .chi { flex: 1; display: grid; min-width: 0; }
+  .chi { flex: 1 1 140px; display: grid; min-width: 0; }
   .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .riga-comando { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11.5px/16px var(--mono); color: var(--text2); }
   .da { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; }

@@ -4,6 +4,7 @@
   import { t } from '../../i18n.svelte';
   import Icona from '../Icona.svelte';
   import TestoChat from './TestoChat.svelte';
+  import { rispostaInMarkdown } from '../../chatScrittura';
   import DettaglioChat from './DettaglioChat.svelte';
   import AttivitaChat from './AttivitaChat.svelte';
 
@@ -77,7 +78,7 @@
 {:else if voce.tipo === 'assistente'}
   <div class="passo"><span class="segno" aria-hidden="true"></span><div class="corpo"><TestoChat testo={voce.testo} concluso={!voce.inCorso} /></div></div>
 {:else if voce.tipo === 'comando'}
-  <div class="passo locale"><span class="segno" aria-hidden="true"></span><div class="corpo"><div class="di-claude-code" class:stretta={!tutto && lungaRisposta(voce.testo)} role="group" aria-label={t('chat:comandi.risposta')}><TestoChat testo={voce.testo} /></div>{#if lungaRisposta(voce.testo)}<button class="piu" onclick={() => (tutto = !tutto)}>{tutto ? t('chat:mostraMeno') : t('chat:mostraTutto')}</button>{/if}</div></div>
+  <div class="passo locale"><span class="segno" aria-hidden="true"></span><div class="corpo"><div class="di-claude-code" class:stretta={!tutto && lungaRisposta(voce.testo)} role="group" aria-label={t('chat:comandi.risposta')}>{#if rispostaInMarkdown(voce.testo)}<TestoChat testo={voce.testo} />{:else}<pre class="da-terminale">{voce.testo}</pre>{/if}</div>{#if lungaRisposta(voce.testo)}<button class="piu" onclick={() => (tutto = !tutto)}>{tutto ? t('chat:mostraMeno') : t('chat:mostraTutto')}</button>{/if}</div></div>
 {:else if voce.tipo === 'strumento'}
   <div class="passo {passo}">
     <span class="segno" aria-hidden="true"></span>
@@ -165,6 +166,7 @@
   .corpo { min-width: 0; }
   /* Ciò che risponde Claude Code a un comando: non è il modello a parlare, e il segno (quadro, vuoto) lo dice. */
   .passo.locale .segno { border: 1.5px solid var(--text2); border-radius: 2px; background: none; }
+  .da-terminale { margin: 0; font: 12px/1.55 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
   .di-claude-code { padding: 8px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); overflow-x: auto; }
 
   .testa { display: flex; align-items: baseline; gap: 8px; width: 100%; min-width: 0; padding: 2px 0; border: 0; background: none; cursor: pointer; text-align: left; line-height: 19px; }

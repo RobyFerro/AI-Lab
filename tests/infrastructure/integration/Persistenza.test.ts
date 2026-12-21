@@ -64,6 +64,25 @@ describe('Persistenza su SQLite', () => {
     db.close();
   });
 
+  it('Una sessione creata senza nome resta in attesa del primo messaggio anche alla riapertura; poi il nome è suo', () => {
+    const c = mkdtempSync(join(tmpdir(), 'ade-test-'));
+    cartelle.push(c);
+    const file = join(c, 'ade.db');
+    let db = apriDatabase(file);
+    new RepositoryProgettiSqlite(db).salva(Progetto.nuovo('p1', 'Negozio', 'C:\\repos\\negozio', true, '2026-12-15'));
+    new RepositorySessioniSqlite(db).salva(Sessione.nuova({ id: 's1', idProgetto: 'p1', nome: 'Nuova sessione', agente: 'claude', cartella: 'C:\\repos\\negozio', idConversazione: 'c1', modello: '', argomenti: '', creataIl: '2026-12-15', nomeAutomatico: true }));
+    db.close();
+    db = apriDatabase(file);
+    const s = new RepositorySessioniSqlite(db).trova('s1')!;
+    expect(s.istantanea.nomeAutomatico).toBe(true);
+    s.nominaDalMessaggio('Conta gli ordini');
+    new RepositorySessioniSqlite(db).salva(s);
+    db.close();
+    db = apriDatabase(file);
+    expect(new RepositorySessioniSqlite(db).trova('s1')?.istantanea).toMatchObject({ nome: 'Conta gli ordini', nomeAutomatico: false });
+    db.close();
+  });
+
   it('Una sessione tolta non torna alla riapertura; le altre restano', () => {
     const c = mkdtempSync(join(tmpdir(), 'ade-test-'));
     cartelle.push(c);

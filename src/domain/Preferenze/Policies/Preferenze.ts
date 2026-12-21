@@ -55,11 +55,27 @@ export const REGOLE_TERMINALE = {
   contrasto: { tipo: 'numero', min: 1, max: 7, passo: 0.5, predefinito: 1, unita: ':1' },
 } as const satisfies Record<Exclude<keyof Terminale, 'carattere'>, Numerica | Scelta | SiNo>;
 type ChiaveRegola = keyof typeof REGOLE_TERMINALE;
+
+/** Come si legge la chat delle sessioni Claude Code: caratteri (vuoto: quelli di AI Lab), grandezza di tutto ciò che sta nella chat, larghezza della colonna. */
+export interface AspettoChat {
+  readonly carattere: string;
+  readonly carattereCodice: string;
+  /** In percentuale della grandezza normale. */
+  readonly dimensione: number;
+  /** La larghezza massima della colonna della conversazione, in pixel. */
+  readonly larghezza: number;
+}
+export const REGOLE_CHAT = {
+  dimensione: { tipo: 'numero', min: 80, max: 150, passo: 5, predefinito: 100, unita: '%' },
+  larghezza: { tipo: 'numero', min: 600, max: 1600, passo: 20, predefinito: 780, unita: 'px' },
+} as const satisfies Record<'dimensione' | 'larghezza', Numerica>;
+type ChiaveRegolaChat = keyof typeof REGOLE_CHAT;
+const CHIAVI_CHAT = ['carattere', 'carattereCodice', 'dimensione', 'larghezza'] as const satisfies readonly (keyof AspettoChat)[];
 const CHIAVI_TERMINALE = ['carattere', ...(Object.keys(REGOLE_TERMINALE) as ChiaveRegola[])] as const;
 
-export type ChiavePreferenza = `percorso.${AgenteConPercorso}` | 'notifiche' | 'lingua' | 'claude.interfaccia' | `terminale.${keyof Terminale}`;
+export type ChiavePreferenza = `percorso.${AgenteConPercorso}` | 'notifiche' | 'lingua' | 'claude.interfaccia' | `terminale.${keyof Terminale}` | `chat.${keyof AspettoChat}`;
 
-export const CHIAVI: readonly ChiavePreferenza[] = ['percorso.claude', 'percorso.codex', 'percorso.shell', 'notifiche', 'lingua', 'claude.interfaccia', ...CHIAVI_TERMINALE.map((k) => `terminale.${k}` as const)];
+export const CHIAVI: readonly ChiavePreferenza[] = ['percorso.claude', 'percorso.codex', 'percorso.shell', 'notifiche', 'lingua', 'claude.interfaccia', ...CHIAVI_TERMINALE.map((k) => `terminale.${k}` as const), ...CHIAVI_CHAT.map((k) => `chat.${k}` as const)];
 export const DIMENSIONE_MINIMA = REGOLE_TERMINALE.dimensione.min;
 export const DIMENSIONE_MASSIMA = REGOLE_TERMINALE.dimensione.max;
 export const DIMENSIONE_PREDEFINITA = REGOLE_TERMINALE.dimensione.predefinito;
@@ -74,6 +90,7 @@ export interface Preferenze {
   /** Come si aprono le sessioni Claude Code da ora in poi: in chat, o nel terminale (la CLI) se lo si sceglie. */
   readonly interfacciaClaude: InterfacciaClaude;
   readonly terminale: Terminale;
+  readonly chat: AspettoChat;
 }
 
 export function eChiave(k: string): k is ChiavePreferenza {
@@ -112,6 +129,8 @@ export function validaPreferenza(chiave: ChiavePreferenza, grezzo: string): Vali
   if (chiave === 'lingua') return valore === '' || eSceltaLingua(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('lingua', '«sistema» o il codice di una lingua, per esempio «en».') };
   if (chiave === 'claude.interfaccia') return valore === '' || (INTERFACCE_CLAUDE as readonly string[]).includes(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('scelta', `uno fra: ${INTERFACCE_CLAUDE.join(', ')}.`, { valori: INTERFACCE_CLAUDE.join(', ') }) };
   if (valore === '') return { ok: true, valore };
+  if (chiave === 'chat.carattere' || chiave === 'chat.carattereCodice') return CARATTERE.test(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('carattere', 'nomi di carattere separati da virgole, senza virgolette.') };
+  if (chiave === 'chat.dimensione' || chiave === 'chat.larghezza') return validaRegola(REGOLE_CHAT[chiave.slice('chat.'.length) as ChiaveRegolaChat], valore);
   if (chiave === 'terminale.carattere') return CARATTERE.test(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('carattere', 'nomi di carattere separati da virgole, senza virgolette.') };
   const r = REGOLE_TERMINALE[chiave.slice('terminale.'.length) as ChiaveRegola];
   return validaRegola(r, valore);
@@ -125,6 +144,12 @@ function leggi<K extends ChiaveRegola>(salvate: Readonly<Record<string, string>>
   return (r.tipo === 'numero' ? Number(v.valore) : r.tipo === 'sino' ? v.valore === 'si' : v.valore) as Terminale[K];
 }
 
+function numeroChat(salvate: Readonly<Record<string, string>>, k: ChiaveRegolaChat): number {
+  const grezzo = salvate[`chat.${k}`];
+  const v = grezzo ? validaRegola(REGOLE_CHAT[k], grezzo) : undefined;
+  return v?.ok ? Number(v.valore) : REGOLE_CHAT[k].predefinito;
+}
+
 /** Le preferenze effettive: quelle salvate, e per le altre il predefinito. */
 export function preferenzeDa(salvate: Readonly<Record<string, string>>): Preferenze {
   const t = Object.fromEntries((Object.keys(REGOLE_TERMINALE) as ChiaveRegola[]).map((k) => [k, leggi(salvate, k)])) as Omit<Terminale, 'carattere'>;
@@ -134,6 +159,7 @@ export function preferenzeDa(salvate: Readonly<Record<string, string>>): Prefere
     lingua: eSceltaLingua(salvate['lingua'] ?? '') ? (salvate['lingua'] as SceltaLingua) : 'sistema',
     interfacciaClaude: salvate['claude.interfaccia'] === 'terminale' ? 'terminale' : 'chat',
     terminale: { carattere: salvate['terminale.carattere'] ?? '', ...t },
+    chat: { carattere: salvate['chat.carattere'] ?? '', carattereCodice: salvate['chat.carattereCodice'] ?? '', dimensione: numeroChat(salvate, 'dimensione'), larghezza: numeroChat(salvate, 'larghezza') },
   };
 }
 

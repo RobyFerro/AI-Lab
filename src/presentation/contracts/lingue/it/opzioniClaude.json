@@ -133,6 +133,11 @@
       "etichetta": "Strumento PowerShell",
       "descrizione": "Accende o spegne lo strumento PowerShell."
     },
+    "CLAUDE_CODE_ARTIFACT": {
+      "etichetta": "Artefatti",
+      "descrizione": "Claude può pubblicare pagine su claude.ai (serve l'accesso con un account claude.ai).",
+      "predefinito": "acceso"
+    },
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": {
       "etichetta": "Niente memoria automatica",
       "descrizione": "Claude non salva e non rilegge la memoria automatica."

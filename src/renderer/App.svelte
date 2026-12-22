@@ -426,7 +426,7 @@
         {#if ui.vista.tipo === 'progetto' || fileAttivo}{:else if attiva?.stato === 'ti-aspetta'}
           <div class="banner attesa" role="note"><IconaStato stato="ti-aspetta" /><span>{attiva.motivo ?? t('app:banner.tiAspetta')}</span></div>
         {:else if attiva?.stato === 'errore'}
-          <div class="banner errore" role="note"><IconaStato stato="errore" /><span>{t('app:banner.errore')}</span></div>
+          <div class="banner errore" role="note"><IconaStato stato="errore" /><span>{t(attiva.interfaccia === 'chat' ? 'app:banner.erroreChat' : 'app:banner.errore')}</span></div>
         {/if}
         <div class="terminali" class:nascosto={ui.vista.tipo === 'progetto'} bind:this={areaTerminali}>
           {#if trascinata?.tipo === 'sessione' && !fileAttivo && ui.vista.tipo !== 'progetto' && puoAffiancare(trascinata.chiave)}

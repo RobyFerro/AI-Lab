@@ -76,6 +76,7 @@ export const CATALOGO: readonly OpzioneClaude[] = [
   num('MAX_MCP_OUTPUT_TOKENS', 'strumenti', 'Risposta di uno strumento MCP (token)', 'Token massimi di una risposta MCP.', { minimo: 1, predefinito: '25000' }),
   { nome: 'ENABLE_TOOL_SEARCH', gruppo: 'strumenti', etichetta: 'Ricerca degli strumenti MCP', descrizione: 'true, false, auto o auto:N (soglia in percentuale del contesto).', tipo: 'testo' },
   si('CLAUDE_CODE_USE_POWERSHELL_TOOL', 'strumenti', 'Strumento PowerShell', 'Accende o spegne lo strumento PowerShell.'),
+  si('CLAUDE_CODE_ARTIFACT', 'strumenti', 'Artefatti', 'Claude può pubblicare pagine su claude.ai (serve l\'accesso con un account claude.ai).', { predefinito: 'acceso' }),
 
   si('CLAUDE_CODE_DISABLE_AUTO_MEMORY', 'spegnere', 'Niente memoria automatica', 'Claude non salva e non rilegge la memoria automatica.'),
   si('CLAUDE_CODE_DISABLE_CLAUDE_MDS', 'spegnere', 'Ignora i CLAUDE.md', 'Non carica nessun CLAUDE.md.'),
@@ -159,6 +160,15 @@ export function applicaAmbiente(base: Readonly<Record<string, string | undefined
   for (const [k, v] of Object.entries(base)) if (v !== undefined && !toccate.has(k.toUpperCase())) out[k] = v;
   for (const [k, v] of Object.entries(risolti)) if (v !== null) out[k] = v;
   return out;
+}
+
+/**
+ * L'ambiente di una sessione in chat. La chat avvia Claude Code con -p, dove gli artefatti sono spenti finché non lo si chiede
+ * (nel terminale sono accesi): AI Lab lo chiede, a meno che un livello o il sistema dica già qualcosa.
+ */
+export function ambientePerChat<T extends Readonly<Record<string, string | undefined>>>(ambiente: T, risolti: ValoriAmbiente): T {
+  const detto = [...Object.keys(ambiente), ...Object.keys(risolti)].some((k) => k.toUpperCase() === 'CLAUDE_CODE_ARTIFACT');
+  return detto ? ambiente : { ...ambiente, CLAUDE_CODE_ARTIFACT: '1' };
 }
 
 /** I gruppi di opzioni che cambiano come lavora il modello della sessione: un processo di servizio non li eredita. */

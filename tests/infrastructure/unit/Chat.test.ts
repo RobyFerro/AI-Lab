@@ -1,9 +1,9 @@
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TrascrizioneChat } from '../../../src/infrastructure/Sessioni/Chat/TrascrizioneChat';
-import { ARGOMENTI_CHAT, ChatClaude, storicoDaRegistro, type LeggiFile } from '../../../src/infrastructure/Sessioni/Chat/ChatClaude';
+import { ARGOMENTI_CHAT, ChatClaude, percorsoRegistro, storicoDaRegistro, type LeggiFile } from '../../../src/infrastructure/Sessioni/Chat/ChatClaude';
 import { dopoLaModifica, fileScritto, MAX_RIGHE_MODIFICA, modificaDaPatch, modificaDaTesti } from '../../../src/infrastructure/Sessioni/Chat/ModificheChat';
 import type { AscoltoPilota } from '../../../src/infrastructure/Sessioni/Agenti/PilotaBrowser';
 import type { EventoAgente } from '../../../src/domain/Sessioni/Policies/CicloStato';
@@ -81,6 +81,69 @@ function chatFinta(conversazione?: string, leggi?: LeggiFile) {
   const riga = (m: object) => ascolto!.riga(JSON.stringify(m));
   return { chat, scritte, eventi, voci, stati, figli, info, avanza: (ms: number) => { ora += ms; }, riga, uscite, fine: (c: number) => ascolto!.fine('', c), argomenti: () => argomenti, chiuso: () => chiuso };
 }
+
+const RIFIUTO = { type: 'result', subtype: 'error_during_execution', is_error: true, num_turns: 0, errors: ['Error: could not verify worktree C:\\p\\w for this resume'], startup_failure_reason: 'worktree_unverified' };
+
+describe('Avvio rifiutato da Claude Code', () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it('Il worktree non controllato si ritenta da solo, e ciò che si era scritto arriva al processo nuovo', () => {
+    const f = chatFinta();
+    f.chat.invia('s1', 'Ciao');
+    const prima = f.scritte.length;
+    f.riga(RIFIUTO);
+    f.fine(1);
+    expect(f.uscite).toEqual([]);
+    expect(f.chat.eVivo('s1')).toBe(true);
+    vi.advanceTimersByTime(2000);
+    expect(f.scritte.slice(prima)).toEqual(f.scritte.slice(0, prima));
+    f.riga({ type: 'control_response', response: { subtype: 'success', request_id: 'x', response: {} } });
+    expect(f.chat.storico('s1').voci.some((v) => v.tipo === 'avviso')).toBe(false);
+    f.fine(0);
+    expect(f.uscite).toEqual([0]);
+  });
+
+  it('Dopo due tentativi si arrende e dice il motivo', () => {
+    const f = chatFinta();
+    for (const ms of [2000, 6000]) { f.riga(RIFIUTO); f.fine(1); vi.advanceTimersByTime(ms); }
+    f.riga(RIFIUTO);
+    expect(f.chat.storico('s1').voci.at(-1)).toMatchObject({ tipo: 'avviso', codice: 'non-partito', dettaglio: 'could not verify worktree C:\\p\\w for this resume' });
+    f.fine(1);
+    expect(f.uscite).toEqual([1]);
+  });
+
+  it('Fermata mentre aspetta di ritentare: finisce lì', () => {
+    const f = chatFinta();
+    f.riga(RIFIUTO);
+    f.fine(1);
+    f.chat.chiudi('s1');
+    expect(f.uscite).toEqual([null]);
+    const scritte = f.scritte.length;
+    vi.advanceTimersByTime(60000);
+    expect(f.scritte.length).toBe(scritte);
+  });
+
+  it('Gli altri motivi non si ritentano, e si leggono', () => {
+    const f = chatFinta();
+    f.riga({ ...RIFIUTO, startup_failure_reason: 'resume_target_not_found', errors: ['No conversation found'] });
+    expect(f.chat.storico('s1').voci.at(-1)).toMatchObject({ codice: 'non-partito', dettaglio: 'No conversation found' });
+    f.fine(1);
+    expect(f.uscite).toEqual([1]);
+  });
+
+  it('Il registro si trova anche se la conversazione si è spostata in un altro worktree', () => {
+    const radice = mkdtempSync(join(tmpdir(), 'ailab-reg-'));
+    try {
+      const altrove = join(radice, 'projects', 'C--p--claude-worktrees-w');
+      mkdirSync(altrove, { recursive: true });
+      writeFileSync(join(altrove, 'conv-1.jsonl'), '');
+      const env = { CLAUDE_CONFIG_DIR: radice };
+      expect(percorsoRegistro('C:\\p', 'conv-1', env)).toBe(join(altrove, 'conv-1.jsonl'));
+      expect(percorsoRegistro('C:\\p', 'conv-2', env)).toBe(join(radice, 'projects', 'C--p', 'conv-2.jsonl'));
+    } finally { rmSync(radice, { recursive: true, force: true }); }
+  });
+});
 
 describe('Chat di Claude Code', () => {
   it('Parte in modalità programmatica e si presenta con initialize', () => {

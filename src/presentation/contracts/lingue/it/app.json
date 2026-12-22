@@ -72,7 +72,8 @@
   },
   "banner": {
     "tiAspetta": "Ti aspetta: rispondi nel suo terminale.",
-    "errore": "La sessione è terminata con un errore: leggi l’uscita nel terminale."
+    "errore": "La sessione è terminata con un errore: leggi l’uscita nel terminale.",
+    "erroreChat": "La sessione è terminata con un errore: il motivo è in fondo alla chat."
   },
   "divisa": {
     "togli": "Togli {{nome}} dalla vista divisa",

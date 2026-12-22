@@ -169,7 +169,8 @@
     "uscita": "Claude Code si è chiuso: {{dettaglio}}",
     "compattata": "Conversazione riassunta per fare spazio.",
     "compattataDa": "Conversazione riassunta per fare spazio: {{dettaglio}} token.",
-    "non-cambiato": "Claude Code non ha accettato il cambio. {{dettaglio}}"
+    "non-cambiato": "Claude Code non ha accettato il cambio. {{dettaglio}}",
+    "non-partito": "Claude Code non è partito: {{dettaglio}}"
   },
   "modifica": {
     "prima": "Prima",

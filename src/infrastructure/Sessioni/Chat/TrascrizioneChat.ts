@@ -289,7 +289,7 @@ export class TrascrizioneChat {
     return v;
   }
 
-  avviso(codice: 'interrotto' | 'errore' | 'uscita' | 'compattata' | 'non-cambiato', dettaglio = '', id = ''): void {
+  avviso(codice: 'interrotto' | 'errore' | 'uscita' | 'compattata' | 'non-cambiato' | 'non-partito', dettaglio = '', id = ''): void {
     this.metti({ tipo: 'avviso', id: 'x-' + (id || Date.now().toString(36) + '-' + this.progressivo++), codice, dettaglio: tronca(dettaglio, 2_000) });
   }
 

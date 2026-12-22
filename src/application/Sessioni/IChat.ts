@@ -27,7 +27,7 @@ export interface DomandaChat {
 }
 
 /** Un avviso della chat: il codice si traduce nell'interfaccia, il dettaglio viene dall'agente così com'è. */
-export type CodiceAvvisoChat = 'interrotto' | 'errore' | 'uscita' | /** La conversazione è stata riassunta per fare spazio (il dettaglio dice da quanti a quanti token). */ 'compattata' | /** Un cambio di modalità, modello o effort che Claude Code non ha accettato. */ 'non-cambiato';
+export type CodiceAvvisoChat = 'interrotto' | 'errore' | 'uscita' | /** La conversazione è stata riassunta per fare spazio (il dettaglio dice da quanti a quanti token). */ 'compattata' | /** Un cambio di modalità, modello o effort che Claude Code non ha accettato. */ 'non-cambiato' | /** Claude Code non è partito, o non ha ripreso la conversazione. */ 'non-partito';
 
 /** Un'immagine allegata a un messaggio, come arriva dalla finestra: il tipo e i byte in base64. */
 export interface ImmagineChat { readonly tipo: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'; readonly dati: string }

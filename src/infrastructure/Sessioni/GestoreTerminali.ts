@@ -9,7 +9,7 @@ import { chiedeFiducia } from './Agenti/FiduciaClaude';
 import { MotiviAvvio, SessioniErrors } from '../../application/Sessioni/SessioniErrors';
 import { comandoAgente } from './Agenti/ComandoAgente';
 import { fuoriDalProxy, impostazioniHook, SCRIPT_HOOK } from './Agenti/HookClaude';
-import { ambienteDiServizio, ambientePerImpostazioni, applicaAmbiente } from '../../domain/Ambiente/Policies/OpzioniClaude';
+import { ambienteDiServizio, ambientePerChat, ambientePerImpostazioni, applicaAmbiente } from '../../domain/Ambiente/Policies/OpzioniClaude';
 import type { CanaleHook } from './CanaleHook';
 import type { CanaleBrowser } from './CanaleBrowser';
 import { argomentiMcpCodex, configMcpClaude, PERMESSI_BROWSER, SCRIPT_MCP_BROWSER, type ContestoMcp } from './Agenti/McpBrowser';
@@ -95,7 +95,7 @@ export class GestoreTerminali implements IAvviatoreAgenti, ITerminali {
     if (d.agente === 'claude' && opzioni.interfaccia === 'chat' && this.chat) {
       // In chat Claude Code non chiede di fidarsi della cartella (modalità programmatica): nessuna attesa iniziale.
       this.processi.set(d.id, { storico: '' });
-      this.chat.avvia(d.id, { programma, argomenti: [...ARGOMENTI_CHAT, ...comando.argomenti], cartella: d.cartella, ambiente: env, conversazione: percorsoRegistro(d.cartella, d.idConversazione, env), ...(opzioni.riprendi ? { registro: percorsoRegistro(d.cartella, d.idConversazione, env) } : {}) }, (codice) => {
+      this.chat.avvia(d.id, { programma, argomenti: [...ARGOMENTI_CHAT, ...comando.argomenti], cartella: d.cartella, ambiente: ambientePerChat(env, opzioni.ambiente ?? {}), conversazione: percorsoRegistro(d.cartella, d.idConversazione, env), ...(opzioni.riprendi ? { registro: percorsoRegistro(d.cartella, d.idConversazione, env) } : {}) }, (codice) => {
         this.processi.delete(d.id);
         this.pilota?.dimentica(d.id);
         this.suUscita(d.id, { tipo: 'uscita', codice: codice ?? 1, interrotta: this.interrotte.delete(d.id) });

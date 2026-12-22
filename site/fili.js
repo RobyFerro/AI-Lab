@@ -76,9 +76,10 @@
         { p: anello(x[2], W*.6), col: ACQUA, larga: (s) => 12 + w * .55 * liscia(s * 5) * (1 - liscia((s - .7) * 3.4)), fili: st ? 20 : 32, fase: 4, giri: 2, lento: true }];
     },
     rami(W, H) {
-      const f = [.14, .38, .62, .86], fine = W - Math.max(32, (W - 1240) / 2) - (W < 760 ? 125 : 60);
-      return f.map((y, i) => ({ p: traccia([-60, H*.14, W*.2, H*.14, W*.26, H*.14, W*(.28 + i*.04), H*(.14 + (y-.14)*.25), W*(.36 + i*.05), H*(.14 + (y-.14)*.8), W*.52, H*y, fine, H*y]),
-        col: NOTTE[i], larga: (s) => 12 + (W < 760 ? 34 : 74) * Math.sin(Math.PI * liscia((s - .1) * 1.12)), fili: W < 760 ? 16 : 26, fase: i * 1.6, giri: 2.2, alfa: .7 }));
+      // I rami partono dalle etichette a sinistra e confluiscono in main, a destra.
+      const m = Math.max(32, (W - 1240) / 2), da = m + 60, a = W - m - 30, L = a - da, c = H * .5;
+      return [.14, .5, .86].map((y, i) => { const v = H * y, u = c + (i - 1) * 7; return { p: traccia([da, v, da + L*.16, v, da + L*.24, v, da + L*.34, v, da + L*.5, v, da + L*.52, u, da + L*.76, u, da + L*.84, u, da + L*.92, c, a, c]),
+        col: NOTTE[i + 1], larga: (s) => 12 + (W < 760 ? 34 : 84) * Math.sin(Math.PI * liscia((.9 - s) * 1.12)), fili: W < 760 ? 16 : 28, fase: i * 1.6, giri: 2.2, alfa: .7 }; });
     },
     anello(W, H) {
       const r = W * .41, c = (da) => traccia([W/2 + r*Math.cos(da), H/2 + r*Math.sin(da), ...Array(2).fill(W/2 + r*Math.cos(da+.001)).flatMap((v) => [v, H/2 + r*Math.sin(da+.001)]), W/2 + r*Math.cos(da+.002), H/2 + r*Math.sin(da+.002)], cerchio(W/2, H/2, r, da + .002, 1 - .002 / 6.283), 0);

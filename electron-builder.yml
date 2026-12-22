@@ -28,7 +28,7 @@ publish:
   owner: RobyFerro
   repo: AI-Lab
 win:
-  # Icona: build/icona/*.svg, resa in build/icon.ico (senza sfondo; 16–24 px dalla variante senza nodi, 32–256 dalla piena).
+  # Icona: build/icona/*.svg, resa in build/icon.ico (senza sfondo; 16–40 px dalla variante piccola, 48–256 da quella a fili).
   icon: build/icon.ico
   target:
     - target: nsis

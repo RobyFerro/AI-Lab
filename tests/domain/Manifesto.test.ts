@@ -59,9 +59,11 @@ describe('Manifesto delle estensioni', () => {
     expect(compatibile('x', '0.4.0')).toBe(false);
   });
 
-  it('Il manifesto del modello di partenza è valido e chiede AI Lab 0.4', () => {
+  it('Il manifesto del modello di partenza è valido e funziona con questa versione di AI Lab', () => {
     const r = leggiManifesto(JSON.parse(readFileSync(join(import.meta.dirname, '../../estensioni/modello/package.json'), 'utf8')));
     expect(r.ok && r.manifesto.id).toBe('me.my-extension');
-    expect(r.ok && compatibile(r.manifesto.motore, '0.4.0')).toBe(true);
+    // A ogni versione minore il modello va portato avanti: chi lo copia deve poterlo caricare subito.
+    const app = (JSON.parse(readFileSync(join(import.meta.dirname, '../../package.json'), 'utf8')) as { version: string }).version;
+    expect(r.ok && compatibile(r.manifesto.motore, app)).toBe(true);
   });
 });

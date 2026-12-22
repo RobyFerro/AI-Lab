@@ -4,7 +4,7 @@
   "displayName": "My extension",
   "description": "A starting point for an AI Lab extension.",
   "version": "0.0.1",
-  "engines": { "ailab": "^0.4.0" },
+  "engines": { "ailab": "^0.5.0" },
   "main": "./extension.js",
   "activationEvents": ["onStartupFinished"],
   "contributes": {

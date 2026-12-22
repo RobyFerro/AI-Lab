@@ -119,8 +119,8 @@
   .sopra { display: grid; gap: 8px; min-height: 0; overflow: auto; }
   .sopra :global(.codice) { max-height: 30vh; }
   .sotto { flex: none; display: grid; gap: 8px; }
-  .richiesta { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; padding: 12px 14px; border: 1px solid var(--orange); border-radius: 12px; background: var(--panel); outline: none; }
-  .richiesta:focus { box-shadow: 0 0 0 2px rgba(232, 163, 61, .3); }
+  .richiesta { display: flex; flex-direction: column; gap: 8px; max-height: 55vh; padding: 12px 14px; border: 1px solid var(--orange); border-radius: 8px; background: var(--panel); outline: none; }
+  .richiesta:focus { box-shadow: 0 0 0 2px color-mix(in srgb, var(--orange) 30%, transparent); }
   .richiesta p { margin: 0; }
   .titolo { font-weight: 600; }
   .foglio { max-height: 36vh; overflow: auto; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
@@ -128,13 +128,13 @@
   .scelta { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px 0 6px; border: 1px solid var(--ctl); border-radius: 6px; background: transparent; cursor: pointer; white-space: nowrap; }
   .scelta:hover { background: var(--hover); }
   .scelta:first-child { border-color: var(--btn); background: var(--btn); color: #fff; }
-  .scelta:first-child:hover { background: #3f75d9; }
-  kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 4px; background: rgba(255, 255, 255, .12); font: 11px/1 var(--mono); }
+  .scelta:first-child:hover { background: var(--btn-sopra); }
+  kbd { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 4px; background: rgba(255, 255, 255, .12); font: 12px/1 var(--mono); }
   .motivo { width: 100%; }
   .altre { font-size: 12px; }
   .domanda { display: grid; gap: 6px; justify-items: start; }
   .quesito { font-weight: 600; }
-  .chip { font-size: 11px; padding: 1px 8px; border-radius: 10px; background: var(--sel); }
+  .chip { font-size: 12px; padding: 1px 8px; border-radius: 4px; background: var(--sel); }
   .opzioni { display: grid; gap: 6px; width: 100%; }
   .opzione { display: grid; gap: 2px; padding: 7px 10px; border: 1px solid var(--ctl); border-radius: 6px; background: transparent; cursor: pointer; text-align: left; }
   .opzione:hover { background: var(--hover); }

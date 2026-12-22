@@ -88,7 +88,7 @@
   .voce { display: grid; gap: 6px; }
   .domanda { margin: 0; padding: 6px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
   .risposta { padding: 0 2px; }
-  .errore { margin: 0; color: var(--red, #e06c75); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .errore { margin: 0; color: var(--red); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .piede { flex: none; display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px 12px; border-top: 1px solid var(--line); }
   .piede p { margin: 0; }
   textarea { flex: 1; resize: none; min-height: 40px; max-height: 160px; padding: 6px 8px; border: 1px solid var(--ctl); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
@@ -96,6 +96,4 @@
   .tronca { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .piccolo { font-size: 12px; }
   p { margin: 0; }
-  .icona { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
-  .icona:hover { background: var(--hover); color: var(--text); }
 </style>

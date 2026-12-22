@@ -26,7 +26,7 @@ export class ModificheSessioneHandler implements RequestHandler<ModificheSession
       .filter((x) => x.istantanea.idProgetto === idProgetto && copiaDellaCartella(x.istantanea.cartella, [radice]) === radice)
       .map((x) => ({ id: x.id, nome: x.istantanea.nome, stato: x.stato as string, agente: x.istantanea.agente }));
     return Result.success({
-      radice, ramo: stato?.ramo ?? '', avanti: stato?.avanti ?? 0, haRemoto: stato?.haRemoto ?? false, sessioni,
+      radice, ramo: stato?.ramo ?? '', avanti: stato?.avanti ?? 0, indietro: stato?.indietro ?? 0, haRemoto: stato?.haRemoto ?? false, sessioni,
       modifiche: modifiche.map((m) => ({ ...m, dellaSessione: toccati.has(`${r}/${norm(m.percorso)}`) })),
     });
   }

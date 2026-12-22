@@ -119,6 +119,8 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
 
   function adatta() {
     if (!term || !fit || !visibile) return;
+    // Dietro la pagina del progetto il riquadro misura zero: adattarsi stringerebbe a poche colonne anche il programma.
+    if (!contenitore.offsetWidth || !contenitore.offsetHeight) return;
     fit.fit();
     window.ade.terminale.dimensiona(sessione.id, term.cols, term.rows);
     registraMisura(sessione.id, term.cols, term.rows);
@@ -250,20 +252,20 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
   .passa { position: fixed; z-index: 50; max-width: 320px; max-height: 240px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); box-shadow: 0 6px 24px rgb(0 0 0 / .4); pointer-events: none; }
   .grande { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; align-content: center; gap: 8px; background: rgb(20 21 24 / .88); cursor: zoom-out; padding: 24px; }
   .grande img { max-width: 100%; max-height: calc(100% - 40px); object-fit: contain; border-radius: 4px; }
-  .grande p { margin: 0; color: var(--muted, #aaa); overflow-wrap: anywhere; }
-  .trascinando { outline: 2px dashed var(--accent, #5B8CFF); outline-offset: -4px; }
+  .grande p { margin: 0; color: var(--text2); overflow-wrap: anywhere; }
+  .trascinando { outline: 2px dashed var(--tab); outline-offset: -4px; }
   .xterm-ospite { width: 100%; height: 100%; }
   .apertura { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: rgb(30 31 34 / .88); text-align: center; padding: 24px; }
   .apertura .forte { font-weight: 600; }
   .apertura .secondario { font-size: 12px; max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .gira { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--tab, #5B8CFF); animation: gira .8s linear infinite; }
+  .gira { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--tab); animation: gira .8s linear infinite; }
   @keyframes gira { to { transform: rotate(360deg); } }
   @media (prefers-reduced-motion: reduce) { .gira { animation-duration: 2.4s; } }
   .velo { position: absolute; inset: 0; display: grid; place-items: center; background: rgb(30 31 34 / .72); }
   .scheda { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 16px 20px; display: grid; gap: 12px; justify-items: start; max-width: 420px; }
   .scheda p { margin: 0; }
   .scheda > * { max-width: 100%; }
-  .errore { overflow-wrap: anywhere; display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 6px; background: rgba(242, 123, 130, .12); }
+  .errore { overflow-wrap: anywhere; display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--red) 12%, transparent); }
   .x { color: var(--red); font-weight: 600; }
   .bottoni { display: flex; gap: 8px; }
   .piccolo { font-size: 12px; }

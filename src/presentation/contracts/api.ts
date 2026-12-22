@@ -82,7 +82,10 @@ export interface ImpostazioniDto {
   readonly fileDaCopiare: readonly string[];
   readonly haWorktreeInclude: boolean;
   readonly rami: readonly string[];
+  /** I rami locali che ci sono anche su «origin». */
   readonly ramiRemoti: readonly string[];
+  /** I rami di «origin» che non hanno ancora un ramo locale. */
+  readonly soloRemoti: readonly string[];
 }
 
 export interface DatiImpostazioniDto {
@@ -441,10 +444,20 @@ export interface HarnessDto {
 
 export interface ModificaSessioneDto extends ModificaDto { readonly stato: 'M' | 'A' | 'D' | 'R' | 'U'; readonly dellaSessione: boolean }
 
+/** I rami fra cui può passare una copia di lavoro. */
+export interface RamiDto {
+  /** Vuoto se HEAD è staccato. */
+  readonly corrente: string;
+  /** occupato: il nome dell'altra copia di lavoro che ha già quel ramo (Git non lo permette due volte). */
+  readonly locali: readonly { readonly nome: string; readonly occupato: string | null }[];
+  readonly soloRemoti: readonly string[];
+}
+
 export interface ModificheDto {
   readonly radice: string;
   readonly ramo: string;
   readonly avanti: number;
+  readonly indietro: number;
   readonly haRemoto: boolean;
   readonly sessioni: readonly { readonly id: string; readonly nome: string; readonly stato: string; readonly agente: string }[];
   readonly modifiche: readonly ModificaSessioneDto[];
@@ -600,6 +613,9 @@ export const Canali = {
   versioniModifiche: 'versioni:modifiche',
   versioniCommit: 'versioni:commit',
   versioniAggiorna: 'versioni:aggiorna',
+  versioniScarica: 'versioni:scarica',
+  versioniRami: 'versioni:rami',
+  versioniCambiaRamo: 'versioni:cambia-ramo',
   versioniRipristina: 'versioni:ripristina',
   versioniCronologia: 'versioni:cronologia',
   versioniFileCommit: 'versioni:file-commit',
@@ -702,6 +718,11 @@ export interface AdeApi {
     commit(copia: BersaglioDto, percorsi: string[], messaggio: string, correggi: boolean, invia: boolean): Promise<RispostaIpc<{ hash: string; inviato: boolean; motivoInvio?: string }>>;
     /** git pull --ff-only nella copia di lavoro. */
     aggiorna(copia: BersaglioDto): Promise<RispostaIpc<void>>;
+    /** git fetch: aggiorna ciò che si sa del remoto, senza toccare rami locali e file. */
+    scarica(copia: BersaglioDto): Promise<RispostaIpc<void>>;
+    rami(copia: BersaglioDto): Promise<RispostaIpc<RamiDto>>;
+    /** git switch: le modifiche in sospeso restano, o Git rifiuta. Un ramo che c'è solo sul remoto ne crea uno locale. */
+    cambiaRamo(copia: BersaglioDto, ramo: string): Promise<RispostaIpc<void>>;
     /** Irreversibile: va chiesta conferma prima. */
     ripristina(copia: BersaglioDto, percorsi: string[]): Promise<RispostaIpc<void>>;
     cronologia(copia: BersaglioDto, limite: number, tutti?: boolean): Promise<RispostaIpc<{ radice: string; ramo: string; commit: CommitLogDto[] }>>;

@@ -82,14 +82,14 @@
 </section>
 
 <style>
-  .sfondo { border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  .sfondo { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
   .sfondo.incassato { border-radius: 6px; background: var(--bg); }
   .incassato ul { padding: 0; }
   .incassato li { padding: 8px 10px; }
   .incassato pre { margin: 0; }
   header { display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px 14px; }
-  h3 { flex: 1; margin: 0; font-size: 12px; font-weight: 600; color: var(--text2); }
-  .chiudi { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--text2); cursor: pointer; }
+  h3 { flex: 1; margin: 0; font-size: 13px; font-weight: 600; color: var(--text2); }
+  .chiudi { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--text2); cursor: pointer; }
   .chiudi:hover { background: var(--hover); color: var(--text); }
   ul { display: grid; margin: 0; padding: 0 0 6px; list-style: none; max-height: 46vh; overflow: auto; }
   li { display: grid; gap: 6px; padding: 6px 8px 6px 14px; }
@@ -101,7 +101,7 @@
   @media (prefers-reduced-motion: reduce) { .punto { animation: none; } }
   .chi { flex: 1 1 140px; display: grid; min-width: 0; }
   .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .riga-comando { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 11.5px/16px var(--mono); color: var(--text2); }
+  .riga-comando { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/16px var(--mono); color: var(--text2); }
   .da { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; }
   .azione { flex: none; height: 24px; padding: 0 9px; border: 1px solid var(--ctl); border-radius: 6px; background: transparent; font-size: 12px; cursor: pointer; }
   .azione:hover { background: var(--hover); }

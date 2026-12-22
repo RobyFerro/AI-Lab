@@ -1,6 +1,6 @@
 <script lang="ts">
   import { agente } from '../stato.svelte';
-  let { id }: { id: string } = $props();
+  let { id, titolo }: { id: string; titolo?: string } = $props();
   const a = $derived(agente(id));
   // Il segno di ogni agente al posto della lettera: la scintilla di Claude, il nodo di Codex, il prompt della shell.
   const RAGGI = Array.from({ length: 10 }, (_, k) => {
@@ -9,7 +9,7 @@
   }).join('');
 </script>
 
-<span class="tessera" title={a.nome} aria-hidden="true">
+<span class="tessera" title={titolo ?? a.nome} aria-hidden="true">
   {#if id === 'claude'}
     <svg viewBox="0 0 16 16" width="16" height="16"><path d={RAGGI} stroke="#D97757" stroke-width="1.9" stroke-linecap="round" fill="none" /></svg>
   {:else if id === 'codex'}
@@ -24,5 +24,5 @@
 <style>
   .tessera { flex: none; width: 16px; height: 16px; display: inline-grid; place-items: center; color: var(--text); }
   .tessera svg { display: block; }
-  .lettera { width: 16px; height: 16px; border-radius: 4px; color: #1e1f22; font: 600 12px/16px var(--ui); text-align: center; }
+  .lettera { width: 16px; height: 16px; border-radius: 4px; color: var(--bg); font: 600 12px/16px var(--ui); text-align: center; }
 </style>

@@ -10,6 +10,7 @@
     "senzaRegistro": "The conversation has no log yet: it will appear after the first message."
   },
   "worktree": {
+    "remotoGiaScaricato": "Couldn’t update “{{ramo}}” from the remote: the worktree starts from the last fetched state.{{dettaglio}}",
     "remotoNonAggiornato": "Couldn’t update “{{ramo}}” from the remote: the worktree starts from the local branch.{{dettaglio}}"
   },
   "progetto": {

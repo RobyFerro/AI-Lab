@@ -202,15 +202,15 @@
   .tronca { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .spazio { flex: 1; }
   .conta { font-family: var(--mono); }
-  .piu { color: #73bd79; }
-  .meno { color: #e06c75; }
+  .piu { color: var(--green); }
+  .meno { color: var(--red); }
   .modi { display: flex; border: 1px solid var(--ctl); border-radius: 6px; padding: 2px; }
   .modi button { height: 22px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; font-size: 12px; }
   .modi button.sel { background: var(--raised); }
   .sola { display: flex; align-items: center; gap: 4px; }
   .codice { flex: 1; min-height: 0; overflow: auto; }
   .codice.con-editor { position: relative; overflow: hidden; }
-  .banda { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; background: rgba(232, 163, 61, .14); border-bottom: 1px solid var(--line); }
+  .banda { flex: none; display: flex; align-items: center; gap: 8px; padding: 6px 12px; font-size: 12px; background: color-mix(in srgb, var(--orange) 14%, transparent); border-bottom: 1px solid var(--line); }
   .banda span { flex: 1; }
   .piccolo { height: 24px; padding: 0 10px; font-size: 12px; }
   .nota { margin: 12px 16px; }
@@ -220,12 +220,12 @@
   .seg { width: 14px; text-align: center; color: var(--text2); user-select: none; }
   .t { white-space: pre; padding-right: 24px; }
   .corsivo { font-style: italic; }
-  tr.agg { background: rgba(84, 154, 91, .16); }
+  tr.agg { background: color-mix(in srgb, var(--diff-verde) 16%, transparent); }
   tr.mira { background: color-mix(in srgb, var(--blue) 22%, transparent); }
-  tr.agg .seg { color: #73bd79; box-shadow: inset 2px 0 0 #549a5b; }
-  tr.mod { background: rgba(80, 120, 200, .16); }
-  tr.mod .seg { color: #6e9ff5; box-shadow: inset 2px 0 0 #4c79c9; }
-  tr.tolta { background: rgba(200, 80, 90, .18); }
-  tr.tolta .seg { color: #e06c75; }
+  tr.agg .seg { color: var(--green); box-shadow: inset 2px 0 0 var(--diff-verde); }
+  tr.mod { background: color-mix(in srgb, var(--diff-blu) 16%, transparent); }
+  tr.mod .seg { color: var(--blue); box-shadow: inset 2px 0 0 var(--diff-blu); }
+  tr.tolta { background: color-mix(in srgb, var(--diff-rosso) 18%, transparent); }
+  tr.tolta .seg { color: var(--red); }
   tr.h td { color: var(--text2); background: var(--panel); }
 </style>

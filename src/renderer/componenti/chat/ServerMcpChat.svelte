@@ -94,9 +94,9 @@
 </section>
 
 <style>
-  .mcp { display: flex; flex-direction: column; max-height: min(420px, 55vh); border: 1px solid var(--line); border-radius: 12px; background: var(--panel); overflow: hidden; }
+  .mcp { display: flex; flex-direction: column; max-height: min(420px, 55vh); border: 1px solid var(--line); border-radius: 8px; background: var(--panel); overflow: hidden; }
   header { display: flex; align-items: center; gap: 8px; padding: 8px 8px 6px 14px; min-width: 0; }
-  h3 { margin: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+  h3 { margin: 0; font-size: 13px; font-weight: 600; white-space: nowrap; }
   .sommario { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
   .spazio { flex: 1; }
   ul { flex: 1; min-height: 0; overflow: auto; margin: 0; padding: 0 0 4px; list-style: none; }
@@ -104,8 +104,8 @@
   .capo { display: flex; align-items: center; gap: 8px; min-width: 0; }
   .chi { display: grid; flex: 1; min-width: 0; }
   .nome, .dettagli { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .nome { font-size: 12.5px; }
-  .dettagli { font-size: 11.5px; }
+  .nome { font-size: 12px; }
+  .dettagli { font-size: 12px; }
   .stato.failed { color: var(--red); }
   .stato.needs-auth, .stato.pending { color: var(--orange); }
   .punto { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--text2); }
@@ -113,16 +113,16 @@
   .punto.failed { background: var(--red); }
   .punto.needs-auth, .punto.pending { background: var(--orange); }
   .punto.disabled { background: none; border: 1px solid var(--text2); }
-  .azione { flex: none; height: 22px; padding: 0 8px; border: 1px solid var(--ctl); border-radius: 6px; background: transparent; color: var(--text); font-size: 11.5px; cursor: pointer; }
+  .azione { flex: none; height: 22px; padding: 0 8px; border: 1px solid var(--ctl); border-radius: 6px; background: transparent; color: var(--text); font-size: 12px; cursor: pointer; }
   .azione:hover:not(:disabled) { background: var(--hover); }
   .azione:disabled { color: var(--text2); cursor: default; }
-  .attesa { flex: none; font-size: 11.5px; }
+  .attesa { flex: none; font-size: 12px; }
   .chiudi { display: grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--text2); cursor: pointer; }
   .chiudi:hover { background: var(--hover); color: var(--text); }
-  .nota { margin: 4px 0 0 15px; font-size: 11.5px; overflow-wrap: anywhere; }
+  .nota { margin: 4px 0 0 15px; font-size: 12px; overflow-wrap: anywhere; }
   .nota.errore { color: var(--red); }
   .vuoto { margin: 0; padding: 4px 14px 10px; font-size: 12px; }
-  footer { padding: 6px 14px 8px; border-top: 1px solid var(--line); font-size: 11.5px; }
+  footer { padding: 6px 14px 8px; border-top: 1px solid var(--line); font-size: 12px; }
   footer p { margin: 0; }
   footer p + p { margin-top: 2px; }
 </style>

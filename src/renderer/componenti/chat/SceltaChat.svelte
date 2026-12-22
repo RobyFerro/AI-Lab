@@ -93,7 +93,7 @@
 <style>
   /* Il tasto sporge di 5px per lato: così il suo testo resta allineato a ciò che gli sta accanto. */
   .scelta { position: relative; display: inline-flex; min-width: 0; margin: 0 -5px; }
-  .tasto { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 22px; padding: 0 5px; border: 0; border-radius: 5px; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
+  .tasto { display: inline-flex; align-items: center; gap: 5px; min-width: 0; max-width: 100%; height: 22px; padding: 0 5px; border: 0; border-radius: 4px; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
   .tasto:hover, .tasto[aria-expanded='true'] { background: var(--hover); color: var(--text); }
   /* Chi non vede sente che cosa si sceglie e che cosa c'è ora; chi vede ha il valore, e l'etichetta al passaggio. */
   .solo-voce { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -101,15 +101,14 @@
   .verso.su { transform: rotate(180deg); }
   @media (prefers-reduced-motion: reduce) { .verso { transition: none; } }
 
-  .elenco { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 6; width: max-content; min-width: 200px; max-width: min(380px, 80vw); max-height: min(340px, 50vh); overflow: auto; padding: 4px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); color: var(--text); font-size: 13px; line-height: 18px; white-space: normal; outline: none; }
-  .voce { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 4px; padding: 5px 10px 5px 6px; border-radius: 5px; cursor: pointer; }
-  .voce.attiva { background: var(--hover); }
-  .elenco:focus-visible .voce.attiva { background: var(--sel); }
+  .elenco { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 6; width: max-content; min-width: 200px; max-width: min(380px, 80vw); max-height: min(340px, 50vh); overflow: auto; padding: 4px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: var(--ombra); color: var(--text); font-size: 13px; line-height: 18px; white-space: normal; outline: none; }
+  .voce { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 4px; padding: 5px 10px 5px 6px; border-radius: 4px; cursor: pointer; }
+  .voce.attiva { background: var(--sel); }
   .linea { height: 1px; margin: 4px 0; background: var(--line); }
   .spunta { color: var(--claude, var(--blue)); font-size: 12px; }
   .testo { display: grid; min-width: 0; }
   .nome { overflow-wrap: anywhere; }
-  .nota { font-size: 11.5px; line-height: 16px; color: var(--text2); overflow-wrap: anywhere; }
+  .nota { font-size: 12px; line-height: 16px; color: var(--text2); overflow-wrap: anywhere; }
   /* Fin dove vale la scelta resta in vista anche quando l'elenco scorre. */
-  .piede-elenco { position: sticky; bottom: -4px; margin-top: 4px; padding: 6px 10px 7px 26px; border-top: 1px solid var(--line); background: var(--panel); font-size: 11.5px; line-height: 16px; color: var(--text2); }
+  .piede-elenco { position: sticky; bottom: -4px; margin-top: 4px; padding: 6px 10px 7px 26px; border-top: 1px solid var(--line); background: var(--panel); font-size: 12px; line-height: 16px; color: var(--text2); }
 </style>

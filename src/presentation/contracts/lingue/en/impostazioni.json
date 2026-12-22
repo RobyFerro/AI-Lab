@@ -186,7 +186,7 @@
     "carattere": "Text font",
     "carattereAiuto": "Empty: AI Lab’s own. Several names separated by commas: the first installed one is used.",
     "codice": "Code font",
-    "codiceAiuto": "For commands, diffs and code blocks. Empty: JetBrains Mono, then Consolas.",
+    "codiceAiuto": "For commands, diffs and code blocks. Empty: JetBrains Mono.",
     "dimensione": "Size",
     "larghezza": "Column width",
     "anteprima": "This is how a message reads, with `code` in it."

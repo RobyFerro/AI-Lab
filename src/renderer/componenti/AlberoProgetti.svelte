@@ -333,39 +333,37 @@
   .sessione { gap: 8px; border: 0; background: transparent; cursor: pointer; padding: 0 8px 0 28px; text-align: left; }
   .sessione:hover { background: var(--hover); }
   .sessione.scelta { background: var(--sel); }
-  .sessione.multipla { background: rgba(80, 120, 200, .28); box-shadow: inset 0 0 0 1px rgba(110, 159, 245, .45); }
+  .sessione.multipla { background: color-mix(in srgb, var(--diff-blu) 28%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 45%, transparent); }
   .barra-scelte { flex: none; display: flex; align-items: center; gap: 4px; margin: 0 6px 6px; padding: 4px 4px 4px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--raised, var(--bg)); font-size: 12px; }
   .conta-scelte { font-weight: 600; }
   .btn-piccolo { height: 22px; padding: 0 8px; border: 1px solid var(--ctl); border-radius: 4px; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; }
   .btn-piccolo:hover:not(:disabled) { background: var(--hover); }
   .btn-piccolo.rosso { color: var(--red); border-color: var(--red); }
   .btn-piccolo:disabled { opacity: .5; cursor: default; }
-  .titolo-menu { padding: 4px 10px; font-size: 11px; color: var(--text2); }
+  .titolo-menu { padding: 4px 8px; font-size: 12px; color: var(--text2); }
   .pillola { position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--tab); }
   .nome { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .forte { font-weight: 600; }
   .forte5 { flex: none; font-weight: 500; }
   .tronca { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tempo, .conta { flex: none; color: var(--text2); font-size: 12px; }
-  .scelta .tempo { color: #c9ccd2; }
-  .freccia, .icona { border: 0; background: transparent; color: var(--text2); cursor: pointer; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 6px; padding: 0; flex: none; }
-  .freccia { width: 24px; height: 24px; }
+  .scelta .tempo { color: var(--text); }
+  .freccia { display: grid; place-items: center; flex: none; width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
   .icona.piccola { width: 20px; height: 20px; }
-  .freccia:hover, .icona:hover:not(:disabled) { background: var(--hover); color: var(--text); }
-  .icona:disabled { opacity: .4; cursor: default; }
+  .freccia:hover { background: var(--hover); color: var(--text); }
   .vuoto { padding: 4px 12px; margin: 0; }
   .altre { border: 0; background: transparent; cursor: pointer; padding: 0 8px 0 52px; text-align: left; color: var(--text2); font-size: 12px; }
   .altre:hover { background: var(--hover); color: var(--text); }
   .velo { position: fixed; inset: 0; z-index: 90; }
-  .menu { position: fixed; z-index: 91; min-width: 200px; padding: 4px; background: var(--raised, var(--panel)); border: 1px solid var(--line); border-radius: 8px; box-shadow: 0 8px 24px rgba(0,0,0,.45); display: flex; flex-direction: column; }
-  .menu button { height: 26px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; text-align: left; cursor: pointer; color: var(--text); }
-  .menu button:hover, .menu button:focus-visible { background: var(--hover); outline: none; }
+  .menu { position: fixed; z-index: 91; min-width: 200px; padding: 4px; background: var(--panel); border: 1px solid var(--ctl); border-radius: 8px; box-shadow: var(--ombra); display: flex; flex-direction: column; }
+  .menu button { height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; text-align: left; cursor: pointer; color: var(--text); }
+  .menu button:hover, .menu button:focus-visible { background: var(--sel); outline: none; }
   .menu .rosso { color: var(--red); }
-  .sep { height: 1px; margin: 4px 2px; background: var(--line); }
+  .sep { height: 1px; margin: 4px 0; background: var(--line); }
   .menu button { display: flex; align-items: center; gap: 6px; }
   .tasto { margin-left: auto; color: var(--text2); font-size: 12px; }
   .spunta { width: 14px; flex: none; color: var(--text); }
-  .icona.filtrato { color: var(--blue, #6e9ff5); background: var(--sel); }
+  .icona.filtrato { color: var(--blue); background: var(--sel); }
   .vuota { padding: 0 8px 0 28px; font-size: 12px; }
   .rinomina { padding: 0 8px 0 28px; gap: 8px; background: var(--sel); }
   .rinomina input { flex: 1; min-width: 0; height: 20px; padding: 0 4px; font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--tab); border-radius: 4px; outline: none; }

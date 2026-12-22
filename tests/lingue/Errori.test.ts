@@ -58,6 +58,7 @@ const errori: AppError[] = [
   VersioniErrors.NomeWorktreeNonValido(), VersioniErrors.SenzaGit('p'), VersioniErrors.CopiaNonTrovata('C:\\x'),
   ...Object.values(OperazioniGit).map((o) => VersioniErrors.GitFallito(o('ade/x'), ' fatal: nope \n')),
   VersioniErrors.GitFallito(OperazioniGit.pull(), UsciteGit.senzaRemoto()), VersioniErrors.GitFallito(OperazioniGit.aggiornaRamo(), UsciteGit.senzaRisposta(30)),
+  VersioniErrors.GitFallito(OperazioniGit.scarica(), UsciteGit.nessunRemoto()), VersioniErrors.RamoNonTrovato('ade/x'),
   VersioniErrors.CopiaNonRimovibile(MotiviCopiaNonRimovibile.principale()), VersioniErrors.CopiaNonRimovibile(MotiviCopiaNonRimovibile.sessioniVive(['a', 'b'])),
   VersioniErrors.CopiaNonRimovibile(MotiviCopiaNonRimovibile.modifiche(1)), VersioniErrors.CopiaNonRimovibile(MotiviCopiaNonRimovibile.modifiche(4)),
   VersioniErrors.MessaggioVuoto(), VersioniErrors.NessunFile(), VersioniErrors.PercorsoNonValido('../x'), VersioniErrors.SenzaCopia('C:\\x'), VersioniErrors.RamoNonValido('a..b'),

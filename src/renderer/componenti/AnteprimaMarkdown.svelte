@@ -80,7 +80,7 @@
   .md :global(p), .md :global(ul), .md :global(ol), .md :global(blockquote), .md :global(pre), .md :global(table) { margin: 0 0 1em; }
   .md :global(ul), .md :global(ol) { padding-left: 2em; }
   .md :global(li + li) { margin-top: .25em; }
-  .md :global(a) { color: var(--blue, #6e9ff5); text-decoration: none; cursor: pointer; }
+  .md :global(a) { color: var(--blue); text-decoration: none; cursor: pointer; }
   .md :global(a:hover) { text-decoration: underline; }
   .md :global(code) { font: .88em var(--mono); padding: .15em .4em; border-radius: 4px; background: var(--panel); }
   .md :global(pre) { padding: 12px 16px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); overflow: auto; }

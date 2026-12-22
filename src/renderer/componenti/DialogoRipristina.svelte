@@ -34,9 +34,9 @@
   .tronca { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 12px; }
   .piccolo { font-size: 12px; }
   .conta { font: 12px var(--mono); white-space: nowrap; }
-  .piu { color: #73bd79; }
-  .meno { color: #e06c75; }
+  .piu { color: var(--green); }
+  .meno { color: var(--red); }
   .azioni { display: flex; justify-content: flex-end; gap: 8px; }
   .pericolo { border-color: var(--red); color: var(--red); background: transparent; }
-  .pericolo:hover { background: rgba(242, 123, 130, .1); }
+  .pericolo:hover { background: color-mix(in srgb, var(--red) 10%, transparent); }
 </style>

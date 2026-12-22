@@ -174,11 +174,11 @@
   .azioni { align-items: center; }
   h3 { margin: 16px 0 6px; font-size: 13px; font-weight: 600; }
   .riga { display: flex; gap: 16px; align-items: center; padding: 6px 8px; border-radius: 6px; }
-  .riga.impostata { background: rgba(111, 158, 250, .08); box-shadow: inset 2px 0 0 var(--blue); }
+  .riga.impostata { background: color-mix(in srgb, var(--blue) 8%, transparent); box-shadow: inset 2px 0 0 var(--blue); }
   .testo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .controllo { width: 280px; flex: none; }
   .controllo select, .controllo input { width: 100%; }
-  .piccolo { font-size: 11px; }
+  .piccolo { font-size: 12px; }
   .mono { font-family: var(--mono); }
   .forte { font-weight: 600; }
   .libera { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }

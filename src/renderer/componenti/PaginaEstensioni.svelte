@@ -119,7 +119,7 @@
   .estensione { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; }
   .testa { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
   .nome { font-weight: 600; }
-  .targa { font-size: 11px; padding: 0 6px; border: 1px solid var(--ctl); border-radius: 8px; color: var(--text2); }
+  .targa { font-size: 12px; padding: 0 6px; border: 1px solid var(--ctl); border-radius: 4px; color: var(--text2); }
   .stato { margin-left: auto; font-size: 12px; color: var(--text2); }
   .stato.attiva { color: var(--green); }
   .stato.errore, .stato.non-valida { color: var(--red); }

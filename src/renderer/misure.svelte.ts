@@ -6,6 +6,8 @@ export const MISURE = {
   cronologia: { predefinita: 240, min: 120, max: 640 },
   gitCommit: { predefinita: 360, min: 260, max: 720 },
   gitCronologia: { predefinita: 280, min: 140, max: 720 },
+  dettaglio: { predefinita: 216, min: 100, max: 640 },
+  laterale: { predefinita: 290, min: 220, max: 640 },
   browser: { predefinita: 560, min: 320, max: 1600 },
 } as const satisfies Record<string, Misura>;
 export type NomeMisura = keyof typeof MISURE;

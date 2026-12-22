@@ -11,6 +11,11 @@ directories:
 files:
   - out/**
   - package.json
+# I caratteri inclusi (Inter, JetBrains Mono) sono sotto OFL: la licenza va distribuita con loro.
+extraResources:
+  - from: src/renderer/caratteri
+    to: licenze-caratteri
+    filter: ['*-OFL.txt']
 # node-pty carica un modulo nativo e lancia conpty: non può stare dentro l'asar.
 asarUnpack:
   - node_modules/node-pty/**

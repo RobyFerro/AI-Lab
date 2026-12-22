@@ -16,7 +16,9 @@
   let file = $state<FileAperto | null>(null);
   /** Il grafo a tutta pagina: modifiche e differenze spariscono, resta la cronologia. */
   let intero = $state(false);
-  $effect(() => { void scelta; file = null; });
+  const ramo = $derived(sel?.ramo);
+  // Cambiata la copia o il suo ramo, il file aperto non è più quello.
+  $effect(() => { void scelta; void ramo; file = null; });
   function mostra(percorso: string, modo: 'file' | 'differenze') {
     file = { chiave: scelta + '|' + percorso, idSessione: '', percorso, dallaRadice: true, modo };
   }
@@ -63,9 +65,9 @@
 
 <style>
   .git { height: 100%; display: flex; flex-direction: column; min-height: 0; }
-  .barra { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
+  .barra { flex: none; display: flex; align-items: center; gap: 10px; height: 40px; white-space: nowrap; padding: 0 16px; border-bottom: 1px solid var(--line); background: var(--panel); min-width: 0; }
   label { display: flex; align-items: center; gap: 8px; flex: none; }
-  select { height: 26px; padding: 0 6px; border: 1px solid var(--ctl); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; max-width: 360px; }
+  select { max-width: 360px; }
   .tronca { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; }
   .sopra { flex: 1; min-height: 0; display: flex; }
   /* VistaFile si stende su tutto il contenitore posizionato più vicino: qui è il riquadro centrale. */

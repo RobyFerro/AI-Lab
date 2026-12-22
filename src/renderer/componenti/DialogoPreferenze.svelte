@@ -148,7 +148,7 @@
           <div class="separatore"><span>{t('impostazioni:aspetto.carattere')}</span></div>
           <div class="campi">
             <label for="pr-carattere">{t('impostazioni:aspetto.famiglia')}</label>
-            <div><input id="pr-carattere" class="lungo" list="pr-caratteri" bind:value={bozza.carattere} placeholder="JetBrains Mono, Consolas" onchange={() => void salvaT('carattere', bozza.carattere)} />
+            <div><input id="pr-carattere" class="lungo" list="pr-caratteri" bind:value={bozza.carattere} placeholder="JetBrains Mono" onchange={() => void salvaT('carattere', bozza.carattere)} />
               <datalist id="pr-caratteri">{#each installati as c (c)}<option value={c}></option>{/each}</datalist>
               {#if errori['terminale.carattere']}<p class="errore" role="alert">{errori['terminale.carattere']}</p>{:else}<p class="aiuto">{t('impostazioni:aspetto.famigliaAiuto')}</p>{/if}</div>
 
@@ -230,12 +230,12 @@
           </div>
           <div class="campi">
             <label for="pr-chat-carattere">{t('impostazioni:chat.carattere')}</label>
-            <div><input id="pr-chat-carattere" class="lungo" list="pr-caratteri-chat" bind:value={bozzaChat.carattere} placeholder="Segoe UI" onchange={() => void salvaC('carattere', bozzaChat.carattere)} />
+            <div><input id="pr-chat-carattere" class="lungo" list="pr-caratteri-chat" bind:value={bozzaChat.carattere} placeholder="Inter" onchange={() => void salvaC('carattere', bozzaChat.carattere)} />
               <datalist id="pr-caratteri-chat">{#each installati as c (c)}<option value={c}></option>{/each}</datalist>
               {#if errori['chat.carattere']}<p class="errore" role="alert">{errori['chat.carattere']}</p>{:else}<p class="aiuto">{t('impostazioni:chat.carattereAiuto')}</p>{/if}</div>
 
             <label for="pr-chat-codice">{t('impostazioni:chat.codice')}</label>
-            <div><input id="pr-chat-codice" class="lungo" list="pr-caratteri-chat" bind:value={bozzaChat.carattereCodice} placeholder="JetBrains Mono, Consolas" onchange={() => void salvaC('carattereCodice', bozzaChat.carattereCodice)} />
+            <div><input id="pr-chat-codice" class="lungo" list="pr-caratteri-chat" bind:value={bozzaChat.carattereCodice} placeholder="JetBrains Mono" onchange={() => void salvaC('carattereCodice', bozzaChat.carattereCodice)} />
               {#if errori['chat.carattereCodice']}<p class="errore" role="alert">{errori['chat.carattereCodice']}</p>{:else}<p class="aiuto">{t('impostazioni:chat.codiceAiuto')}</p>{/if}</div>
 
             <label for="pr-chat-dimensione">{t('impostazioni:chat.dimensione')}</label>
@@ -294,7 +294,7 @@
   .vuoto { margin: 8px; font-size: 12px; color: var(--text2); }
   .pagina { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   .testa { display: flex; align-items: center; gap: 12px; padding: 12px 20px 10px; }
-  .testa h3 { flex: 1; margin: 0; font-size: 14px; font-weight: 600; }
+  .testa h3 { flex: 1; margin: 0; font-size: 13px; font-weight: 600; }
   .briciola { color: var(--text2); font-weight: 400; }
   .sep { color: var(--text2); margin: 0 6px; font-weight: 400; }
   .link { border: 0; background: transparent; color: var(--blue); cursor: pointer; padding: 0; font-size: 12px; }
@@ -306,26 +306,25 @@
   .contenuto > .separatore:first-child { margin-top: 4px; }
   .aiuto { margin: 4px 0 0; font-size: 12px; color: var(--text2); }
   .aiuto.alto { margin: 0 0 12px; }
-  .banda { margin: 0 0 12px; padding: 8px 10px; border-radius: 6px; background: rgba(111, 158, 250, .12); box-shadow: inset 2px 0 0 var(--blue); font-size: 12px; }
+  .banda { margin: 0 0 12px; padding: 8px 10px; border-radius: 6px; background: color-mix(in srgb, var(--blue) 12%, transparent); box-shadow: inset 2px 0 0 var(--blue); font-size: 12px; }
   .forte { font-weight: 500; }
   .mono { font-family: var(--mono); font-size: 12px; }
-  .piccolo { font-size: 11px; }
+  .piccolo { font-size: 12px; }
   .tronca { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .errore { color: var(--red); font-size: 12px; margin: 2px 0 0; }
   .scelta { display: flex; align-items: center; gap: 8px; }
   .campi { display: grid; grid-template-columns: 140px 1fr; gap: 10px 16px; align-items: start; max-width: 620px; }
   .campi > label, .etichetta { padding-top: 5px; color: var(--text); }
-  .campi input[type='checkbox'] { width: auto; flex: none; }
   .lungo { width: 100%; max-width: 360px; }
   .temi { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
   .tema { height: 46px; border-radius: 6px; border: 1px solid var(--line); padding: 5px 7px; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start; cursor: pointer; text-align: left; }
   .tema[aria-checked='true'] { outline: 2px solid var(--tab); outline-offset: 1px; }
-  .nome-tema { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .nome-tema { font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
   .campioni { display: flex; gap: 2px; }
   .campioni i { width: 9px; height: 9px; border-radius: 2px; }
-  .anteprima-chat { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 13.5px/1.55 var(--ui); }
+  .anteprima-chat { margin-bottom: 16px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font: 13px/1.55 var(--ui); }
   .anteprima-chat p { margin: 0; }
-  .anteprima-chat code { font: 12.5px var(--mono); padding: 1px 4px; border-radius: 4px; background: var(--raised); }
+  .anteprima-chat code { font: 12px var(--mono); padding: 1px 4px; border-radius: 4px; background: var(--raised); }
   .cursore-num { display: flex; align-items: center; gap: 10px; max-width: 360px; }
   .cursore-num input[type='range'] { flex: 1; }
   .cursore-num input[type='number'] { width: 110px; }

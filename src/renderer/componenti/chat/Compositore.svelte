@@ -257,10 +257,10 @@
 <style>
   /* Colonne a minmax(0, 1fr): con la chat stretta (browser aperto accanto) il riquadro si restringe invece di uscire dalla colonna. */
   .scrittura { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
-  .compositore { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; padding: 10px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .compositore { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; padding: 10px 8px 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   .compositore:focus-within { border-color: var(--claude); }
   .compositore.trascinando { border-style: dashed; border-color: var(--claude); background: color-mix(in srgb, var(--claude) 7%, var(--panel)); }
-  textarea { min-height: 22px; max-height: 240px; padding: 2px 6px 2px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--text); font: 13.5px/1.5 var(--ui); }
+  textarea { min-height: 22px; max-height: 240px; padding: 2px 6px 2px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--text); font: 13px/1.5 var(--ui); }
   textarea::placeholder { color: var(--text2); }
   .riga { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
   .modalita { display: inline-flex; flex: 0 1 auto; min-width: 0; font-size: 12px; }
@@ -279,7 +279,7 @@
   /* Le immagini allegate: in piccolo, sopra il testo, ognuna col suo tasto per toglierla. */
   .allegati { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; padding: 2px 0 0; list-style: none; }
   .allegato { position: relative; width: 52px; height: 52px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
-  .allegato img { display: block; width: 100%; height: 100%; border-radius: 7px; object-fit: cover; }
+  .allegato img { display: block; width: 100%; height: 100%; border-radius: 6px; object-fit: cover; }
   .allegato.attesa { animation: attesa 1.2s ease-in-out infinite; }
   @keyframes attesa { 50% { opacity: .45; } }
   @media (prefers-reduced-motion: reduce) { .allegato.attesa { animation: none; } }
@@ -288,15 +288,15 @@
   .avviso { margin: 0 0 4px; font-size: 12px; color: var(--orange); }
 
   /* I comandi di Claude Code: compaiono sopra il campo appena il messaggio comincia con la barra. */
-  .comandi { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 6px); z-index: 6; max-height: min(286px, 45vh); overflow: auto; padding: 4px; border: 1px solid var(--ctl); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(0, 0, 0, .5); }
-  .comando { display: grid; grid-template-columns: minmax(120px, 34%) minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 4px 10px; border-radius: 6px; cursor: pointer; }
+  .comandi { position: absolute; left: -1px; right: -1px; bottom: calc(100% + 6px); z-index: 6; max-height: min(286px, 45vh); overflow: auto; padding: 4px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: var(--ombra); }
+  .comando { display: grid; grid-template-columns: minmax(120px, 34%) minmax(0, 1fr); gap: 12px; align-items: baseline; padding: 5px 8px; border-radius: 4px; cursor: pointer; }
   .comando.attiva { background: var(--sel); }
   .nome-comando { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 12px/18px var(--mono); }
   .argomenti { color: var(--text2); }
-  .cosa { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; color: var(--text2); }
+  .cosa { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--text2); }
   .comando.attiva .cosa, .comando.attiva .argomenti { color: var(--text); }
 
-  .in-sfondo { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; }
+  .in-sfondo { flex: 0 1 auto; min-width: 0; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; }
   .in-sfondo:hover, .in-sfondo[aria-expanded='true'] { background: var(--hover); color: var(--text); }
   .in-sfondo .tronca { white-space: nowrap; }
   .punto { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--claude); }

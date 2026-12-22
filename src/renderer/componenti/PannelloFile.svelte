@@ -102,9 +102,7 @@
   .freccia { width: 14px; display: inline-block; text-align: center; color: var(--text2); transition: transform .1s; }
   .freccia.giu { transform: rotate(90deg); }
   .lettera { font-weight: 600; font-size: 12px; }
-  .stato-M, .stato-R { color: #6e9ff5; }
-  .stato-A, .stato-U { color: #73bd79; }
-  .stato-D { color: #e06c75; }
-  .icona { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
-  .icona:hover { background: var(--hover); color: var(--text); }
+  .stato-M, .stato-R { color: var(--blue); }
+  .stato-A, .stato-U { color: var(--green); }
+  .stato-D { color: var(--red); }
 </style>

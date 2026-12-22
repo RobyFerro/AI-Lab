@@ -59,13 +59,10 @@
   <section class="casa" aria-label={t('progetto:casa.etichetta', { nome: progetto.nome })}>
     <header>
       <div class="testa">
-        <span class="ic" aria-hidden="true"><Icona nome="strati" dim={20} /></span>
-        <div class="titoli">
-          <h1>{progetto.nome}</h1>
-          <p class="secondario">{[progetto.cartella, base ? t('progetto:casa.ramoBase', { ramo: base }) : progetto.haGit ? null : t('progetto:casa.senzaGit'), visibili.length > 1 ? t('progetto:generale.copie', { count: visibili.length }) : null, t('progetto:generale.sessioni', { count: voci.length })].filter(Boolean).join(' · ')}</p>
-        </div>
-        <span class="spazio"></span>
-        <button class="btn primario grande" onclick={() => (ui.dialogo = { tipo: 'sessione', idProgetto: id })}><Icona nome="piu" />{t('progetto:generale.nuovaSessione')}</button>
+        <Icona nome="strati" />
+        <h1>{progetto.nome}</h1>
+        <p class="secondario" title={progetto.cartella}>{[progetto.cartella, base ? t('progetto:casa.ramoBase', { ramo: base }) : progetto.haGit ? null : t('progetto:casa.senzaGit')].filter(Boolean).join(', ')}</p>
+        <button class="btn primario" onclick={() => (ui.dialogo = { tipo: 'sessione', idProgetto: id })}>{t('progetto:generale.nuovaSessione')}</button>
       </div>
       <div class="sezioni" role="tablist" aria-label={t('progetto:casa.sezioni')}>
         {#each SEZIONI as s (s.id)}
@@ -73,9 +70,9 @@
         {/each}
       </div>
     </header>
-    <div class="contenuto" class:pieno={sezione === 'git' || sezione === 'note'}>
+    <div class="contenuto" class:pieno={sezione !== 'impostazioni'}>
       {#if sezione === 'riepilogo'}
-        <Riepilogo {progetto} sessioni={voci} copie={visibili} {consumi} {harness} />
+        <Riepilogo {progetto} sessioni={voci} copie={visibili} {letto} {consumi} {harness} />
       {:else if sezione === 'attivita'}
         <Attivita {progetto} {sessioni} />
       {:else if sezione === 'impostazioni'}
@@ -87,26 +84,24 @@
       {:else if sezione === 'harness'}
         <Harness {progetto} />
       {:else}
-        <Worktree {progetto} {sessioni} copie={visibili} {letto} />
+        <Worktree {progetto} {sessioni} copie={visibili} {letto} aggiorna={() => void aggiorna()} />
       {/if}
     </div>
   </section>
 {/if}
 
 <style>
-  .casa { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
-  header { flex: none; background: var(--panel); border-bottom: 1px solid var(--line); padding: 0 24px; }
-  .testa { display: flex; align-items: center; gap: 12px; padding: 14px 0 8px; }
-  .ic { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; background: var(--raised); color: var(--text); }
-  .titoli { min-width: 0; }
-  h1 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; }
-  .titoli p { margin: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .spazio { flex: 1; }
-  .grande { display: inline-flex; align-items: center; gap: 6px; }
-  .sezioni { display: flex; gap: 4px; }
-  .sezioni button { height: 32px; padding: 0 10px; border: 0; background: transparent; color: var(--text2); cursor: pointer; box-shadow: inset 0 -2px 0 transparent; }
-  .sezioni button:hover { color: var(--text); }
-  .sezioni button.sel { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--tab); }
+  .casa { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--bg); }
+  header { flex: none; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .testa { display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 8px 0 12px; white-space: nowrap; }
+  h1 { flex: none; max-width: 50%; margin: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600; }
+  .testa p { flex: 1; min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+  .testa .btn { flex: none; height: 24px; padding: 0 10px; font-size: 12px; }
+  .sezioni { display: flex; padding: 0 4px; overflow: hidden; }
+  .sezioni button { height: 32px; padding: 0 12px; border: 0; background: transparent; color: var(--text2); white-space: nowrap; cursor: pointer; }
+  .sezioni button:hover { background: var(--hover); }
+  .sezioni button:focus-visible { outline-offset: -2px; }
+  .sezioni button.sel { color: var(--text); box-shadow: inset 0 -3px 0 var(--tab); }
   .contenuto { flex: 1; min-height: 0; overflow: auto; padding: 16px 24px 24px; }
   .contenuto.pieno { padding: 0; overflow: hidden; }
 </style>

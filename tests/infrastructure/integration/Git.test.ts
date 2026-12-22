@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -112,5 +112,43 @@ describe('Partire dal remoto (sintetico, senza rete)', { timeout: 30_000 }, () =
     x(copia, 'checkout', '-q', '-b', 'solo-locale');
     const r = await s.pull(copia);
     expect(!r.ok && r.error.description).toContain('non segue');
+  });
+  it('Fetch sposta solo i rami del remoto; il cambio di ramo segue il remoto, e rifiuta i rami occupati e le modifiche in conflitto', async () => {
+    const origine = join(base, 'o3');
+    x(base, 'init', '-q', '-b', 'main', origine);
+    x(origine, 'config', 'user.email', 'prova@esempio.it'); x(origine, 'config', 'user.name', 'Prova');
+    writeFileSync(join(origine, 'a.txt'), 'uno\n'); x(origine, 'add', '.'); x(origine, 'commit', '-qm', 'primo');
+    const copia = join(base, 'c3');
+    x(base, 'clone', '-q', origine, copia);
+    x(origine, 'switch', '-q', '-c', 'sviluppo'); writeFileSync(join(origine, 'a.txt'), 'sviluppo\n'); x(origine, 'commit', '-qam', 'su sviluppo');
+    x(origine, 'switch', '-q', 'main'); writeFileSync(join(origine, 'b.txt'), 'b\n'); x(origine, 'add', '.'); x(origine, 'commit', '-qm', 'secondo');
+    const l = new LettoreGitCli();
+    const s = new ScrittoreGitCli();
+    const prima = x(copia, 'rev-parse', 'HEAD');
+    expect(await l.ramiRemoti(copia)).toEqual(['main']);
+    expect((await s.scarica(copia)).ok).toBe(true);
+    expect(await l.ramiRemoti(copia)).toEqual(['main', 'sviluppo']);
+    expect(x(copia, 'rev-parse', 'HEAD')).toBe(prima);
+    expect((await l.statoRamo(copia))?.indietro).toBe(1);
+
+    // Una modifica che il cambio sovrascriverebbe: Git rifiuta e il file resta com'è.
+    writeFileSync(join(copia, 'a.txt'), 'in sospeso\n');
+    expect((await s.cambiaRamo(copia, 'sviluppo', true)).ok).toBe(false);
+    expect(readFileSync(join(copia, 'a.txt'), 'utf8')).toBe('in sospeso\n');
+    expect(await l.rami(copia)).toEqual(['main']);
+    x(copia, 'restore', 'a.txt');
+
+    expect((await s.cambiaRamo(copia, 'sviluppo', true)).ok).toBe(true);
+    expect(await l.statoRamo(copia)).toMatchObject({ ramo: 'sviluppo', haRemoto: true });
+    expect((await s.cambiaRamo(copia, 'main', false)).ok).toBe(true);
+    expect((await s.aggiungiWorktree(copia, join(base, 'c3-wt'), 'sviluppo', undefined)).ok).toBe(true);
+    expect((await s.cambiaRamo(copia, 'sviluppo', false)).ok).toBe(false);
+    expect((await l.statoRamo(copia))?.ramo).toBe('main');
+  });
+  it('Fetch senza remoto lo dice', async () => {
+    const solo = join(base, 'solo');
+    x(base, 'init', '-q', '-b', 'main', solo);
+    const r = await new ScrittoreGitCli().scarica(solo);
+    expect(!r.ok && r.error.description).toContain('non ha un remoto');
   });
 });

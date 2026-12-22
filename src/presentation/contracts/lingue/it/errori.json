@@ -235,11 +235,14 @@
       "creaRepository": "creare il repository",
       "pull": "aggiornare dal remoto",
       "pullAvantiVeloce": "aggiornare dal remoto (solo avanti veloce)",
+      "scarica": "scaricare lo stato del remoto",
+      "cambiaRamo": "passare al ramo {{ramo}}",
       "rimuoviWorktree": "rimuovere il worktree",
       "eliminaRamo": "eliminare il ramo {{ramo}}"
     },
     "uscita": {
       "senzaRemoto": "Questo ramo non segue un ramo del remoto: non c'è niente da cui aggiornarlo. Il primo «Commit e push…» lo collega.",
+      "nessunRemoto": "Questo repository non ha un remoto da cui scaricare.",
       "senzaRisposta": "nessuna risposta dal remoto entro {{secondi}} secondi"
     }
   },
@@ -270,6 +273,9 @@
   },
   "VER_010": {
     "messaggio": "«{{cartella}}» non è dentro un repository Git."
+  },
+  "VER_012": {
+    "messaggio": "Nel repository non c'è un ramo «{{ramo}}»."
   },
   "VER_011": {
     "messaggio": "Il comando di preparazione «{{comando}}» non è riuscito."

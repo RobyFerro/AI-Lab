@@ -14,6 +14,8 @@ export interface ImpostazioniVista {
   readonly rami: readonly string[];
   /** Quelli fra i rami che esistono anche su «origin»: si può partire dal loro stato aggiornato. */
   readonly ramiRemoti: readonly string[];
+  /** I rami di «origin» che non hanno ancora un ramo locale. */
+  readonly soloRemoti: readonly string[];
 }
 
 export class ImpostazioniProgettoQuery implements Query<Result<ImpostazioniVista>> {

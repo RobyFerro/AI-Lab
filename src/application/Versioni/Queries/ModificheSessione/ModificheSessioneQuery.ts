@@ -7,6 +7,8 @@ export interface ModificheVista {
   readonly radice: string;
   readonly ramo: string;
   readonly avanti: number;
+  /** Commit del remoto non ancora presi (dall'ultimo fetch). */
+  readonly indietro: number;
   readonly haRemoto: boolean;
   /** Le sessioni che lavorano nella stessa copia di lavoro (questa compresa). */
   readonly sessioni: readonly { readonly id: string; readonly nome: string; readonly stato: string; readonly agente: string }[];

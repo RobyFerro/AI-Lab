@@ -81,12 +81,12 @@
 
 <style>
   .velo { position: fixed; inset: 0; z-index: 30; }
-  .scelta { position: fixed; top: 44px; left: 50%; transform: translateX(-50%); z-index: 31; width: 560px; max-height: 60vh; display: flex; flex-direction: column; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .scelta { position: fixed; top: 44px; left: 50%; transform: translateX(-50%); z-index: 31; width: 560px; max-height: 60vh; display: flex; flex-direction: column; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: var(--ombra); }
   .titolo { padding: 8px 12px 0; font-weight: 600; }
   .campo { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--text2); }
   .campo input { flex: 1; border: 0; background: transparent; height: 24px; padding: 0; outline: none; }
-  ul { list-style: none; margin: 0; padding: 4px 0; overflow: auto; }
-  ul button { width: 100%; min-height: 28px; display: flex; flex-direction: column; justify-content: center; padding: 3px 12px; border: 0; background: transparent; text-align: left; cursor: pointer; }
+  ul { list-style: none; margin: 0; padding: 4px; overflow: auto; }
+  ul button { width: 100%; min-height: 28px; display: flex; flex-direction: column; justify-content: center; padding: 3px 8px; border: 0; border-radius: 4px; background: transparent; text-align: left; cursor: pointer; }
   ul button.sel { background: var(--sel); }
   .riga { display: flex; align-items: baseline; gap: 8px; min-width: 0; width: 100%; }
   .tronca { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

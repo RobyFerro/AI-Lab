@@ -84,7 +84,7 @@
   .pannello { flex: none; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
   header { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; }
   h2 { margin: 0; font-size: 13px; font-weight: 600; }
-  h3 { margin: 16px 0 8px; font-size: 12px; font-weight: 600; color: var(--text2); }
+  h3 { margin: 16px 0 8px; font-size: 13px; font-weight: 600; color: var(--text2); }
   .titolo h3 { margin: 0; }
   .spazio { flex: 1; }
   .corpo { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 16px; }
@@ -109,6 +109,4 @@
   .forte5 { font-weight: 500; }
   .piccolo { font-size: 12px; }
   .nota { margin-top: 16px; }
-  .icona { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
-  .icona:hover { background: var(--hover); color: var(--text); }
 </style>

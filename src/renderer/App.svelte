@@ -28,6 +28,9 @@
   import VistaFile from './componenti/VistaFile.svelte';
   import DialogoAmbiente from './componenti/DialogoAmbiente.svelte';
   import DialogoCommit from './componenti/DialogoCommit.svelte';
+  import MenuRami from './componenti/MenuRami.svelte';
+  import MenuContesto from './componenti/MenuContesto.svelte';
+  import { menuContesto } from './menuContesto.svelte';
   import DialogoPull from './componenti/DialogoPull.svelte';
   import DialogoTogliProgetto from './componenti/DialogoTogliProgetto.svelte';
   import DialogoChiusura from './componenti/DialogoChiusura.svelte';
@@ -41,7 +44,7 @@
   import Chat from './componenti/Chat.svelte';
   import PannelloBrowser from './componenti/PannelloBrowser.svelte';
   import { misure } from './misure.svelte';
-  import { aggiornamento, chiediAggiornamento, sfondoChat, agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, noteNonSalvate, puoAffiancare, spostaSessione, spostaFile, spostaDiUno, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive, inChat, infoChat, SOLO, staccaSessione, svuotaNote } from './stato.svelte';
+  import { pannelloSessione, aggiornamento, chiediAggiornamento, sfondoChat, agente, aggiornaSessione, apri, apriProgetto, carica, caricaConsumi, caricaCopie, chiudiFile, chiudiScheda, copiaDi, etichettaStato, eViva, prossimaIn, ui, divisione, affianca, togliPannello, chiudiDivisione, noteNonSalvate, puoAffiancare, spostaSessione, spostaFile, spostaDiUno, browser , ripristinaSchede, salvaSchede, ricordaSessioniVive, inChat, infoChat, SOLO, staccaSessione, svuotaNote } from './stato.svelte';
   import TesseraAgente from './componenti/TesseraAgente.svelte';
   import { percento, token, trascorso } from './formati';
   import { t } from './i18n.svelte';
@@ -69,7 +72,9 @@
   const inAttesaMargine = $derived(attiva ? (margine.di[attiva.id] ?? []).filter((v) => v.stato === 'attesa').length : 0);
   // Come il pannello: i lavori in background della sessione attiva.
   const quantiSfondo = $derived.by(() => { const s = attiva, l = s && eViva(s) ? sfondoChat.di[s.id] : undefined; return l ? l.comandi.length + l.agenti : 0; });
-  function destro(p: NonNullable<typeof ui.destro>) { ui.destro = ui.destro === p ? null : p; }
+  /** Nella casa del progetto i pannelli della sessione non si vedono: i loro tasti non risultano premuti. */
+  const inCasa = $derived(ui.vista.tipo === 'progetto');
+  function destro(p: NonNullable<typeof ui.destro>) { pannelloSessione(p); }
   const fileAttivo = $derived(ui.fileAperti.find((f) => f.chiave === ui.fileAttivo));
   // Il processo principale chiede conferma alla chiusura anche se ci sono file non salvati.
   $effect(() => window.ade.sistema.nonSalvati(ui.fileAperti.filter((f) => f.sporco).length + noteNonSalvate.n));
@@ -130,7 +135,7 @@
     else if (e.altKey && !e.ctrlKey && e.key === '1') { e.preventDefault(); ui.sinistro = !ui.sinistro; }
     else if (e.altKey && !e.ctrlKey && e.key === '4') { e.preventDefault(); destro('report'); }
     else if (e.altKey && !e.ctrlKey && e.key === '2') { e.preventDefault(); destro('file'); }
-    else if (e.altKey && !e.ctrlKey && e.key === '9') { e.preventDefault(); ui.cronologia = !ui.cronologia; }
+    else if (e.altKey && !e.ctrlKey && e.key === '9') { e.preventDefault(); pannelloSessione('cronologia'); }
     else if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key === '\\') { e.preventDefault(); dividi(); }
     else if (e.ctrlKey && e.shiftKey && !e.altKey && (e.key === 'PageUp' || e.key === 'PageDown')) {
       // Sposta di un posto la scheda in primo piano (come in VS Code). Fermato qui: il terminale scorrerebbe di una pagina.
@@ -344,7 +349,7 @@
         {#if attese.length}<span class="pallino" aria-hidden="true">{attese.length}</span>{/if}
       </button>
       <span class="spazio"></span>
-      <button class="strumento" class:premuto={ui.cronologia} aria-pressed={ui.cronologia} aria-label={t('app:finestra.cronologiaGit')} title={t('app:finestra.cronologiaGitTitolo')} onclick={() => (ui.cronologia = !ui.cronologia)}><Icona nome="cronologia" dim={20} /></button>
+      <button class="strumento" class:premuto={ui.cronologia && !inCasa} aria-pressed={ui.cronologia && !inCasa} aria-label={t('app:finestra.cronologiaGit')} title={t('app:finestra.cronologiaGitTitolo')} onclick={() => pannelloSessione('cronologia')}><Icona nome="cronologia" dim={20} /></button>
     </nav>
 
     {#if ui.sinistro}<AlberoProgetti /><Divisore nome="albero" etichetta={t('app:finestra.larghezzaAlbero')} />{/if}
@@ -494,12 +499,12 @@
     {/if}
 
     <nav class="striscia dx" aria-label={t('app:finestra.strisciaDestra')}>
-      <button class="strumento" class:premuto={ui.destro === 'report'} aria-pressed={ui.destro === 'report'} aria-label={t('app:finestra.reportSessione')} title={t('app:finestra.reportSessioneTitolo')} onclick={() => destro('report')}><Icona nome="report" dim={20} /></button>
-      <button class="strumento" class:premuto={ui.destro === 'file'} aria-pressed={ui.destro === 'file'} aria-label={t('app:finestra.fileSessione')} title={t('app:finestra.fileSessioneTitolo')} onclick={() => destro('file')}><Icona nome="file" dim={20} /></button>
-      <button class="strumento" class:premuto={ui.destro === 'commit'} aria-pressed={ui.destro === 'commit'} aria-label={t('app:finestra.commit')} title={t('app:finestra.commitTitolo')} onclick={() => destro('commit')}><Icona nome="commit" dim={20} /></button>
-      <button class="strumento" class:premuto={ui.destro === 'sfondo'} aria-pressed={ui.destro === 'sfondo'} aria-label={quantiSfondo ? t('app:finestra.sfondo') + ' (' + quantiSfondo + ')' : t('app:finestra.sfondo')} title={t('app:finestra.sfondoTitolo')} onclick={() => destro('sfondo')}><Icona nome="sfondo" dim={20} />{#if quantiSfondo}<span class="pallino" aria-hidden="true">{quantiSfondo}</span>{/if}</button>
-      <button class="strumento" class:premuto={ui.destro === 'note'} aria-pressed={ui.destro === 'note'} aria-label={t('app:finestra.note')} title={t('app:finestra.noteTitolo')} onclick={() => destro('note')}><Icona nome="nota" dim={20} /></button>
-      <button class="strumento" class:premuto={ui.destro === 'margine'} aria-pressed={ui.destro === 'margine'} aria-label={t('app:finestra.margine')} title={t('app:finestra.margineTitolo')} onclick={() => destro('margine')}><Icona nome="margine" dim={20} />{#if inAttesaMargine}<span class="pallino" aria-hidden="true">{inAttesaMargine}</span>{/if}</button>
+      <button class="strumento" class:premuto={!inCasa && ui.destro === 'report'} aria-pressed={!inCasa && ui.destro === 'report'} aria-label={t('app:finestra.reportSessione')} title={t('app:finestra.reportSessioneTitolo')} onclick={() => destro('report')}><Icona nome="report" dim={20} /></button>
+      <button class="strumento" class:premuto={!inCasa && ui.destro === 'file'} aria-pressed={!inCasa && ui.destro === 'file'} aria-label={t('app:finestra.fileSessione')} title={t('app:finestra.fileSessioneTitolo')} onclick={() => destro('file')}><Icona nome="file" dim={20} /></button>
+      <button class="strumento" class:premuto={!inCasa && ui.destro === 'commit'} aria-pressed={!inCasa && ui.destro === 'commit'} aria-label={t('app:finestra.commit')} title={t('app:finestra.commitTitolo')} onclick={() => destro('commit')}><Icona nome="commit" dim={20} /></button>
+      <button class="strumento" class:premuto={!inCasa && ui.destro === 'sfondo'} aria-pressed={!inCasa && ui.destro === 'sfondo'} aria-label={quantiSfondo ? t('app:finestra.sfondo') + ' (' + quantiSfondo + ')' : t('app:finestra.sfondo')} title={t('app:finestra.sfondoTitolo')} onclick={() => destro('sfondo')}><Icona nome="sfondo" dim={20} />{#if quantiSfondo}<span class="pallino" aria-hidden="true">{quantiSfondo}</span>{/if}</button>
+      <button class="strumento" class:premuto={!inCasa && ui.destro === 'note'} aria-pressed={!inCasa && ui.destro === 'note'} aria-label={t('app:finestra.note')} title={t('app:finestra.noteTitolo')} onclick={() => destro('note')}><Icona nome="nota" dim={20} /></button>
+      <button class="strumento" class:premuto={!inCasa && ui.destro === 'margine'} aria-pressed={!inCasa && ui.destro === 'margine'} aria-label={t('app:finestra.margine')} title={t('app:finestra.margineTitolo')} onclick={() => destro('margine')}><Icona nome="margine" dim={20} />{#if inAttesaMargine}<span class="pallino" aria-hidden="true">{inAttesaMargine}</span>{/if}</button>
     </nav>
   </div>
 
@@ -566,7 +571,7 @@
 {:else if ui.dialogo?.tipo === 'informazioni'}
   <DialogoInformazioni />
 {:else if ui.dialogo?.tipo === 'sessione'}
-  <DialogoSessione idProgetto={ui.dialogo.idProgetto} cartella={ui.dialogo.cartella} />
+  <DialogoSessione idProgetto={ui.dialogo.idProgetto} cartella={ui.dialogo.cartella} partiDa={ui.dialogo.partiDa} />
 {:else if ui.dialogo?.tipo === 'interrompi'}
   <DialogoInterrompi idSessione={ui.dialogo.idSessione} />
 {:else if ui.dialogo?.tipo === 'elimina-sessioni'}
@@ -590,6 +595,9 @@
 {:else if ui.dialogo?.tipo === 'rimuovi-worktree'}
   <DialogoRimuoviWorktree idProgetto={ui.dialogo.idProgetto} percorso={ui.dialogo.percorso} />
 {/if}
+
+{#if ui.menuRami}{#key ui.menuRami}<MenuRami m={ui.menuRami} />{/key}{/if}
+{#if menuContesto.aperto}{#key menuContesto.aperto}<MenuContesto m={menuContesto.aperto} />{/key}{/if}
 
 {#if menuScheda}
   {@const m = menuScheda}
@@ -637,7 +645,7 @@
   .strumento { position: relative; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
   .strumento:hover { background: var(--hover); color: var(--text); }
   .strumento.premuto { background: var(--raised); color: var(--text); }
-  .pallino { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--orange); color: #1e1f22; font: 600 12px/16px var(--ui); text-align: center; }
+  .pallino { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--orange); color: var(--bg); font: 600 12px/16px var(--ui); text-align: center; }
   .centro { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
   .benvenuto { margin: auto; max-width: 520px; text-align: center; display: grid; gap: 12px; justify-items: center; }
   .benvenuto h1 { font-size: 20px; margin: 0; }
@@ -647,7 +655,6 @@
   .agenti-pc { width: 100%; max-width: 500px; margin-top: 20px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); text-align: left; display: grid; gap: 8px; }
   .agenti-pc > p { margin: 0 0 2px; }
   .agente-pc { display: grid; grid-template-columns: 18px 110px 16px 1fr auto; align-items: center; gap: 10px; }
-  .tessera { width: 18px; height: 18px; border-radius: 4px; color: #1e1f22; font: 600 12px/18px var(--ui); text-align: center; }
   .ok { color: var(--green); }
   .male { color: var(--orange); font-weight: 700; text-align: center; }
   .link { border: 0; background: transparent; color: var(--blue); cursor: pointer; padding: 0; }
@@ -656,24 +663,23 @@
   .guida code { font-family: var(--mono); color: var(--text); }
   .piccolo { font-size: 12px; }
   .schede { height: 36px; flex: none; display: flex; align-items: center; background: var(--panel); border-bottom: 1px solid var(--line); }
-  .elenco { flex: 1; min-width: 0; height: 36px; display: flex; overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; scrollbar-color: transparent transparent; }
-  .elenco:hover { scrollbar-color: var(--ctl) transparent; }
+  .elenco { flex: 1; min-width: 0; height: 36px; display: flex; overflow-x: auto; overflow-y: hidden; }
   .elenco::-webkit-scrollbar { height: 3px; }
-  .elenco::-webkit-scrollbar-thumb { background: transparent; }
+  .elenco::-webkit-scrollbar-thumb { border: 0; background: transparent; }
   .elenco:hover::-webkit-scrollbar-thumb { background: var(--ctl); }
   .cartella-scheda { color: var(--text2); }
   .cattura { position: fixed; inset: 0; z-index: 59; }
   .sporco { color: var(--text); font-size: 10px; margin-left: 2px; }
-  .tutte-schede { flex: none; width: auto; padding: 0 6px; gap: 2px; display: flex; align-items: center; font-size: 11px; color: var(--text2); }
+  .tutte-schede { flex: none; width: auto; padding: 0 6px; gap: 2px; display: flex; align-items: center; font-size: 12px; color: var(--text2); }
   .conta-schede { font-variant-numeric: tabular-nums; }
   .freccia-giu { font-size: 10px; }
-  .menu-schede { position: fixed; z-index: 60; min-width: 240px; max-width: 420px; max-height: 60vh; overflow: auto; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; padding: 4px; box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .menu-schede { position: fixed; z-index: 60; min-width: 240px; max-width: 420px; max-height: 60vh; overflow: auto; background: var(--panel); border: 1px solid var(--ctl); border-radius: 8px; padding: 4px; box-shadow: var(--ombra); }
   .menu-schede button { display: flex; align-items: center; gap: 8px; width: 100%; height: 28px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text); cursor: pointer; text-align: left; font-size: 13px; }
-  .menu-schede button:hover, .menu-schede button:focus-visible { background: var(--sel, rgba(255,255,255,.08)); outline: none; }
+  .menu-schede button:hover, .menu-schede button:focus-visible { background: var(--sel); outline: none; }
   .menu-schede button.sel { font-weight: 600; }
   .menu-schede button:disabled { color: var(--text2); opacity: .55; cursor: default; background: transparent; }
-  .menu-schede .tasto { margin-left: auto; padding-left: 16px; font-size: 11px; }
-  .menu-schede .separatore { height: 1px; margin: 4px 2px; background: var(--line); }
+  .menu-schede .tasto { margin-left: auto; padding-left: 16px; font-size: 12px; }
+  .menu-schede .separatore { height: 1px; margin: 4px 0; background: var(--line); }
   .scheda.trascinata { opacity: .45; }
   .scheda.mira-prima { box-shadow: inset 2px 0 0 var(--tab); }
   .scheda.mira-dopo { box-shadow: inset -2px 0 0 var(--tab); }
@@ -682,8 +688,8 @@
   .zona-affianca.destra { right: 0; }
   .zona-affianca.mira { width: 50%; background: color-mix(in srgb, var(--tab) 18%, transparent); outline: 2px dashed var(--tab); outline-offset: -6px; }
   .zona-affianca span { padding: 4px 10px; border-radius: 4px; background: var(--raised); color: var(--text); font-size: 13px; }
-  .titolo-menu { font-size: 11px; padding: 6px 8px 2px; }
-  .piccolo-menu { font-size: 11px; margin-left: auto; max-width: 45%; }
+  .titolo-menu { font-size: 12px; padding: 6px 8px 2px; }
+  .piccolo-menu { font-size: 12px; margin-left: auto; max-width: 45%; }
   .scheda { position: relative; flex: 0 0 auto; min-width: 120px; max-width: 220px; display: flex; align-items: center; gap: 2px; padding-right: 4px; }
   .scheda.sel { background: var(--bg); box-shadow: inset 0 -2px 0 var(--tab); }
   .scheda [role='tab'] { flex: 1; min-width: 0; height: 36px; display: flex; align-items: center; gap: 8px; padding: 0 4px 0 12px; border: 0; background: transparent; color: var(--text2); cursor: pointer; }
@@ -693,12 +699,10 @@
   .scheda.sel .chiudi, .scheda:hover .chiudi, .chiudi:focus-visible { opacity: 1; }
   .chiudi:hover { background: var(--hover); color: var(--text); }
   .azioni-scheda { flex: none; display: flex; gap: 2px; padding: 0 6px; }
-  .icona { width: 28px; height: 28px; flex: none; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
-  .icona:hover { background: var(--hover); color: var(--text); }
   .tronca { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .banner { flex: none; display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 12px; border-bottom: 1px solid var(--line); }
-  .banner.attesa { background: #3d3426; }
-  .banner.errore { background: #402a2c; }
+  .banner.attesa { background: var(--fondo-avviso); }
+  .banner.errore { background: var(--fondo-errore); }
   .terminali { position: relative; flex: 1; min-height: 0; }
   .slot { position: absolute; inset: 0; display: flex; flex-direction: column; }
   .slot.diviso { inset: auto; border: 1px solid var(--line); }
@@ -717,7 +721,6 @@
   .bordo-slot.righe { top: auto; bottom: auto; left: 0; right: 0; width: auto; height: 8px; margin: -4px 0 0; cursor: row-resize; }
   .bordo-slot:hover { background: color-mix(in srgb, var(--tab) 60%, transparent); }
   .icona.attivo { background: var(--sel); color: var(--text); }
-  .icona:disabled { opacity: .4; cursor: default; }
   .nascosto { display: none !important; }
   .staccata { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
   .staccata h3 { margin: 0; font-size: 16px; line-height: 22px; font-weight: 600; }

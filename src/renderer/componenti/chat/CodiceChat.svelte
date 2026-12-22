@@ -75,12 +75,12 @@
   .testo { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .codice:not(.segni) .testo { padding-left: 6px; }
   .codice:not(.numerate):not(.segni) .testo { padding-left: 6px; }
-  .agg { background: rgba(84, 154, 91, .2); box-shadow: inset 2px 0 0 #549a5b; }
-  .tolta { background: rgba(200, 80, 90, .2); box-shadow: inset 2px 0 0 #c8505a; }
-  .agg .segno, .agg .num { color: #73bd79; opacity: 1; }
-  .tolta .segno, .tolta .num { color: #e06c75; opacity: 1; }
-  .agg .forte { background: rgba(84, 154, 91, .45); border-radius: 2px; }
-  .tolta .forte { background: rgba(200, 80, 90, .5); border-radius: 2px; }
+  .agg { background: color-mix(in srgb, var(--diff-verde) 20%, transparent); box-shadow: inset 2px 0 0 var(--diff-verde); }
+  .tolta { background: color-mix(in srgb, var(--diff-rosso) 20%, transparent); box-shadow: inset 2px 0 0 var(--diff-rosso); }
+  .agg .segno, .agg .num { color: var(--green); opacity: 1; }
+  .tolta .segno, .tolta .num { color: var(--red); opacity: 1; }
+  .agg .forte { background: color-mix(in srgb, var(--diff-verde) 45%, transparent); border-radius: 2px; }
+  .tolta .forte { background: color-mix(in srgb, var(--diff-rosso) 50%, transparent); border-radius: 2px; }
   .salto { padding: 0 10px; color: var(--text2); line-height: 14px; user-select: none; }
   .corsivo { font-style: italic; }
 </style>

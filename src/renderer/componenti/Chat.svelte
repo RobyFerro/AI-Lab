@@ -401,7 +401,7 @@
 <style>
   /* --claude: l'arancio di Claude, per ciò che è suo (il segno mentre lavora, il tasto per scrivergli). Il resto usa i colori di AI Lab. */
   /* font-family qui: il carattere scelto per la chat (--ui ridefinito sopra) vale anche per il testo che lo eredita. */
-  .area { --claude: #d97757; position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); outline: none; font-family: var(--ui); }
+  .area { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); outline: none; font-family: var(--ui); }
   .nascosta { visibility: hidden; pointer-events: none; }
   .elenco { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px 12px; scrollbar-gutter: stable; }
   /* La grandezza scelta scala tutto ciò che sta nella colonna; la larghezza resta quella scelta, in pixel veri. */
@@ -430,7 +430,7 @@
   .stato-cima.in-corso { color: var(--claude); }
   .stato-cima.fallito { color: var(--red); }
   .compagni { gap: 6px; overflow-x: auto; padding-bottom: 1px; }
-  .compagno { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 12px; background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; }
+  .compagno { flex: none; display: inline-flex; align-items: center; gap: 6px; max-width: 220px; height: 24px; padding: 0 10px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; }
   .compagno:hover { background: var(--hover); }
   .compagno[aria-pressed='true'] { border-color: var(--ctl); background: var(--raised); color: var(--text); cursor: default; }
   .nome-compagno { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -438,17 +438,17 @@
   .finito .punto { background: var(--green); }
   .fallito .punto { background: var(--red); }
   .in-corso .punto { background: var(--claude); }
-  .nota { margin: 0; font-size: 12.5px; }
+  .nota { margin: 0; font-size: 12px; }
   .riportato { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 
   .piede { min-width: 0; padding: 4px 24px 8px; scrollbar-gutter: stable; }
-  .ritorno { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .ritorno { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   .dove { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .piede .colonna { gap: 8px; min-width: 0; }
   .piede .colonna > :global(*) { min-width: 0; }
   .tondo { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 1px solid var(--ctl); border-radius: 50%; background: transparent; cursor: pointer; }
   .tondo:hover { background: var(--hover); }
-  .ferma-scheda { display: grid; gap: 10px; justify-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .ferma-scheda { display: grid; gap: 10px; justify-items: start; padding: 12px 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); }
   .ferma-scheda p { margin: 0; }
   .bottoni { display: flex; gap: 8px; }
   .errore { margin: 0; color: var(--red); overflow-wrap: anywhere; }

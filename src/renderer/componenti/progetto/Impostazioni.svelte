@@ -132,7 +132,7 @@
   .colonna { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
   .scheda { padding: 12px 16px 16px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   .scheda p { margin: 0; }
-  h3 { margin: 0 0 12px; font-size: 12px; font-weight: 600; color: var(--text2); }
+  h3 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: var(--text2); }
   .campo { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 12px; align-items: start; margin-top: 10px; }
   .campo > label, .etichetta { padding-top: 4px; }
   .campo input:not([type]), .campo input.mono, .campo select { width: 100%; max-width: 320px; }
@@ -147,5 +147,5 @@
   .spento { opacity: .5; cursor: default; }
   textarea { width: 100%; box-sizing: border-box; resize: vertical; padding: 6px 8px; border: 1px solid var(--ctl); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
   .pericolo { margin-top: 12px; border-color: var(--red); color: var(--red); background: transparent; }
-  .pericolo:hover { background: rgba(242, 123, 130, .1); }
+  .pericolo:hover { background: color-mix(in srgb, var(--red) 10%, transparent); }
 </style>

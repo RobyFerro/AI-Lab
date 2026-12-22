@@ -24,7 +24,12 @@
     "altri_one": "and {{count}} more",
     "altri_other": "and {{count}} more",
     "statoDa": "{{stato}} for {{tempo}}",
-    "turnoConclusoAlle": "Turn finished at {{ora}}"
+    "turnoConclusoAlle": "Turn finished at {{ora}}",
+    "aggiorna": "Refresh",
+    "apriORiprendi": "Open or resume",
+    "invio": "Enter",
+    "altezzaDettaglio": "Detail height",
+    "larghezzaLato": "Side pane width"
   },
   "casa": {
     "etichetta": "Project {{nome}}",
@@ -33,7 +38,6 @@
     "sezioni": "Project sections"
   },
   "attivita": {
-    "descrizione": "How much the agents have worked on this project, read from their logs.",
     "lettura": "Reading logs…",
     "oggi": "Today",
     "oggiBreve": "today",
@@ -73,7 +77,6 @@
     "scegliFile": "Select a file on the left to see its diff."
   },
   "harness": {
-    "descrizione": "What an agent finds when it starts in this project. View only.",
     "agente": "Agent",
     "categorie": {
       "istruzioni": "Instructions",
@@ -115,7 +118,6 @@
     "circaToken": "about {{token}} tokens",
     "stima": "Estimated from file length · MCP tools not counted",
     "illeggibile": "{{file}}: can't be read",
-    "tok": "{{token}} tok",
     "nessunaVoce": "No items in “{{categoria}}” for {{agente}}.",
     "doveSta": "Location",
     "ultimaModifica": "Last modified",
@@ -123,7 +125,12 @@
     "plugin": "Plugin",
     "cosaContiene": "Contents",
     "apriFile": "Open file",
-    "scegliVoce": "Select an item to see its details."
+    "scegliVoce": "Select an item to see its details.",
+    "colonne": {
+      "nome": "Name",
+      "descrizione": "Description",
+      "token": "Tokens"
+    }
   },
   "impostazioni": {
     "descrizione": "What you decide for this project: new sessions start from here.",
@@ -182,12 +189,6 @@
     "stessaCartella_one": "{{count}} session in the same folder",
     "stessaCartella_other": "{{count}} sessions in the same folder",
     "siPuoRimuovere": "“{{nome}}” can be removed",
-    "riga": {
-      "statoDa": "{{stato}} for {{tempo}} · {{agente}}",
-      "turnoConcluso": "Turn finished at {{ora}} · {{agente}}",
-      "daRiprendere": "To resume · {{quando}} · {{agente}}",
-      "daRiprendereAlle": "To resume · {{quando}} at {{ora}} · {{agente}}"
-    },
     "filtri": {
       "tutte": "All",
       "tiAspettano": "Waiting for you",
@@ -197,9 +198,6 @@
     "tessere": {
       "aperte": "Open sessions",
       "di": "of {{n}}",
-      "tiAspettano": "Waiting for you",
-      "da": "for {{tempo}}",
-      "nessuna": "none",
       "tokenOggi": "Tokens today",
       "piuCache": "plus {{token}} read from cache",
       "soloLeggibili": "only sessions with a readable log",
@@ -209,27 +207,33 @@
     "harness": {
       "voci_one": "Claude Code {{count}} item · Codex {{codex}}",
       "voci_other": "Claude Code {{count}} items · Codex {{codex}}",
-      "peso": "about {{token}} tokens at every Claude Code start"
+      "breve_one": "{{count}} item, about {{token}} tokens at startup",
+      "breve_other": "{{count}} items, about {{token}} tokens at startup"
     },
     "worktree": {
       "copieRamo_one": "{{count}} working copy · branch {{ramo}}",
       "copieRamo_other": "{{count}} working copies · branch {{ramo}}",
-      "senzaGit": "No Git: no worktrees",
-      "condividono_one": "{{count}} session shares the same folder",
-      "condividono_other": "{{count}} sessions share the same folder",
-      "ogniCopia": "each copy has its own sessions"
-    },
-    "nuove": {
-      "agente": "{{agente}} · in the main folder",
-      "nota": "choose where it works when you create it"
+      "senzaGit": "No Git: no worktrees"
     },
     "sessioni": "Project sessions",
     "filtra": "Filter sessions",
-    "ultimeRighe": "Last lines of the terminal",
+    "ultimeRighe": "Last lines of the session",
     "nonInEsecuzione": "Session not running",
     "contesto": "context {{p}}%",
     "nessunDato": "no data",
-    "rispondi": "Reply"
+    "rispondi": "Reply",
+    "colonne": {
+      "sessione": "Session",
+      "stato": "Status",
+      "ultimaRiga": "Last line",
+      "copia": "Copy",
+      "contesto": "Context"
+    },
+    "cerca": "Search",
+    "nessunaConFiltro": "No sessions match this filter.",
+    "mostraDettaglio": "Show or hide details",
+    "mostraWorktree": "Show worktrees",
+    "nuoveCon": "New sessions with {{agente}}"
   },
   "worktree": {
     "origine": {
@@ -247,7 +251,13 @@
       "avanti_one": "{{count}} commit ahead of {{base}}",
       "avanti_other": "{{count}} commits ahead of {{base}}",
       "indietro_one": "{{count}} behind {{base}}",
-      "indietro_other": "{{count}} behind {{base}}"
+      "indietro_other": "{{count}} behind {{base}}",
+      "breve": {
+        "unito": "already merged",
+        "avanti": "{{n}} ahead",
+        "indietro": "{{n}} behind",
+        "pari": "even"
+      }
     },
     "adesso": "now",
     "daSapere": {
@@ -262,7 +272,6 @@
       "rimovibile": "The branch is already in {{base}} and there are no changes: it can be removed."
     },
     "senzaGit": "“{{nome}}” is not a Git repository: all sessions work in its folder. To have separate working copies, initialize Git in the folder, then come back here.",
-    "descrizione": "Working copies of the repository, each on its own branch and with its own sessions.",
     "nuovo": "New worktree…",
     "avviso_one": "“{{nome}}” hosts {{count}} session in the same folder. To keep them separate, start the next ones in a dedicated worktree.",
     "avviso_other": "“{{nome}}” hosts {{count}} sessions in the same folder. To keep them separate, start the next ones in a dedicated worktree.",
@@ -276,7 +285,8 @@
       "ramo": "Branch",
       "modifiche": "Changes",
       "sessioni": "Sessions",
-      "attivita": "Activity"
+      "attivita": "Activity",
+      "rispetto": "Compared to {{base}}"
     },
     "file_one": "{{count}} file",
     "file_other": "{{count}} files",
@@ -288,7 +298,12 @@
     "commitNonIn": "Commits not yet in {{base}}",
     "commitNonInBase": "Commits not yet in the base branch",
     "modificheNonInCommit": "Uncommitted changes",
-    "nuovoFile": "new"
+    "nuovoFile": "new",
+    "menu": {
+      "etichetta": "Actions on “{{nome}}”",
+      "rami": "Branches, pull and fetch…",
+      "copiaPercorso": "Copy path"
+    }
   },
   "note": {
     "elenco": "Project notes",
@@ -393,6 +408,12 @@
         "alignRight": "Align column right"
       }
     },
-    "bozza": "This note has changes that could not be saved."
+    "bozza": "This note has changes that could not be saved.",
+    "menu": {
+      "etichetta": "Actions on “{{nome}}”",
+      "apri": "Open",
+      "copiaPercorso": "Copy path",
+      "elimina": "Delete…"
+    }
   }
 }

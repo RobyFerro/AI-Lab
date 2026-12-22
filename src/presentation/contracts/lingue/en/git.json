@@ -15,7 +15,7 @@
     "headStaccato": "Detached HEAD",
     "ricarica": "Refresh",
     "nonInviati": "Commits not yet pushed to the remote",
-    "pull": "Update from remote (pull)…",
+    "pull": "Update from remote (pull)",
     "sessioniSuCartella_one": "{{count}} session on this folder",
     "sessioniSuCartella_other": "{{count}} sessions on this folder",
     "altraAlLavoro": "“{{nome}}” is still working here: the list may change.",
@@ -42,6 +42,8 @@
     "scelti_one": "{{count}} file selected",
     "scelti_other": "{{count}} files selected",
     "aggiornato": "Updated from remote.",
+    "scaricato": "Remote state fetched.",
+    "fetchSpiegazione": "Download the state of the remote without changing your files (fetch)",
     "invioFallito": "Commit {{hash}} created, but pushing to the remote failed: {{motivo}}",
     "fattoInviato": "Commit {{hash}} created and pushed to the remote.",
     "fatto": "Commit {{hash}} created.",
@@ -76,6 +78,27 @@
     "testo_one": "“{{nome}}” is still working in this folder: files may change at any moment. The selected file goes into the commit as it is now.",
     "testo_other": "“{{nome}}” is still working in this folder: files may change at any moment. The {{count}} selected files go into the commit as they are now.",
     "conferma": "Commit anyway"
+  },
+  "rami": {
+    "etichetta": "Branches",
+    "titolo": "Git branches: checkout, pull and fetch",
+    "cerca": "Search for branches and actions",
+    "pull": "Update branch (pull)",
+    "fetch": "Fetch from remote",
+    "locali": "Local",
+    "remoti": "Remote",
+    "corrente": "current",
+    "occupato": "open in {{copia}}",
+    "nuovaSessione": "New session from “{{ramo}}”…",
+    "nessuno": "No branches found. If it’s new on the remote, fetch first.",
+    "corso": {
+      "pull": "Updating from remote…",
+      "fetch": "Fetching from remote…",
+      "checkout": "Switching to {{ramo}}…"
+    },
+    "conferma": {
+      "titolo": "Switch to “{{ramo}}”?"
+    }
   },
   "dialogoPull": {
     "titolo": "Update from remote?",
@@ -135,7 +158,9 @@
     "istruzioni": "Project instructions, skills and rules come with the branch: they will be those of {{ramo}}.",
     "istruzioniSenzaRamo": "Project instructions, skills and rules come with the branch: they will be that branch's.",
     "fetch": "Before creating the worktree, AI Lab fetches the branch's latest state from the remote (git fetch); local branches don't change.",
-    "creatoDaLocale": "The worktree was created from the local branch.",
+    "creatoDaLocale": "The worktree was created, but not from the latest state of the remote.",
+    "gruppoLocali": "Local branches, as they are now",
+    "gruppoRemoto": "Remote branches",
     "preparazioneFallita": "The worktree was created, but setup failed.",
     "continua": "Continue",
     "attesa": {
@@ -144,5 +169,21 @@
       "crea": "Creating the worktree…"
     },
     "crea": "Create worktree"
+  },
+  "menu": {
+    "file": "Actions on “{{nome}}”",
+    "differenze": "Show diff",
+    "apri": "Open file",
+    "includi": "Include in commit",
+    "escludi": "Exclude from commit",
+    "spazio": "Space",
+    "copiaPercorso": "Copy path",
+    "copiaRelativo": "Copy path from root",
+    "ripristina": "Restore…",
+    "cancella": "Delete…",
+    "commit": "Actions on commit {{hash}}",
+    "copiaHash": "Copy hash",
+    "copiaMessaggio": "Copy title",
+    "vaiSessione": "Go to “{{nome}}”, which made it"
   }
 }

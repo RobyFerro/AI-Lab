@@ -10,6 +10,7 @@
     "senzaRegistro": "La conversazione non ha ancora un registro: comparirà dopo il primo messaggio."
   },
   "worktree": {
+    "remotoGiaScaricato": "Non sono riuscito ad aggiornare «{{ramo}}» dal remoto: il worktree parte dall'ultimo stato scaricato.{{dettaglio}}",
     "remotoNonAggiornato": "Non sono riuscito ad aggiornare «{{ramo}}» dal remoto: il worktree parte dal ramo locale.{{dettaglio}}"
   },
   "progetto": {

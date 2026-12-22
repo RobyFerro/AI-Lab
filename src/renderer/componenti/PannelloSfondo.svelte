@@ -58,7 +58,7 @@
   .piccolo { font-size: 12px; }
   header .tronca { min-width: 0; }
   .corpo { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 16px; }
-  .corpo > p { margin: 8px 0; font-size: 12.5px; }
+  .corpo > p { margin: 8px 0; font-size: 12px; }
   .sessione { display: grid; gap: 6px; margin-bottom: 14px; min-width: 0; }
   .tronca { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .agenti { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font-size: 12px; }
@@ -66,11 +66,9 @@
   .workflow { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: 12px var(--ui); text-align: left; cursor: pointer; }
   .workflow:hover { background: var(--hover); }
   .workflow .tronca { flex: 1; }
-  .workflow .secondario { flex: none; font-size: 11.5px; }
+  .workflow .secondario { flex: none; font-size: 12px; }
   .entra { flex: none; display: inline-grid; place-items: center; color: var(--text2); transform: rotate(-90deg); }
-  .punto { flex: none; width: 6px; height: 6px; border-radius: 50%; background: #d97757; }
-  .azione { flex: none; height: 22px; padding: 0 8px; border: 1px solid var(--ctl); border-radius: 6px; background: transparent; color: var(--text); font-size: 11.5px; cursor: pointer; }
+  .punto { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--claude); }
+  .azione { flex: none; height: 22px; padding: 0 8px; border: 1px solid var(--ctl); border-radius: 6px; background: transparent; color: var(--text); font-size: 12px; cursor: pointer; }
   .azione:hover { background: var(--hover); }
-  .icona { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--text2); cursor: pointer; }
-  .icona:hover { background: var(--hover); color: var(--text); }
 </style>

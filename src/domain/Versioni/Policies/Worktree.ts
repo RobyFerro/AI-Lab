@@ -21,7 +21,7 @@ export function origineCopia(percorso: string, principale: boolean, cartellaRepo
   return 'altro';
 }
 
-/** Un ramo valido per Git, in forma prudente: niente spazi, «..», «~^:?*[\\», né «/» in testa o in coda. */
+/** Un ramo valido per Git, in forma prudente: niente spazi, «..», «~^:?*[\\», né «/» in testa o in coda, né «-» in testa (Git la leggerebbe come opzione). */
 export function eRamoValido(ramo: string): boolean {
-  return /^[A-Za-z0-9._\/-]{1,120}$/.test(ramo) && !ramo.includes('..') && !ramo.startsWith('/') && !ramo.endsWith('/') && !ramo.endsWith('.lock');
+  return /^[A-Za-z0-9._\/-]{1,120}$/.test(ramo) && !ramo.includes('..') && !/^[\/-]/.test(ramo) && !ramo.endsWith('/') && !ramo.endsWith('.lock');
 }

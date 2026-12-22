@@ -15,7 +15,7 @@
     "headStaccato": "HEAD staccato",
     "ricarica": "Aggiorna",
     "nonInviati": "Commit non ancora inviati al remoto",
-    "pull": "Aggiorna dal remoto (pull)…",
+    "pull": "Aggiorna dal remoto (pull)",
     "sessioniSuCartella_one": "{{count}} sessione su questa cartella",
     "sessioniSuCartella_other": "{{count}} sessioni su questa cartella",
     "altraAlLavoro": "«{{nome}}» sta ancora lavorando qui: l'elenco può cambiare.",
@@ -42,6 +42,8 @@
     "scelti_one": "{{count}} file scelto",
     "scelti_other": "{{count}} file scelti",
     "aggiornato": "Aggiornato dal remoto.",
+    "scaricato": "Stato del remoto scaricato.",
+    "fetchSpiegazione": "Scarica lo stato del remoto senza cambiare i tuoi file (fetch)",
     "invioFallito": "Il commit {{hash}} è fatto, ma l’invio al remoto non è riuscito: {{motivo}}",
     "fattoInviato": "Commit {{hash}} fatto e inviato al remoto.",
     "fatto": "Commit {{hash}} fatto.",
@@ -76,6 +78,27 @@
     "testo_one": "«{{nome}}» sta ancora lavorando in questa cartella: i file possono cambiare da un momento all’altro. Entra nel commit il file scelto, così com’è adesso.",
     "testo_other": "«{{nome}}» sta ancora lavorando in questa cartella: i file possono cambiare da un momento all’altro. Entrano nel commit i {{count}} file scelti, così come sono adesso.",
     "conferma": "Commit comunque"
+  },
+  "rami": {
+    "etichetta": "Rami",
+    "titolo": "Rami Git: checkout, pull e fetch",
+    "cerca": "Cerca rami e azioni",
+    "pull": "Aggiorna il ramo (pull)",
+    "fetch": "Scarica lo stato del remoto (fetch)",
+    "locali": "Locali",
+    "remoti": "Remoti",
+    "corrente": "corrente",
+    "occupato": "aperto in {{copia}}",
+    "nuovaSessione": "Nuova sessione da «{{ramo}}»…",
+    "nessuno": "Nessun ramo trovato. Se è nuovo sul remoto, fai prima un fetch.",
+    "corso": {
+      "pull": "Aggiorno dal remoto…",
+      "fetch": "Scarico lo stato del remoto…",
+      "checkout": "Passo a {{ramo}}…"
+    },
+    "conferma": {
+      "titolo": "Passare a «{{ramo}}»?"
+    }
   },
   "dialogoPull": {
     "titolo": "Aggiornare dal remoto?",
@@ -135,7 +158,9 @@
     "istruzioni": "Istruzioni, skill e regole del progetto arrivano con il ramo: saranno quelle di {{ramo}}.",
     "istruzioniSenzaRamo": "Istruzioni, skill e regole del progetto arrivano con il ramo: saranno quelle di quel ramo.",
     "fetch": "Prima di creare il worktree AI Lab scarica dal remoto lo stato aggiornato del ramo (git fetch); i rami locali non cambiano.",
-    "creatoDaLocale": "Il worktree è creato dal ramo locale.",
+    "creatoDaLocale": "Il worktree è creato, ma non dallo stato più recente del remoto.",
+    "gruppoLocali": "Rami locali, come sono adesso",
+    "gruppoRemoto": "Rami del remoto",
     "preparazioneFallita": "Il worktree è creato, ma la preparazione non è riuscita.",
     "continua": "Continua",
     "attesa": {
@@ -144,5 +169,21 @@
       "crea": "Creo il worktree…"
     },
     "crea": "Crea worktree"
+  },
+  "menu": {
+    "file": "Azioni su «{{nome}}»",
+    "differenze": "Mostra le differenze",
+    "apri": "Apri il file",
+    "includi": "Includi nel commit",
+    "escludi": "Escludi dal commit",
+    "spazio": "Spazio",
+    "copiaPercorso": "Copia il percorso",
+    "copiaRelativo": "Copia il percorso dalla radice",
+    "ripristina": "Ripristina…",
+    "cancella": "Elimina…",
+    "commit": "Azioni sul commit {{hash}}",
+    "copiaHash": "Copia l’hash",
+    "copiaMessaggio": "Copia il titolo",
+    "vaiSessione": "Vai a «{{nome}}», che l’ha fatto"
   }
 }

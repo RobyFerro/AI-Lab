@@ -4,7 +4,9 @@
   import Icona from './Icona.svelte';
   import TesseraAgente from './TesseraAgente.svelte';
   import { quando } from '../formati';
-  import { ui } from '../stato.svelte';
+  import { apri, ui } from '../stato.svelte';
+  import { frecce } from '../frecce';
+  import { apriMenuContesto, copiaTesto } from '../menuContesto.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { t } from '../i18n.svelte';
 
@@ -43,9 +45,20 @@
   $effect(() => { void ui.versioneGit; void tutti; const k = chiave, b = untrack(() => bersaglio); if (!k || !b) { dati = null; return; } scelto = null; void carica(k, b); const t = setInterval(() => void carica(k, b), 10000); return () => clearInterval(t); });
   async function scegli(c: CommitLogDto) {
     scelto = c; file = [];
-    if (!bersaglio) return;
+    // Scorrendo con le frecce si leggono solo i file del commit su cui ci si ferma.
+    await new Promise((r) => setTimeout(r, 120));
+    if (chiuso || !bersaglio || scelto?.hash !== c.hash) return;
     const r = await window.ade.versioni.fileDelCommit($state.snapshot(bersaglio), c.hash);
     if (r.ok && scelto?.hash === c.hash) file = r.valore;
+  }
+  function menuCommit(e: MouseEvent, c: CommitLogDto) {
+    if (scelto?.hash !== c.hash) void scegli(c);
+    const di = autoreSessione(c);
+    apriMenuContesto(e, t('git:menu.commit', { hash: c.hashCorto }), [
+      { testo: t('git:menu.copiaHash'), esegui: () => copiaTesto(c.hash) },
+      { testo: t('git:menu.copiaMessaggio'), esegui: () => copiaTesto(c.titolo) },
+      ...(di ? [{ testo: t('git:menu.vaiSessione', { nome: di.nome }), separa: true, esegui: () => apri(di.id) }] : []),
+    ]);
   }
 </script>
 
@@ -64,11 +77,11 @@
     <p class="secondario vuoto">{motivo || t('git:lettura')}</p>
   {:else}
     <div class="due">
-      <div class="elenco" role="listbox" aria-label={t('git:cronologia.elenco')}>
+      <div class="elenco" role="listbox" aria-label={t('git:cronologia.elenco')} use:frecce={{ voci: 'button.commit', segui: true }}>
         {#if elenco.length === 0}<p class="secondario vuoto">{soloSessione ? t('git:cronologia.nessunoDellaSessione') : t('git:cronologia.nessuno')}</p>{/if}
         {#each elenco as c (c.hash)}
           {@const di = autoreSessione(c)}
-          <button class="commit" class:sel={scelto?.hash === c.hash} role="option" aria-selected={scelto?.hash === c.hash} onclick={() => scegli(c)}>
+          <button class="commit" class:sel={scelto?.hash === c.hash} role="option" aria-selected={scelto?.hash === c.hash} onclick={() => scegli(c)} oncontextmenu={(e) => menuCommit(e, c)}>
             {#if mostraGrafo}
               <svg class="grafo" width={largGrafo} height="24" aria-hidden="true">
                 {#each c.grafo.sopra as t, i (i)}<path d="M{x(t.da)} 0 C{x(t.da)} 7 {x(t.a)} 5 {x(t.a)} 12" stroke={col(t.da)} />{/each}
@@ -137,8 +150,6 @@
   ul { list-style: none; margin: 8px 0 0; padding: 0; }
   li { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; line-height: 20px; }
   .mono { font-family: var(--mono); }
-  .piu { color: #73bd79; }
-  .meno { color: #e06c75; }
-  .icona { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
-  .icona:hover { background: var(--hover); color: var(--text); }
+  .piu { color: var(--green); }
+  .meno { color: var(--red); }
 </style>

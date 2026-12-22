@@ -6,7 +6,7 @@ import { impostaLingua, t } from './i18n.svelte';
 export type Dialogo =
   | null
   | { tipo: 'progetto' }
-  | { tipo: 'sessione'; idProgetto: string; cartella?: string }
+  | { tipo: 'sessione'; idProgetto: string; cartella?: string; /** In un worktree nuovo che nasce da questo ramo. */ partiDa?: { ramo: string; daRemoto: boolean } }
   | { tipo: 'interrompi'; idSessione: string }
   | { tipo: 'elimina-sessione'; idSessione: string }
   | { tipo: 'elimina-sessioni'; ids: string[] }
@@ -42,6 +42,15 @@ export interface FileAperto {
   base?: string;
   /** Il testo non salvato quando l'editor non è a schermo (altra scheda, anteprima). */
   bozza?: string;
+}
+
+/** Il menu dei rami aperto su una copia di lavoro; avvia: l'operazione appena confermata, da far partire subito. */
+export interface AperturaRami { readonly x: number; readonly y: number; readonly idProgetto: string; readonly percorso: string; readonly ritorno?: HTMLElement; readonly avvia?: 'pull' | 'chiedi-pull' | 'fetch' | { readonly ramo: string } }
+
+/** Apre il menu dei rami sotto il pulsante premuto. */
+export function apriMenuRami(sotto: HTMLElement, idProgetto: string, percorso: string, avvia?: AperturaRami['avvia']): void {
+  const r = sotto.getBoundingClientRect();
+  ui.menuRami = { x: r.left, y: r.bottom + 4, idProgetto, percorso, ritorno: sotto, ...(avvia ? { avvia } : {}) };
 }
 
 export type SezioneProgetto = 'riepilogo' | 'note' | 'git' | 'harness' | 'worktree' | 'attivita' | 'impostazioni';
@@ -96,6 +105,7 @@ export const ui = $state({
   /** Le preferenze di AI Lab (percorsi degli agenti, notifiche, terminale). */
   preferenze: null as PreferenzeDto | null,
   menuAperto: false,
+  menuRami: null as AperturaRami | null,
 });
 
 /** Ciò che Claude Code dice di sé nelle sessioni aperte in chat (modello, contesto, consumi): lo scrive la chat, lo legge anche la barra di stato. */
@@ -337,6 +347,27 @@ export function prossimaIn(stato: StatoSessioneDto): void {
 export function copiaDi(s: SessioneDto): CopiaDto | undefined {
   const copie = ui.copie[s.idProgetto] ?? [];
   return copie.find((c) => c.sessioni.includes(s.id)) ?? copie.find((c) => c.principale);
+}
+
+/** Mostra o nasconde un pannello della sessione. Dalla casa del progetto lì non si vedrebbe: si torna alla sessione e lo si mostra. */
+export function pannelloSessione(quale: NonNullable<typeof ui.destro> | 'cronologia'): void {
+  const nascosto = ui.vista.tipo === 'progetto';
+  if (nascosto) ui.vista = { tipo: 'sessioni' };
+  if (quale === 'cronologia') ui.cronologia = nascosto || !ui.cronologia;
+  else ui.destro = !nascosto && ui.destro === quale ? null : quale;
+}
+
+/** Il progetto di cui si sta guardando la casa, o quello della sessione in primo piano. */
+export function progettoInVista(): ProgettoDto | undefined {
+  const id = ui.vista.tipo === 'progetto' ? ui.vista.id : ui.sessioni.find((s) => s.id === ui.attiva)?.idProgetto;
+  return id ? ui.progetti.find((p) => p.id === id) : undefined;
+}
+
+/** La copia di lavoro di cui la barra del titolo dice il ramo: nella casa del progetto è la cartella principale. */
+export function copiaInVista(): CopiaDto | undefined {
+  if (ui.vista.tipo === 'progetto') { const id = ui.vista.id; return (ui.copie[id] ?? []).find((c) => c.principale); }
+  const s = ui.sessioni.find((x) => x.id === ui.attiva);
+  return s ? copiaDi(s) : undefined;
 }
 
 /** Una riga dell'elenco delle sessioni: una sessione di AI Lab, o una conversazione di Claude Code trovata sul disco

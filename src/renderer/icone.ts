@@ -16,6 +16,7 @@ export const ICONE = {
   sessioni: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M4.75 6.25 7 8l-2.25 1.75M8.75 10h2.5"/>',
   cronologia: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/>',
   aggiungiProgetto: '<path d="M1.75 4.25c0-.55.45-1 1-1h3.1l1.4 1.5h6c.55 0 1 .45 1 1v6c0 .55-.45 1-1 1H2.75c-.55 0-1-.45-1-1z"/><path d="M8 7.25v3.5M6.25 9h3.5"/>',
+  cartella: '<path d="M1.75 4.25c0-.55.45-1 1-1h3.1l1.4 1.5h6c.55 0 1 .45 1 1v6c0 .55-.45 1-1 1H2.75c-.55 0-1-.45-1-1z"/>',
   piu: '<path d="M8 3v10M3 8h10"/>',
   comprimi: '<path d="m4.5 3.5 3.5 3 3.5-3M4.5 12.5l3.5-3 3.5 3"/>',
   altro: '<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>',
@@ -38,6 +39,7 @@ export const ICONE = {
   nota: '<path d="M3.5 2.25h6.5l2.5 2.5v9h-9z"/><path d="M5.75 7h4.5M5.75 9.25h4.5M5.75 11.5h2.75"/>',
   margine: '<path d="M2.25 3.25h8.5v6h-4.5l-2.5 2.25v-2.25h-1.5z"/><path d="M12.75 6.25h1v5.5h-1.25v1.75l-2-1.75h-3.5v-1"/>',
   scarica: '<path d="M8 2.25v8M4.75 7.25 8 10.5l3.25-3.25"/><path d="M2.75 11.75v2h10.5v-2"/>',
+  aggiorna: '<path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.5v2.5h-2.5"/>',
   persona: '<circle cx="8" cy="5.25" r="2.5"/><path d="M3 13.5c.55-2.4 2.55-3.75 5-3.75s4.45 1.35 5 3.75"/>',
 } as const;
 

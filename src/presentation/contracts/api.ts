@@ -47,8 +47,8 @@ export interface PreferenzeDto {
 }
 
 /** Come si legge la chat: caratteri (vuoto: quelli di AI Lab), grandezza in percentuale, larghezza massima della colonna in pixel. */
-export interface AspettoChatDto { readonly carattere: string; readonly carattereCodice: string; readonly dimensione: number; readonly larghezza: number }
-export const ASPETTO_CHAT_PREDEFINITO: AspettoChatDto = { carattere: '', carattereCodice: '', dimensione: 100, larghezza: 780 };
+export interface AspettoChatDto { readonly carattere: string; readonly carattereCodice: string; readonly dimensione: number; readonly larghezza: number; readonly vista: 'essenziale' | 'dettagliata' }
+export const ASPETTO_CHAT_PREDEFINITO: AspettoChatDto = { carattere: '', carattereCodice: '', dimensione: 100, larghezza: 780, vista: 'essenziale' };
 
 export type InterfacciaClaudeDto = 'terminale' | 'chat';
 
@@ -248,6 +248,8 @@ export type VoceChatDto =
   | { readonly tipo: 'permesso'; readonly id: string; readonly idStrumento: string; readonly strumento: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumentoDto; readonly descrizione: string; /** Che cosa propone Claude Code per non chiedere più: salvare una regola, lasciar modificare i file per questa sessione, altro; vuoto se non propone nulla. */ readonly sempre: '' | 'regola' | 'modifiche' | 'altro'; /** Chi chiede: il nome dell'agente che lavora per Claude, o «subagent» se non se ne conosce il nome; vuoto se è Claude. */ readonly chi: string; readonly stato: 'in-attesa' | 'consentito' | 'consentito-sempre' | 'negato' | 'annullato' }
   | { readonly tipo: 'domanda'; readonly id: string; readonly idStrumento: string; readonly domande: readonly DomandaChatDto[]; readonly stato: 'in-attesa' | 'risposta' | 'annullato'; readonly risposte: Readonly<Record<string, string>> }
   | { readonly tipo: 'piano'; readonly id: string; readonly idStrumento: string; readonly testo: string; readonly stato: 'in-attesa' | 'approvato' | 'respinto' | 'annullato' }
+  /** Un turno concluso, e quanto è durato. */
+  | { readonly tipo: 'turno'; readonly id: string; readonly durataMs: number }
   | { readonly tipo: 'avviso'; readonly id: string; readonly codice: 'interrotto' | 'errore' | 'uscita' | 'compattata' | 'non-cambiato' | 'non-partito'; readonly dettaglio: string };
 /** Un'immagine allegata a un messaggio: il tipo e i byte in base64. */
 export interface ImmagineChatDto { readonly tipo: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'; readonly dati: string }

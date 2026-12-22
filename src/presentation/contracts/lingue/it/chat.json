@@ -195,9 +195,7 @@
     "etichetta": "Stato della sessione",
     "modello": "Modello in uso",
     "effort": "Effort: {{livello}}",
-    "contesto": "Contesto {{percento}}%",
     "contestoTitolo": "Contesto usato: {{token}} di {{finestra}} token",
-    "progetto": "Progetto e ramo",
     "durata": "Sessione aperta da {{durata}}",
     "account": "Account di Claude",
     "consumi": "Consumi dell’abbonamento",
@@ -211,7 +209,8 @@
       "modello": "Limite settimanale di {{nome}}"
     },
     "usato": "{{percento}}% usato",
-    "siAzzera": "si azzera: {{quando}}"
+    "siAzzera": "si azzera: {{quando}}",
+    "contestoNome": "Contesto della conversazione"
   },
   "scritto": {
     "nuovo_one": "File nuovo, {{count}} riga",
@@ -223,7 +222,6 @@
   },
   "mcp": {
     "etichetta": "Server MCP: {{connessi}} collegati su {{totale}}",
-    "breve": "MCP {{connessi}}/{{totale}}",
     "titolo": "Server MCP",
     "sommario": "{{connessi}} collegati su {{totale}}",
     "aggiorna": "Aggiorna",
@@ -300,5 +298,50 @@
     "riportato": "Inizio di ciò che ha riportato",
     "log": "Registro dello script",
     "risultato": "Risultato"
-  }
+  },
+  "lavoro": {
+    "aiuto": "Mostra o nascondi i passaggi",
+    "letti_one": "{{count}} file letto",
+    "letti_other": "{{count}} file letti",
+    "ricerche_one": "{{count}} ricerca",
+    "ricerche_other": "{{count}} ricerche",
+    "modifiche_one": "{{count}} modifica",
+    "modifiche_other": "{{count}} modifiche",
+    "comandi_one": "{{count}} comando",
+    "comandi_other": "{{count}} comandi",
+    "web_one": "{{count}} ricerca sul web",
+    "web_other": "{{count}} ricerche sul web",
+    "altri_one": "{{count}} altro strumento",
+    "altri_other": "{{count}} altri strumenti",
+    "errori_one": "{{count}} non riuscito",
+    "errori_other": "{{count}} non riusciti"
+  },
+  "turno": {
+    "modificati_one": "{{count}} file modificato da Claude",
+    "modificati_other": "{{count}} file modificati da Claude",
+    "modificatiAiuto": "I file cambiati con gli strumenti di Claude in questo turno. Quelli cambiati da un comando di shell non compaiono qui.",
+    "apri": "Vedi tutto",
+    "chiudi": "Chiudi tutto",
+    "commit": "Commit…",
+    "commitAiuto": "Apri il pannello Commit con questi file già scelti",
+    "nuovo": "nuovo"
+  },
+  "cima": {
+    "worktree": "nel worktree {{nome}}",
+    "modifiche_one": "{{count}} file da mettere in commit",
+    "modifiche_other": "{{count}} file da mettere in commit",
+    "modificheAiuto": "Apri il pannello Commit",
+    "essenziale": "Vista essenziale",
+    "dettagliata": "Vista dettagliata",
+    "vistaEssenziale": "Raccogli i passaggi di Claude in una riga (Ctrl+O)",
+    "vistaDettagliata": "Mostra i passaggi di Claude uno per uno (Ctrl+O)"
+  },
+  "nuova": {
+    "titolo": "Su cosa lavoriamo in {{nome}}?",
+    "spiega": "Spiegami il progetto",
+    "spiegaTesto": "Spiegami com’è fatto questo progetto e da dove conviene cominciare a leggerlo.",
+    "rivedi": "Rivedi le modifiche non in commit",
+    "rivediTesto": "Rivedi le modifiche non ancora in commit e dimmi se trovi problemi."
+  },
+  "indice": "Le tue richieste"
 }

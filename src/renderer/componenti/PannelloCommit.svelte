@@ -39,6 +39,15 @@
     mod = r.ok ? r.valore : null; motivo = r.ok ? '' : r.errore.messaggio;
     if (mod) for (const m of mod.modifiche) if (scelti[m.percorso] === undefined) scelti[m.percorso] = m.stato !== 'U';
   }
+  // Dalla chat si arriva coi file di un turno: scelti quelli, e solo quelli (finché non si cambiano le spunte).
+  $effect(() => {
+    const d = ui.daCommettere, m = mod;
+    if (!d || !m || copia || d.idSessione !== s?.id) return;
+    ui.daCommettere = null;
+    const piatto = (p: string) => p.replace(/\\/g, '/').toLowerCase();
+    const voluti = new Set(d.file.map(piatto)), radice = piatto(m.radice).replace(/\/+$/, '') + '/';
+    untrack(() => { ambito = 'sessione'; scelti = Object.fromEntries(m.modifiche.map((x) => [x.percorso, voluti.has(radice + piatto(x.percorso))])); });
+  });
   const ricarica = () => { if (chiave && bersaglio) void carica(chiave, bersaglio); };
   $effect(() => {
     // Riparte solo quando cambia ciò che si guarda (la chiave), non a ogni nuovo oggetto uguale passato dal genitore.

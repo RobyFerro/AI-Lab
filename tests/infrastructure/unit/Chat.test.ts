@@ -812,4 +812,11 @@ describe('Messaggi mandati mentre Claude lavora', () => {
     f.riga({ type: 'result', subtype: 'success', is_error: false, result: 'tre' });
     expect(f.chat.storico('s1').occupato).toBe(false);
   });
+
+  it('Riletto dal registro, un turno dura dalla richiesta all’ultima cosa fatta da Claude', () => {
+    const u = (uuid: string, ora: string) => JSON.stringify({ type: 'user', uuid, timestamp: ora, message: { role: 'user', content: 'ciao' } });
+    const a = (uuid: string, ora: string) => JSON.stringify({ type: 'assistant', uuid, timestamp: ora, message: { id: 'm' + uuid, content: [{ type: 'text', text: 'ecco' }] } });
+    const voci = storicoDaRegistro([u('1', '2026-12-22T10:00:00Z'), a('2', '2026-12-22T10:00:05Z'), a('3', '2026-12-22T10:01:12Z'), u('4', '2026-12-22T12:00:00Z')]);
+    expect(voci.map((v) => (v.tipo === 'turno' ? v.durataMs : v.tipo))).toEqual(['utente', 'assistente', 'assistente', 72_000, 'utente']);
+  });
 });

@@ -39,7 +39,7 @@
     },
     "chat": {
       "titolo": "Aspetto della chat",
-      "parole": "chat carattere font testo codice dimensione grandezza zoom larghezza colonna stile"
+      "parole": "chat carattere font testo codice dimensione grandezza zoom larghezza colonna stile vista essenziale dettagliata"
     }
   },
   "aspetto": {
@@ -189,6 +189,10 @@
     "codiceAiuto": "Per comandi, diff e blocchi di codice. Vuoto: JetBrains Mono.",
     "dimensione": "Grandezza",
     "larghezza": "Larghezza della colonna",
-    "anteprima": "Così si legge un messaggio, con `codice` in mezzo."
+    "anteprima": "Così si legge un messaggio, con `codice` in mezzo.",
+    "vista": "Vista",
+    "essenziale": "Essenziale",
+    "dettagliata": "Dettagliata",
+    "vistaAiuto": "Essenziale: i passaggi di Claude raccolti in una riga. Dettagliata: uno per uno. Dalla chat si cambia con Ctrl+O."
   }
 }

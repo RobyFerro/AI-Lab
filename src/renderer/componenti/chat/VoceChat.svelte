@@ -14,7 +14,7 @@
    * è una fila di passi con un segno a sinistra, e il colore del segno dice com'è andato il passo.
    * Le richieste che aspettano una risposta non passano di qui: stanno sopra il campo dove si scrive.
    */
-  let { voce, cartella = '', apri, apriWorkflow, breve = false, sospeso = false, uscitaSfondo }: {
+  let { voce, cartella = '', apri, apriWorkflow, breve = false, sospeso = false, essenziale = false, uscitaSfondo }: {
     /** Apre la pagina di un workflow (fasi, agenti, registro, risultato). */
     apriWorkflow?: (idStrumento: string, idCorsa: string, nome: string) => void;
     voce: VoceChatDto;
@@ -26,6 +26,8 @@
     breve?: boolean;
     /** Lo strumento aspetta il tuo permesso: ciò che farebbe lo mostra la richiesta, qui resta la riga sola, come nella CLI. */
     sospeso?: boolean;
+    /** Vista essenziale: il testo di Claude senza segno a lato, e gli strumenti chiusi finché non li si apre. */
+    essenziale?: boolean;
     /** La fine di ciò che ha scritto un comando lasciato in background; null se non si trova più. */
     uscitaSfondo?: (idComando: string) => Promise<string | null>;
   } = $props();
@@ -37,7 +39,7 @@
   }
 
   // Comandi, modifiche e file scritti si vedono subito; gli altri strumenti dicono cosa fanno in una riga e si aprono a richiesta.
-  let aperto = $state(untrack(() => voce.tipo === 'strumento' && voce.dettaglio.tipo !== 'json'));
+  let aperto = $state(untrack(() => !essenziale && voce.tipo === 'strumento' && voce.dettaglio.tipo !== 'json'));
   const mostra = $derived(aperto && !sospeso);
   let tutto = $state(false);
   const lunga = (s: string) => s.length > 700 || s.split('\n').length > 7;
@@ -78,6 +80,8 @@
     {#if voce.testo}<div class="detto">{voce.testo}</div>{/if}
   </div>
   {#if breve && lunga(voce.testo)}<button class="piu sotto" onclick={() => (tutto = !tutto)}>{tutto ? t('chat:mostraMeno') : t('chat:mostraTutto')}</button>{/if}
+{:else if voce.tipo === 'assistente' && essenziale}
+  <TestoChat testo={voce.testo} concluso={!voce.inCorso} />
 {:else if voce.tipo === 'assistente'}
   <div class="passo"><span class="segno" aria-hidden="true"></span><div class="corpo"><TestoChat testo={voce.testo} concluso={!voce.inCorso} /></div></div>
 {:else if voce.tipo === 'comando'}
@@ -150,7 +154,7 @@
 {/if}
 
 <style>
-  .utente { align-self: flex-start; display: grid; gap: 7px; max-width: 100%; margin-top: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+  .utente { align-self: flex-end; display: grid; gap: 7px; max-width: min(100%, 82cqw); margin-bottom: 6px; padding: 9px 14px; border-radius: 8px; background: var(--panel); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
   .detto { white-space: pre-wrap; }
   /* Le immagini che hai allegato, in piccolo: ciò che Claude ha ricevuto insieme al testo. */
   .figure { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
@@ -192,7 +196,7 @@
   .io pre.stretta, .uscita.stretta, .utente.stretta { max-height: 114px; overflow: hidden; mask-image: linear-gradient(#000 65%, transparent); }
   .piu { margin-top: 2px; padding: 2px 0; border: 0; background: none; color: var(--blue); font-size: 12px; cursor: pointer; }
   .piu:hover { text-decoration: underline; }
-  .piu.sotto { align-self: flex-start; margin-top: -8px; }
+  .piu.sotto { align-self: flex-end; margin-top: -8px; }
   .piu.in-riga { justify-self: start; margin: 0; padding: 6px 10px 6px 0; font-family: var(--ui); }
 
   .scambio { display: grid; gap: 2px; padding-top: 2px; }

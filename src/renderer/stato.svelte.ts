@@ -106,6 +106,8 @@ export const ui = $state({
   preferenze: null as PreferenzeDto | null,
   menuAperto: false,
   menuRami: null as AperturaRami | null,
+  /** I file (percorsi interi) che il pannello Commit deve trovare già scelti: dal riquadro delle modifiche di un turno della chat. */
+  daCommettere: null as { idSessione: string; file: string[] } | null,
 });
 
 /** Ciò che Claude Code dice di sé nelle sessioni aperte in chat (modello, contesto, consumi): lo scrive la chat, lo legge anche la barra di stato. */

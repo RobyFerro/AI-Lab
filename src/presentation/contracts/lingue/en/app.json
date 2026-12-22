@@ -201,7 +201,10 @@
     "spazio": "Include or exclude a file from the commit",
     "tastiMenu": "Shift+F10",
     "menuVoce": "Item menu, same as right-click",
-    "commit": "Commit"
+    "commit": "Commit",
+    "chat": "Chat",
+    "vistaChat": "Compact or detailed view",
+    "fermaChat": "Stop the work in progress"
   },
   "informazioni": {
     "titolo": "About AI Lab",

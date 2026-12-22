@@ -39,7 +39,7 @@
     },
     "chat": {
       "titolo": "Chat appearance",
-      "parole": "chat font typeface text code size zoom width column style"
+      "parole": "chat font typeface text code size zoom width column style view compact detailed"
     }
   },
   "aspetto": {
@@ -189,6 +189,10 @@
     "codiceAiuto": "For commands, diffs and code blocks. Empty: JetBrains Mono.",
     "dimensione": "Size",
     "larghezza": "Column width",
-    "anteprima": "This is how a message reads, with `code` in it."
+    "anteprima": "This is how a message reads, with `code` in it.",
+    "vista": "View",
+    "essenziale": "Compact",
+    "dettagliata": "Detailed",
+    "vistaAiuto": "Compact: Claude’s steps collected in one line. Detailed: one by one. Press Ctrl+O in the chat to switch."
   }
 }

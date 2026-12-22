@@ -42,6 +42,11 @@ h1 { margin: 0; max-width: 6.6em; font-size: clamp(3rem, 1rem + 7.4vw, 8rem); li
 /* Un momento della giornata: titolo grande, una schermata, tre fatti. */
 .atto h2 { margin-inline: 0; max-width: 12em; text-align: left; font-size: clamp(2.6rem, 1.2rem + 5vw, 5.6rem); line-height: 1; }
 .atto .sommario { margin-inline: 0; max-width: 32em; text-align: left; }
+/* Le sezioni in cui il nastro del lavoro in corso torna in pagina: passa dietro a testo e schermata. */
+.viaggio { position: relative; }
+.viaggio > .colonna { position: relative; z-index: 1; }
+#browser { overflow-x: clip; }
+#browser .terna { margin-top: clamp(130px, 13vw, 190px); }
 picture { display: contents; }
 .finestra .dettaglio { display: none; }
 .quadro { margin: clamp(44px, 5vw, 76px) 0 0; }
@@ -92,6 +97,7 @@ picture { display: contents; }
   #commit-foto img { width: 86%; margin-inline: auto; }
   #browser .quadro { margin: 44px -20px 0; }
   #browser .quadro img { border-radius: 0; }
+  #resume { padding-top: 170px; }
   .anello { width: 128%; margin-left: -14%; }
   .anello .sommario { max-width: 15.5em; margin-top: 14px; }
 }

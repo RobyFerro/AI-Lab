@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { AttivitaDto, ProgettoDto, SessioneDto } from '../../../presentation/contracts/api';
   import IconaStato from '../IconaStato.svelte';
+  import TesseraAgente from '../TesseraAgente.svelte';
   import { agente, apri, etichettaStato, ui } from '../../stato.svelte';
   import { giornoLocale, minuti, orario, quando, token, trascorso } from '../../formati';
   import { t } from '../../i18n.svelte';
@@ -48,9 +49,8 @@
         <tbody>
           {#each ordinate as s (s.id)}
             {@const r = riga(s.id)}
-            {@const a = agente(s.agente)}
             <tr>
-              <td><div class="sess"><IconaStato stato={s.stato} /><div><span class="nome"><button class="link" onclick={() => apri(s.id)}>{s.nome}</button><span class="tessera" style="background: {a.colore}">{a.lettera}</span></span><span class="secondario piccolo">{statoBreve(s)}</span></div></div></td>
+              <td><div class="sess"><IconaStato stato={s.stato} /><div><span class="nome"><button class="link" onclick={() => apri(s.id)}>{s.nome}</button><TesseraAgente id={s.agente} /></span><span class="secondario piccolo">{statoBreve(s)}</span></div></div></td>
               <td class="n">{r?.turni ?? '—'}</td>
               <td class="n">{durata(r?.durata ?? null)}</td>
               <td class="n">{r?.token != null ? token(r.token) : '—'}</td>
@@ -77,7 +77,7 @@
         <p class="titolo forte">{t('progetto:attivita.perAgente')}</p>
         {#each dati.perAgente as p (p.agente)}
           {@const a = agente(p.agente)}
-          <div class="agente"><span class="tessera" style="background: {a.colore}">{a.lettera}</span><span>{a.nome}</span><span class="secondario piccolo">{t('progetto:generale.sessioni', { count: p.sessioni })}</span><span class="spazio"></span><span>{p.token != null ? t('progetto:generale.token', { token: token(p.token) }) : '—'}</span></div>
+          <div class="agente"><TesseraAgente id={p.agente} /><span>{a.nome}</span><span class="secondario piccolo">{t('progetto:generale.sessioni', { count: p.sessioni })}</span><span class="spazio"></span><span>{p.token != null ? t('progetto:generale.token', { token: token(p.token) }) : '—'}</span></div>
         {/each}
       </section>
       {#if daRiprendere.length}
@@ -117,10 +117,9 @@
   .nome { display: flex; align-items: center; gap: 8px; }
   .link { border: 0; background: transparent; padding: 0; color: var(--text); cursor: pointer; text-align: left; }
   .link:hover { text-decoration: underline; }
-  .tessera { width: 16px; height: 16px; flex: none; border-radius: 4px; color: #1e1f22; font: 600 12px/16px var(--ui); text-align: center; }
   .grafico { display: flex; align-items: flex-end; gap: 8px; height: 90px; }
   .col { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
-  .barra { width: 100%; background: #6f737a; border-radius: 2px 2px 0 0; }
+  .barra { width: 100%; background: var(--spento); border-radius: 2px 2px 0 0; }
   .barra.oggi { background: var(--blue); }
   .agente { display: flex; align-items: center; gap: 8px; height: 28px; }
   .riprendi { display: flex; align-items: center; justify-content: space-between; gap: 8px; }

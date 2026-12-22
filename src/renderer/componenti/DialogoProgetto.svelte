@@ -147,7 +147,7 @@
   .trovato p { margin: 0; }
   .titolo { color: var(--text2); font-size: 12px; margin-bottom: 6px !important; }
   .voce { display: flex; gap: 8px; line-height: 22px; }
-  .si { color: #73bd79; width: 12px; flex: none; }
+  .si { color: var(--green); width: 12px; flex: none; }
   .no { color: var(--text2); width: 12px; flex: none; }
   .nota { margin: 0; font-size: 12px; }
   .errore { color: var(--red); margin: 0; }
@@ -156,5 +156,5 @@
   .modi button { height: 24px; padding: 0 12px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
   .modi button.sel { background: var(--raised); }
   .scelta { display: flex; align-items: flex-start; gap: 8px; }
-  .avviso-git { margin: 0; color: var(--orange, #e5a64a); }
+  .avviso-git { margin: 0; color: var(--orange); }
 </style>

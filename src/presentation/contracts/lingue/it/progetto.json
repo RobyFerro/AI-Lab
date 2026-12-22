@@ -288,7 +288,12 @@
     "commitNonIn": "Commit non ancora in {{base}}",
     "commitNonInBase": "Commit non ancora nel ramo di base",
     "modificheNonInCommit": "Modifiche non ancora in un commit",
-    "nuovoFile": "nuovo"
+    "nuovoFile": "nuovo",
+    "menu": {
+      "etichetta": "Azioni su «{{nome}}»",
+      "rami": "Rami, pull e fetch…",
+      "copiaPercorso": "Copia il percorso"
+    }
   },
   "note": {
     "elenco": "Note del progetto",
@@ -393,6 +398,12 @@
         "alignRight": "Allinea la colonna a destra"
       }
     },
-    "bozza": "Questa nota ha modifiche che non si erano potute salvare."
+    "bozza": "Questa nota ha modifiche che non si erano potute salvare.",
+    "menu": {
+      "etichetta": "Azioni su «{{nome}}»",
+      "apri": "Apri",
+      "copiaPercorso": "Copia il percorso",
+      "elimina": "Elimina…"
+    }
   }
 }

@@ -115,7 +115,7 @@
   .workflow { display: grid; gap: 14px; padding: 4px 0 16px; font-size: 13px; }
   header { display: grid; gap: 4px; }
   .riga { display: flex; align-items: baseline; gap: 10px; }
-  .nome { font-size: 15px; font-weight: 600; }
+  .nome { font-size: 16px; font-weight: 600; }
   .stato { font-size: 12px; color: var(--text2); }
   .stato.in-corso { color: var(--claude); }
   .stato.fallito { color: var(--red); }
@@ -124,18 +124,18 @@
   .riepilogo { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   p { margin: 0; }
   .piccolo { font-size: 12px; }
-  h3 { margin: 0; font-size: 12.5px; font-weight: 600; }
+  h3 { margin: 0; font-size: 13px; font-weight: 600; }
   .fase { display: grid; gap: 6px; }
   .testa-fase { display: flex; align-items: baseline; gap: 10px; }
   .dettaglio-fase { white-space: pre-wrap; overflow-wrap: anywhere; }
   .agenti { display: grid; padding: 2px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
   .agente { display: grid; padding: 0 10px 2px; }
   .agente + .agente { border-top: 1px solid var(--line); }
-  .riga-agente { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto auto 12px; align-items: center; gap: 10px; min-height: 30px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+  .riga-agente { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto auto 12px; align-items: center; gap: 10px; min-height: 30px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
   .riga-agente:disabled { cursor: default; }
   .riga-agente:not(:disabled):hover .etichetta { text-decoration: underline; }
   .etichetta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .modello { padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 11px; line-height: 16px; color: var(--text2); white-space: nowrap; }
+  .modello { padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; line-height: 16px; color: var(--text2); white-space: nowrap; }
   .adesso, .conti { font-size: 12px; color: var(--text2); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .entra { display: inline-grid; place-items: center; width: 12px; color: var(--text2); transform: rotate(-90deg); }
   .punto { width: 6px; height: 6px; border-radius: 50%; background: var(--text2); }
@@ -149,7 +149,7 @@
   .piu:hover { text-decoration: underline; }
   section > .piu { padding-left: 0; }
   .blocco { display: grid; gap: 2px; margin: 0 0 6px 18px; }
-  .lato { font-size: 11px; color: var(--text2); }
+  .lato { font-size: 12px; color: var(--text2); }
   pre { margin: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); font: 12px/18px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; max-height: 320px; overflow: auto; user-select: text; }
   .log { margin-top: 6px; }
   .risultato { margin-top: 6px; }

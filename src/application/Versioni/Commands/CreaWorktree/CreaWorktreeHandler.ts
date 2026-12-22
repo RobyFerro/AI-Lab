@@ -20,19 +20,24 @@ export class CreaWorktreeHandler implements RequestHandler<CreaWorktreeCommand, 
     const ramo = c.ramo.trim() || `ade/${nome}`;
     if (!eRamoValido(ramo)) return Result.failure(VersioniErrors.RamoNonValido(ramo));
     const partiDa = c.partiDa.trim();
-    if (partiDa && !eRamoValido(partiDa)) return Result.failure(VersioniErrors.RamoNonValido(partiDa));
+    const [rami, remoti] = await Promise.all([this.p.lettoreGit.rami(progetto.cartella), this.p.lettoreGit.ramiRemoti(progetto.cartella)]);
+    // Un ramo che c'è già va bene comunque si chiami; il controllo sul nome vale per gli altri.
+    if (partiDa && !rami.includes(partiDa) && !remoti.includes(partiDa) && !eRamoValido(partiDa)) return Result.failure(VersioniErrors.RamoNonValido(partiDa));
     const comando = c.comando === undefined ? progetto.dati.comandoPreparazione : normalizzaComando(c.comando);
     if (comando === undefined) return Result.failure(ProgettiErrors.ComandoNonValido());
     const percorso = cartellaWorktree(progetto.cartella, nome);
     const locale = partiDa || (await this.p.lettoreGit.ramoBase(progetto.cartella));
     // Il remoto è un di più: se non risponde si parte dal ramo locale e lo si dice, senza bloccare.
-    let base = locale, avvisoRemoto: TestoCodificato | undefined;
+    const soloRemoto = !!locale && !rami.includes(locale) && remoti.includes(locale);
+    let base = soloRemoto ? `origin/${locale}` : locale, avvisoRemoto: TestoCodificato | undefined;
     if (c.daRemoto && locale) {
       const aggiornato = await this.p.scrittoreGit.aggiornaDalRemoto(progetto.cartella, locale);
       if (aggiornato.ok) base = `origin/${locale}`;
       else {
         const dettaglio = aggiornato.error.description ? '\n' + aggiornato.error.description : '';
-        avvisoRemoto = testoCodificato('worktree.remotoNonAggiornato', `Non sono riuscito ad aggiornare «${locale}» dal remoto: il worktree parte dal ramo locale.${dettaglio}`, { ramo: locale, dettaglio });
+        avvisoRemoto = soloRemoto
+          ? testoCodificato('worktree.remotoGiaScaricato', `Non sono riuscito ad aggiornare «${locale}» dal remoto: il worktree parte dall'ultimo stato scaricato.${dettaglio}`, { ramo: locale, dettaglio })
+          : testoCodificato('worktree.remotoNonAggiornato', `Non sono riuscito ad aggiornare «${locale}» dal remoto: il worktree parte dal ramo locale.${dettaglio}`, { ramo: locale, dettaglio });
       }
     }
     const esito = await this.p.scrittoreGit.aggiungiWorktree(progetto.cartella, percorso, ramo, base);

@@ -117,7 +117,6 @@
     "menu": "Menu principale",
     "menuTitolo": "Menu principale (Alt)",
     "casa": "Casa del progetto (Alt+0)",
-    "copia": "Copia di lavoro e ramo della sessione: apri i worktree del progetto (Alt+6)",
     "cerca": "Cerca sessioni e progetti",
     "cercaTitolo": "Cerca sessioni e progetti (Ctrl+Shift+P)",
     "notifiche": "Notifiche",
@@ -151,13 +150,26 @@
     "cerca": "Cerca",
     "aggiungiProgetto": "Aggiungi un progetto…",
     "nuovaSessioneIn": "Nuova sessione in {{progetto}}…",
-    "nascondiReport": "Nascondi il report",
-    "mostraReport": "Mostra il report della sessione",
+    "nuovoWorktreeIn": "Nuovo worktree in {{progetto}}…",
+    "rami": "Git: rami e checkout…",
+    "pull": "Git: aggiorna il ramo (pull)",
+    "fetch": "Git: scarica lo stato del remoto (fetch)",
+    "pannello": "Pannello: {{nome}}",
+    "progetto": "Progetto: {{sezione}}",
+    "pannelli": {
+      "albero": "progetti e sessioni",
+      "commit": "commit",
+      "cronologia": "cronologia Git",
+      "file": "file della sessione",
+      "report": "report della sessione",
+      "sfondo": "lavori in background",
+      "note": "note della sessione",
+      "margine": "domande a margine (/btw)",
+      "browser": "browser della sessione"
+    },
     "impostazioni": "Impostazioni di AI Lab…",
     "scorciatoie": "Scorciatoie da tastiera",
-    "nessunRisultato": "Nessun risultato.",
-    "mostraMargine": "Mostra le domande a margine (/btw)",
-    "nascondiMargine": "Nascondi le domande a margine"
+    "nessunRisultato": "Nessun risultato."
   },
   "scorciatoie": {
     "titolo": "Scorciatoie da tastiera",
@@ -180,7 +192,15 @@
     "git": "Git del progetto",
     "casaProgetto": "Casa del progetto",
     "salva": "Salva il file che stai modificando",
-    "sezioni": "Riepilogo, Harness, Worktree, Attività, Impostazioni"
+    "sezioni": "Riepilogo, Harness, Worktree, Attività, Impostazioni",
+    "elenchi": "Elenchi (commit, cronologia, worktree, note)",
+    "tastiFrecce": "Frecce, Inizio, Fine",
+    "frecce": "Passa da una voce all’altra",
+    "tastoSpazio": "Spazio",
+    "spazio": "Includi o escludi un file dal commit",
+    "tastiMenu": "Maiusc+F10",
+    "menuVoce": "Menu della voce, come col tasto destro",
+    "commit": "Commit"
   },
   "informazioni": {
     "titolo": "Informazioni su AI Lab",

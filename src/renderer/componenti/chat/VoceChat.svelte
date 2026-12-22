@@ -150,7 +150,7 @@
 {/if}
 
 <style>
-  .utente { align-self: flex-start; display: grid; gap: 7px; max-width: 100%; margin-top: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13.5px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
+  .utente { align-self: flex-start; display: grid; gap: 7px; max-width: 100%; margin-top: 8px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; user-select: text; }
   .detto { white-space: pre-wrap; }
   /* Le immagini che hai allegato, in piccolo: ciò che Claude ha ricevuto insieme al testo. */
   .figure { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 2px; }
@@ -185,7 +185,7 @@
   .scatola { margin-top: 4px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font: 12px/18px var(--mono); overflow: hidden; }
   .io { display: grid; grid-template-columns: 40px minmax(0, 1fr); }
   .io + .io { border-top: 1px solid var(--line); }
-  .lato { padding: 6px 0 6px 10px; font-size: 11px; color: var(--text2); user-select: none; }
+  .lato { padding: 6px 0 6px 10px; font-size: 12px; color: var(--text2); user-select: none; }
   .io pre { margin: 0; padding: 6px 10px 6px 0; max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; font: inherit; }
   .niente { padding: 6px 10px 6px 0; color: var(--text2); font-family: var(--ui); }
   .uscita { margin: 6px 0 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); font: 12px/18px var(--mono); max-height: 320px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }

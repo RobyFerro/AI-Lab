@@ -17,6 +17,11 @@ export interface IScrittoreGit {
   inizializza(cartella: string): Promise<Result<boolean>>;
   /** Porta nel ramo corrente i commit del suo ramo remoto, solo se è un avanti veloce (git pull --ff-only). */
   pull(radice: string): Promise<Result<void>>;
+  /** Scarica dal remoto lo stato di tutti i rami (git fetch): i rami locali e i file non cambiano. */
+  scarica(radice: string): Promise<Result<void>>;
+  /** Porta la copia di lavoro su un altro ramo (git switch). daRemoto: il ramo esiste solo su «origin», se ne crea uno locale che lo segue.
+   *  Le modifiche in sospeso restano; se il cambio le sovrascriverebbe Git rifiuta e non cambia nulla. */
+  cambiaRamo(radice: string, ramo: string, daRemoto: boolean): Promise<Result<void>>;
   /** Riporta i file com'erano all'ultimo commit; i file non versionati si cancellano. Irreversibile. */
   ripristina(radice: string, percorsi: readonly string[]): Promise<Result<void>>;
 }

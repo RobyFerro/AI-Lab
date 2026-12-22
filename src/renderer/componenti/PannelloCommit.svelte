@@ -3,8 +3,11 @@
   import type { BersaglioDto, ModificheDto, ModificaSessioneDto } from '../../presentation/contracts/api';
   import Icona from './Icona.svelte';
   import IconaStato from './IconaStato.svelte';
-  import { agente, apriFile, esito, ui } from '../stato.svelte';
+  import TesseraAgente from './TesseraAgente.svelte';
+  import { apriFile, apriMenuRami, caricaCopie, esito, ui } from '../stato.svelte';
   import { giornoLocale } from '../formati';
+  import { frecce } from '../frecce';
+  import { apriMenuContesto, copiaTesto } from '../menuContesto.svelte';
   import { onDestroy, untrack } from 'svelte';
   import { t } from '../i18n.svelte';
 
@@ -31,6 +34,8 @@
   async function carica(k: string, b: BersaglioDto) {
     const r = await window.ade.versioni.modifiche($state.snapshot(b), giornoLocale());
     if (chiuso || chiave !== k) return;
+    // Su un altro ramo l'elenco è un altro: le spunte e «correggi» di prima non valgono più.
+    if (r.ok && mod && mod.ramo !== r.valore.ramo) { scelti = {}; correggi = false; fatto = ''; }
     mod = r.ok ? r.valore : null; motivo = r.ok ? '' : r.errore.messaggio;
     if (mod) for (const m of mod.modifiche) if (scelti[m.percorso] === undefined) scelti[m.percorso] = m.stato !== 'U';
   }
@@ -49,17 +54,30 @@
   const nuovi = $derived(visibili.filter((m) => m.stato === 'U'));
   const scelte = $derived(visibili.filter((m) => scelti[m.percorso]).map((m) => m.percorso));
   const altreAlLavoro = $derived(mod ? mod.sessioni.filter((x) => x.id !== s?.id && ui.sessioni.find((y) => y.id === x.id)?.stato === 'al-lavoro') : []);
+  /** Chiunque stia scrivendo in questa cartella, anche la sessione stessa: solo allora il pull chiede conferma. */
+  const alLavoroQui = $derived(mod ? mod.sessioni.filter((x) => ui.sessioni.find((y) => y.id === x.id)?.stato === 'al-lavoro').map((x) => x.nome) : []);
   const altreNellaCopia = $derived(mod ? mod.sessioni.filter((x) => x.id !== s?.id).length : 0);
   const puo = $derived(!lavoro && messaggio.trim().length > 0 && (scelte.length > 0 || correggi));
 
-  async function aggiornaDalRemoto() {
+  /** Dopo un'operazione che cambia rami o commit: si rileggono cronologia, elenco delle copie e modifiche. */
+  function cambiato(messaggio: string) { ui.versioneGit++; fatto = messaggio; avvisoInvio = ''; ricarica(); void caricaCopie(); }
+  async function conRemoto(azione: 'aggiorna' | 'scarica') {
     if (!bersaglio) return;
+    const k = chiave;
     lavoro = true; fatto = ''; avvisoInvio = '';
-    const r = await window.ade.versioni.aggiorna($state.snapshot(bersaglio));
+    const r = await window.ade.versioni[azione]($state.snapshot(bersaglio));
     lavoro = false;
-    if (r.ok) { ui.versioneGit++; fatto = t('git:commit.aggiornato'); ricarica(); }
+    // Il remoto può metterci molto: se intanto si guarda altro, l'esito non va scritto lì.
+    if (chiuso || chiave !== k) { ui.versioneGit++; void caricaCopie(); return; }
+    if (r.ok) cambiato(azione === 'aggiorna' ? t('git:commit.aggiornato') : t('git:commit.scaricato'));
     else avvisoInvio = r.errore.messaggio + (r.errore.descrizione ? ' ' + r.errore.descrizione : '');
   }
+  function pull() {
+    if (alLavoroQui.length) ui.dialogo = { tipo: 'pull', ramo: mod?.ramo || 'HEAD', altre: alLavoroQui, conferma: () => void conRemoto('aggiorna') };
+    else void conRemoto('aggiorna');
+  }
+  // Il menu dei rami (o un altro pannello) ha cambiato qualcosa: si rilegge subito, senza aspettare il giro.
+  $effect(() => { void ui.versioneGit; untrack(ricarica); });
 
   async function esegui(invia: boolean) {
     if (!bersaglio) return;
@@ -74,10 +92,10 @@
     if (altra) ui.dialogo = { tipo: 'commit', nome: altra.nome, file: scelte.length, conferma: () => void esegui(invia) };
     else void esegui(invia);
   }
-  function ripristina() {
-    if (!bersaglio || scelte.length === 0 || lavoro) return;
+  function ripristina(quali: readonly ModificaSessioneDto[]) {
+    if (!bersaglio || quali.length === 0 || lavoro) return;
     const b = $state.snapshot(bersaglio);
-    const file = visibili.filter((m) => scelti[m.percorso]).map((m) => ({ percorso: m.percorso, aggiunte: m.aggiunte, rimozioni: m.rimozioni, nuovo: m.stato === 'U' }));
+    const file = quali.map((m) => ({ percorso: m.percorso, aggiunte: m.aggiunte, rimozioni: m.rimozioni, nuovo: m.stato === 'U' }));
     ui.dialogo = { tipo: 'ripristina', idSessione: typeof b === 'string' ? b : '', file, conferma: async () => {
       lavoro = true;
       const r = await window.ade.versioni.ripristina(b, file.map((f) => f.percorso));
@@ -88,16 +106,30 @@
   }
   const nome = (p: string) => p.split('/').pop() ?? p;
   const cartella = (p: string) => p.split('/').slice(0, -1).join('/');
+  const modoDi = (m: ModificaSessioneDto) => (m.stato === 'U' ? 'file' : 'differenze');
+  function mostra(m: ModificaSessioneDto, modo: 'file' | 'differenze') { if (suFile) suFile(m.percorso, modo); else if (s) apriFile(s.id, m.percorso, true, modo); }
+  const inverti = (m: ModificaSessioneDto) => (scelti[m.percorso] = !scelti[m.percorso]);
+  function menuFile(e: MouseEvent, m: ModificaSessioneDto) {
+    const radice = mod?.radice ?? '';
+    apriMenuContesto(e, t('git:menu.file', { nome: nome(m.percorso) }), [
+      { testo: t('git:menu.differenze'), spenta: m.stato === 'U', esegui: () => mostra(m, 'differenze') },
+      { testo: t('git:menu.apri'), spenta: m.stato === 'D', esegui: () => mostra(m, 'file') },
+      { testo: scelti[m.percorso] ? t('git:menu.escludi') : t('git:menu.includi'), tasto: t('git:menu.spazio'), separa: true, esegui: () => inverti(m) },
+      { testo: t('git:menu.copiaPercorso'), separa: true, esegui: () => copiaTesto((radice.replace(/[\\/]+$/, '') + '/' + m.percorso).replaceAll('/', '\\')) },
+      { testo: t('git:menu.copiaRelativo'), esegui: () => copiaTesto(m.percorso) },
+      { testo: m.stato === 'U' ? t('git:menu.cancella') : t('git:menu.ripristina'), rossa: true, separa: true, spenta: lavoro, esegui: () => ripristina([m]) },
+    ]);
+  }
 </script>
 
 {#snippet riga(m: ModificaSessioneDto)}
-  <div class="riga">
-    <input type="checkbox" aria-label={t('git:commit.includi', { percorso: m.percorso })} bind:checked={scelti[m.percorso]} />
-    <button class="file" title={m.percorso} onclick={() => { const modo = m.stato === 'U' ? 'file' : 'differenze'; if (suFile) suFile(m.percorso, modo); else if (s) apriFile(s.id, m.percorso, true, modo); }}>
+  <div class="riga" role="presentation" oncontextmenu={(e) => menuFile(e, m)}>
+    <input type="checkbox" tabindex="-1" aria-label={t('git:commit.includi', { percorso: m.percorso })} bind:checked={scelti[m.percorso]} />
+    <button class="file" title={m.percorso} aria-keyshortcuts="Space" onclick={() => mostra(m, modoDi(m))} onkeydown={(e) => { if (e.key === ' ') { e.preventDefault(); if (!e.repeat) inverti(m); } }}>
       <span class="nome stato-{m.stato}">{nome(m.percorso)}</span><span class="secondario piccolo tronca">{cartella(m.percorso)}</span>
     </button>
     {#if m.aggiunte != null}<span class="conta"><span class="piu">+{m.aggiunte}</span>{#if m.rimozioni}<span class="meno"> -{m.rimozioni}</span>{/if}</span>{/if}
-    {#if m.dellaSessione && s}<span class="tessera" style="background: {agente(s.agente).colore}" title={t('git:commit.toccatoDallaSessione')}>{agente(s.agente).lettera}</span>{/if}
+    {#if m.dellaSessione && s}<span class="tocco" title={t('git:commit.toccatoDallaSessione')}><TesseraAgente id={s.agente} titolo={t('git:commit.toccatoDallaSessione')} /></span>{/if}
     <span class="lettera stato-{m.stato}">{m.stato}</span>
   </div>
 {/snippet}
@@ -114,13 +146,15 @@
   {:else if !mod}
     <p class="secondario vuoto">{motivo || t('git:lettura')}</p>
   {:else}
-    <div class="corpo">
-      <div class="ramo"><Icona nome="ramo" /><span class="forte tronca">{mod.ramo || t('git:commit.headStaccato')}</span><span class="spazio"></span>
+    <div class="corpo" use:frecce={{ voci: 'button.file' }}>
+      <div class="ramo">
+        <button class="cambia" title={t('git:rami.titolo')} aria-haspopup="dialog" disabled={lavoro} onclick={(e) => { const p = copia?.idProgetto ?? s?.idProgetto; if (p && mod) apriMenuRami(e.currentTarget, p, mod.radice); }}><Icona nome="ramo" /><span class="forte tronca">{mod.ramo || t('git:commit.headStaccato')}</span><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5"/></svg></button><span class="spazio"></span>
         <button class="icona" aria-label={t('git:commit.ricarica')} title={t('git:commit.ricarica')} onclick={ricarica}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.5-3.55M13 2.5v2.5h-2.5"/></svg></button>
         {#if mod.avanti}<span class="secondario" title={t('git:commit.nonInviati')}>↑{mod.avanti}</span>{/if}
-        <button class="icona" aria-label={t('git:commit.pull')} title={t('git:commit.pull')} disabled={lavoro} onclick={() => (ui.dialogo = { tipo: 'pull', ramo: mod?.ramo || 'HEAD', altre: altreAlLavoro.map((a) => a.nome), conferma: () => void aggiornaDalRemoto() })}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></svg></button>
+        <button class="strumento" title={t('git:commit.fetchSpiegazione')} disabled={lavoro} onclick={() => void conRemoto('scarica')}>Fetch</button>
+        <button class="strumento" title={t('git:commit.pull')} disabled={lavoro} onclick={pull}>Pull{#if mod.indietro}<span class="secondario">↓{mod.indietro}</span>{/if}</button>
       </div>
-      <p class="secondario piccolo percorso" title={mod.radice}><span class="tronca">{mod.radice}</span>{#if altreNellaCopia}<span class="fisso"> · {t('git:commit.sessioniSuCartella', { count: altreNellaCopia + 1 })}</span>{/if}</p>
+      <p class="secondario piccolo percorso" title={mod.radice}><span class="tronca">{mod.radice}</span>{#if altreNellaCopia}<span class="fisso"> · {t('git:commit.sessioniSuCartella', { count: altreNellaCopia + (s ? 1 : 0) })}</span>{/if}</p>
       {#each altreAlLavoro as a (a.id)}
         <div class="avviso" role="note"><IconaStato stato="al-lavoro" /><span>{t('git:commit.altraAlLavoro', { nome: a.nome })}</span></div>
       {/each}
@@ -142,7 +176,7 @@
         <button class="btn primario" disabled={!puo} onclick={() => commit(false)}>{t('git:commit.commit')}</button>
         <button class="btn" disabled={!puo} onclick={() => commit(true)}>{t('git:commit.commitPush')}</button>
         <span class="spazio"></span>
-        <button class="icona" aria-label={t('git:commit.ripristina')} title={t('git:commit.ripristinaSpiegazione')} disabled={scelte.length === 0 || lavoro} onclick={ripristina}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h6.5a3.5 3.5 0 0 1 0 7H6"/><path d="M5.5 2 3 4.5 5.5 7"/></svg></button>
+        <button class="icona" aria-label={t('git:commit.ripristina')} title={t('git:commit.ripristinaSpiegazione')} disabled={scelte.length === 0 || lavoro} onclick={() => ripristina(visibili.filter((m) => scelti[m.percorso]))}><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5h6.5a3.5 3.5 0 0 1 0 7H6"/><path d="M5.5 2 3 4.5 5.5 7"/></svg></button>
       </div>
       <div class="riga-piede"><label><input type="checkbox" bind:checked={correggi} /> {t('git:commit.correggi')}</label><span class="secondario piccolo">{t('git:commit.scelti', { count: scelte.length })}</span></div>
     </div>
@@ -154,11 +188,18 @@
   .pannello.incorporato { border-left: 0; border-right: 1px solid var(--line); }
   header { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; }
   h2 { margin: 0; font-size: 13px; font-weight: 600; }
-  h3 { margin: 12px 0 4px; font-size: 12px; font-weight: 600; color: var(--text2); }
+  h3 { margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--text2); }
   .spazio { flex: 1; }
   .corpo { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 12px; }
   .vuoto { margin: 4px 12px; }
   .ramo { display: flex; align-items: center; gap: 6px; height: 28px; }
+  .cambia { display: flex; align-items: center; gap: 6px; min-width: 0; height: 26px; margin-left: -6px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: var(--text); font: inherit; cursor: pointer; }
+  .cambia:hover:not(:disabled) { background: var(--hover); }
+  .cambia svg { flex: none; }
+  /* Pulsanti da barra strumenti: niente bordo, sfondo solo al passaggio. */
+  .strumento { display: inline-flex; align-items: center; gap: 4px; flex: none; height: 26px; padding: 0 7px; border: 0; border-radius: 6px; background: transparent; color: var(--text); cursor: pointer; }
+  .strumento:hover:not(:disabled) { background: var(--hover); }
+  .strumento:disabled { opacity: .5; cursor: default; }
   .percorso { margin: 0 0 8px; display: flex; min-width: 0; }
   .fisso { flex: none; white-space: nowrap; }
   .avviso { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; margin-bottom: 8px; border-radius: 6px; background: var(--raised); }
@@ -172,22 +213,19 @@
   .tronca { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .piccolo { font-size: 12px; }
   .conta { font: 12px var(--mono); white-space: nowrap; }
-  .piu { color: #73bd79; }
-  .meno { color: #e06c75; }
-  .tessera { width: 16px; height: 16px; flex: none; border-radius: 4px; color: #1e1f22; font: 600 12px/16px var(--ui); text-align: center; }
+  .piu { color: var(--green); }
+  .meno { color: var(--red); }
+  .tocco { display: grid; flex: none; }
   .lettera { width: 12px; font-weight: 600; font-size: 12px; text-align: center; }
-  .stato-M, .stato-R { color: #6e9ff5; }
-  .stato-A, .stato-U { color: #73bd79; }
-  .stato-D { color: #e06c75; }
+  .stato-M, .stato-R { color: var(--blue); }
+  .stato-A, .stato-U { color: var(--green); }
+  .stato-D { color: var(--red); }
   .forte { font-weight: 600; }
   .piede { flex: none; padding: 8px 12px 12px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
   textarea { resize: vertical; min-height: 56px; padding: 6px 8px; border: 1px solid var(--ctl); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
   .bottoni { display: flex; gap: 8px; }
   .riga-piede { display: flex; align-items: center; justify-content: space-between; }
   label { display: flex; align-items: center; gap: 6px; }
-  .ok { margin: 0; color: #73bd79; }
-  .male { margin: 0; color: #e8a33d; overflow-wrap: anywhere; max-height: 80px; overflow: auto; }
-  .icona { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
-  .icona:hover:not(:disabled) { background: var(--hover); color: var(--text); }
-  .icona:disabled { opacity: .4; cursor: default; }
+  .ok { margin: 0; color: var(--green); }
+  .male { margin: 0; color: var(--orange); overflow-wrap: anywhere; max-height: 80px; overflow: auto; }
 </style>

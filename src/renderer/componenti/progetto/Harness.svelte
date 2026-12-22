@@ -1,4 +1,5 @@
 <script lang="ts">
+  import TesseraAgente from '../TesseraAgente.svelte';
   import type { CategoriaHarnessDto, HarnessDto, ProgettoDto, VoceHarnessDto } from '../../../presentation/contracts/api';
   import { esito } from '../../stato.svelte';
   import { quando, token } from '../../formati';
@@ -42,8 +43,8 @@
   <p class="secondario">{t('progetto:harness.descrizione')}</p>
   <span class="spazio"></span>
   <div class="agenti" role="group" aria-label={t('progetto:harness.agente')}>
-    <button class:sel={agente === 'claude'} aria-pressed={agente === 'claude'} onclick={() => (agente = 'claude')}><span class="tessera c">C</span>Claude Code {#if dati}<span class="secondario">{agente === 'claude' ? dati.voci.length : dati.totaleAltro}</span>{/if}</button>
-    <button class:sel={agente === 'codex'} aria-pressed={agente === 'codex'} onclick={() => (agente = 'codex')}><span class="tessera x">X</span>Codex {#if dati}<span class="secondario">{agente === 'codex' ? dati.voci.length : dati.totaleAltro}</span>{/if}</button>
+    <button class:sel={agente === 'claude'} aria-pressed={agente === 'claude'} onclick={() => (agente = 'claude')}><TesseraAgente id="claude" />Claude Code {#if dati}<span class="secondario">{agente === 'claude' ? dati.voci.length : dati.totaleAltro}</span>{/if}</button>
+    <button class:sel={agente === 'codex'} aria-pressed={agente === 'codex'} onclick={() => (agente = 'codex')}><TesseraAgente id="codex" />Codex {#if dati}<span class="secondario">{agente === 'codex' ? dati.voci.length : dati.totaleAltro}</span>{/if}</button>
   </div>
 </div>
 
@@ -118,9 +119,6 @@
   .agenti { display: flex; gap: 0; border: 1px solid var(--ctl); border-radius: 6px; padding: 2px; align-self: center; }
   .agenti button { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 0; border-radius: 4px; background: transparent; cursor: pointer; }
   .agenti button.sel { background: var(--raised); }
-  .tessera { width: 16px; height: 16px; border-radius: 4px; color: #1e1f22; font: 600 12px/16px var(--ui); text-align: center; }
-  .tessera.c { background: #e0b49d; }
-  .tessera.x { background: #a9c8f8; }
   .peso { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 12px; }
   .forte { font-weight: 600; }
   .forte5 { font-weight: 500; }

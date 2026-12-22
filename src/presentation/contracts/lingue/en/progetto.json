@@ -288,7 +288,12 @@
     "commitNonIn": "Commits not yet in {{base}}",
     "commitNonInBase": "Commits not yet in the base branch",
     "modificheNonInCommit": "Uncommitted changes",
-    "nuovoFile": "new"
+    "nuovoFile": "new",
+    "menu": {
+      "etichetta": "Actions on “{{nome}}”",
+      "rami": "Branches, pull and fetch…",
+      "copiaPercorso": "Copy path"
+    }
   },
   "note": {
     "elenco": "Project notes",
@@ -393,6 +398,12 @@
         "alignRight": "Align column right"
       }
     },
-    "bozza": "This note has changes that could not be saved."
+    "bozza": "This note has changes that could not be saved.",
+    "menu": {
+      "etichetta": "Actions on “{{nome}}”",
+      "apri": "Open",
+      "copiaPercorso": "Copy path",
+      "elimina": "Delete…"
+    }
   }
 }

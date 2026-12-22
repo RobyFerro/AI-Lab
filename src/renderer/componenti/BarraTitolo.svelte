@@ -1,7 +1,7 @@
 <script lang="ts">
   import Icona from './Icona.svelte';
   import IconaStato from './IconaStato.svelte';
-  import { apri, apriProgetto, copiaDi, SOLO, ui } from '../stato.svelte';
+  import { apri, apriMenuRami, apriProgetto, copiaInVista, SOLO, ui } from '../stato.svelte';
   import { trascorso } from '../formati';
   import { t } from '../i18n.svelte';
 
@@ -11,7 +11,8 @@
   const idProgetto = $derived(ui.vista.tipo === 'progetto' ? ui.vista.id : attiva?.idProgetto);
   const progetto = $derived(idProgetto ? ui.progetti.find((p) => p.id === idProgetto) : undefined);
   const inCasa = $derived(ui.vista.tipo === 'progetto');
-  const copia = $derived(attiva && !inCasa ? copiaDi(attiva) : undefined);
+  // Nella casa del progetto il ramo è quello della cartella principale.
+  const copia = $derived(copiaInVista());
   const dove = $derived(copia ? (copia.principale ? copia.ramo : `${copia.nome} · ${copia.ramo}`) : '');
   const daGuardare = $derived(ui.sessioni.filter((s) => s.stato === 'ti-aspetta' || s.stato === 'errore').sort((a, b) => a.statoDal.localeCompare(b.statoDal)));
   const inAttesa = $derived(daGuardare.filter((s) => s.stato === 'ti-aspetta').length);
@@ -54,7 +55,7 @@
       <span class="sep" aria-hidden="true"></span>
       <button class="voce progetto" class:premuto={inCasa} aria-pressed={inCasa} title={t('app:barraTitolo.casa')} onclick={() => progetto && apriProgetto(progetto.id)}><Icona nome="strati" /><span class="tronca">{progetto.nome}</span></button>
       {#if dove}
-        <button class="voce secondario" title={t('app:barraTitolo.copia')} onclick={() => progetto && apriProgetto(progetto.id, 'worktree')}><Icona nome="worktree" /><span class="tronca">{dove}</span></button>
+        <button class="voce" data-rami title={t('git:rami.titolo')} aria-haspopup="dialog" aria-expanded={!!ui.menuRami} onclick={(e) => progetto && copia && apriMenuRami(e.currentTarget, progetto.id, copia.percorso)}><Icona nome="ramo" /><span class="tronca">{dove}</span>{#if copia?.indietro}<span class="secondario">↓{copia.indietro}</span>{/if}{#if copia?.avanti}<span class="secondario">↑{copia.avanti}</span>{/if}<Icona nome="freccia" dim={12} /></button>
       {/if}
     {/if}
   </div>
@@ -113,30 +114,29 @@
   .tronca { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cerca { width: 420px; height: 28px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 8px; border: 1px solid var(--ctl); border-radius: 6px; background: var(--bg); color: var(--text2); text-align: left; cursor: pointer; }
   .cerca span { flex: 1; }
-  .cerca:hover { border-color: #9da0a8; }
-  kbd { flex: none; padding: 1px 6px; border: 1px solid var(--line); border-radius: 4px; font: 12px/16px var(--mono); color: var(--text2); }
+  .cerca:hover { border-color: var(--text2); }
+  kbd { flex: none; font: 12px/16px var(--ui); color: var(--text2); }
   .dx { flex: 1; display: flex; justify-content: flex-end; gap: 2px; padding: 0 6px; }
-  .icona { position: relative; width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
-  .icona:hover { background: var(--hover); color: var(--text); }
-  .pallino { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--orange); color: #1e1f22; font: 600 12px/16px var(--ui); text-align: center; }
+  .icona { position: relative; }
+  .pallino { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--orange); color: var(--bg); font: 600 12px/16px var(--ui); text-align: center; }
   .fin { width: 46px; height: 40px; flex: none; display: grid; place-items: center; padding: 0; border: 0; background: transparent; color: var(--text); cursor: pointer; }
   .fin:hover { background: var(--hover); }
   .fin.chiudi:hover { background: #c42b1c; color: #fff; }
   .velo-menu { position: fixed; inset: 0; z-index: 19; }
-  .menu { position: absolute; top: 40px; left: 6px; z-index: 20; min-width: 280px; padding: 4px 0; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
-  .voce-menu { width: 100%; height: 28px; display: flex; align-items: center; gap: 12px; padding: 0 12px; border: 0; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+  .menu { position: absolute; top: 40px; left: 6px; z-index: 20; min-width: 280px; padding: 4px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: var(--ombra); }
+  .voce-menu { width: 100%; height: 28px; display: flex; align-items: center; gap: 12px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
   .voce-menu span { flex: 1; }
-  .voce-menu:hover:not(:disabled), .voce-menu:focus-visible { background: var(--hover); outline: none; }
+  .voce-menu:hover:not(:disabled), .voce-menu:focus-visible { background: var(--sel); outline: none; }
   .voce-menu:disabled { color: var(--text2); cursor: default; }
   .separatore { height: 1px; margin: 4px 0; background: var(--line); }
-  .pop { position: absolute; top: 44px; right: 150px; z-index: 20; width: 380px; padding: 4px 0 6px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
-  .pop-testa { display: flex; align-items: baseline; gap: 8px; padding: 8px 12px 6px; }
+  .pop { position: absolute; top: 44px; right: 150px; z-index: 20; width: 380px; padding: 4px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: var(--ombra); }
+  .pop-testa { display: flex; align-items: baseline; gap: 8px; padding: 8px 8px 6px; }
   .pop-testa h2 { margin: 0; font-size: 13px; font-weight: 600; }
-  .voce-pop { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 6px 12px; border: 0; background: transparent; text-align: left; cursor: pointer; }
-  .voce-pop:hover { background: var(--hover); }
+  .voce-pop { width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 6px 8px; border: 0; border-radius: 4px; background: transparent; text-align: left; cursor: pointer; }
+  .voce-pop:hover, .voce-pop:focus-visible { background: var(--sel); outline: none; }
   .ic { display: flex; padding-top: 1px; }
   .corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .forte { font-weight: 500; }
   .piccolo { font-size: 12px; }
-  .vuoto { margin: 0; padding: 6px 12px; }
+  .vuoto { margin: 0; padding: 6px 8px; }
 </style>

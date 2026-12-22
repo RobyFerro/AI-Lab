@@ -94,7 +94,7 @@
   .titolo:disabled { cursor: default; }
   .titolo:not(:disabled):hover .nome { text-decoration: underline; }
   .nome { flex: none; font-weight: 600; }
-  .tipo { flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 11.5px; line-height: 16px; color: var(--text2); }
+  .tipo { flex: none; max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 6px; border: 1px solid var(--line); border-radius: 4px; font-size: 12px; line-height: 16px; color: var(--text2); }
   .sintesi { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text2); }
   .entra { flex: none; display: inline-grid; place-items: center; width: 12px; align-self: center; color: var(--text2); transform: rotate(-90deg); }
   .dettagli { flex: none; display: inline-flex; align-items: center; gap: 4px; padding: 0 2px; border: 0; background: none; color: var(--blue); font: inherit; font-size: 12px; cursor: pointer; }
@@ -108,8 +108,8 @@
   .conti { flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
   .agenti { display: grid; margin-top: 4px; padding: 2px 0; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
-  .fase { padding: 6px 10px 2px; font-size: 11.5px; color: var(--text2); }
-  .agente { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto 12px; align-items: center; gap: 8px; min-height: 26px; padding: 3px 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+  .fase { padding: 6px 10px 2px; font-size: 12px; color: var(--text2); }
+  .agente { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto 12px; align-items: center; gap: 8px; min-height: 26px; padding: 3px 10px; border: 0; background: none; color: inherit; font: inherit; font-size: 12px; text-align: left; cursor: pointer; }
   .agente:not(:disabled):hover { background: var(--hover); }
   .agente:disabled { cursor: default; }
   .etichetta { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

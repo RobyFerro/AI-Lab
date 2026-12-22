@@ -87,16 +87,14 @@
   h2 { margin: 0; font-size: 13px; font-weight: 600; }
   .spazio { flex: 1; }
   .tronca { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .piccolo { font-size: 11.5px; }
-  .vuoto { margin: 8px 12px; font-size: 12.5px; }
+  .piccolo { font-size: 12px; }
+  .vuoto { margin: 8px 12px; font-size: 12px; }
   .modi { display: flex; gap: 2px; margin: 0 12px 8px; padding: 2px; border: 1px solid var(--line); border-radius: 6px; align-self: flex-start; }
   .modi button { height: 22px; padding: 0 10px; border: 0; border-radius: 4px; background: none; color: var(--text2); font-size: 12px; cursor: pointer; }
   .modi button[aria-checked='true'] { background: var(--raised); color: var(--text); }
-  textarea { flex: 1; min-height: 0; margin: 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: 12.5px/1.6 var(--mono); resize: none; outline: none; }
+  textarea { flex: 1; min-height: 0; margin: 0 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font: 12px/1.6 var(--mono); resize: none; outline: none; }
   textarea:focus { border-color: var(--ctl); }
   .anteprima { flex: 1; min-height: 0; overflow: auto; margin: 0 12px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
   .errore { margin: 6px 12px 0; color: var(--red); font-size: 12px; }
   .dove { margin: 6px 12px 10px; }
-  .icona { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 5px; background: none; color: var(--text2); cursor: pointer; }
-  .icona:hover { background: var(--hover); color: var(--text); }
 </style>

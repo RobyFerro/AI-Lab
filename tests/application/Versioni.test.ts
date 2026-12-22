@@ -5,6 +5,9 @@ import { Result } from '../../src/application/Common/Results/Result';
 import { AggiungiProgettoCommand } from '../../src/application/Progetti/Commands/AggiungiProgetto/AggiungiProgettoCommand';
 import { CreaSessioneCommand } from '../../src/application/Sessioni/Commands/CreaSessione/CreaSessioneCommand';
 import { CommitCommand } from '../../src/application/Versioni/Commands/Commit/CommitCommand';
+import { CambiaRamoCommand } from '../../src/application/Versioni/Commands/CambiaRamo/CambiaRamoCommand';
+import { CreaWorktreeCommand } from '../../src/application/Versioni/Commands/CreaWorktree/CreaWorktreeCommand';
+import { RamiQuery } from '../../src/application/Versioni/Queries/Rami/RamiQuery';
 import { ContenutoFileQuery } from '../../src/application/File/Queries/ContenutoFile/ContenutoFileQuery';
 import { porteFinte } from './PorteFinte';
 import { CronologiaQuery, FileDelCommitQuery } from '../../src/application/Versioni/Queries/Cronologia/CronologiaQuery';
@@ -83,5 +86,47 @@ describe('Git del progetto, senza sessione', () => {
     const fuori = await m.invia(new CommitCommand({ idProgetto, percorso: 'C:\\Windows' }, ['a.txt'], 'msg', false, false));
     const nessuno = await m.invia(new CronologiaQuery({ idProgetto: 'nessuno', percorso: 'C:\\p' }, 10));
     expect([!fuori.ok && fuori.error.code, !nessuno.ok && nessuno.error.code]).toEqual(['VER_004', 'PRG_004']);
+  });
+});
+
+describe('Rami', () => {
+  async function conRami() {
+    const { f, m, id } = await preparato();
+    const chiamate: unknown[][] = [];
+    Object.assign(f.porte.lettoreGit, {
+      rami: async () => ['main', 'sconti'], ramiRemoti: async () => ['main', 'resi'], ramoBase: async () => 'main',
+      copieDiLavoro: async () => [{ percorso: 'C:\\p', ramo: 'main', principale: true }, { percorso: 'C:\\p.worktrees\\sconti', ramo: 'sconti', principale: false }],
+    });
+    Object.assign(f.porte.scrittoreGit, {
+      cambiaRamo: async (...a: unknown[]) => { chiamate.push(a); return Result.success(undefined); },
+      aggiungiWorktree: async (...a: unknown[]) => { chiamate.push(a); return Result.success(undefined); },
+    });
+    const progetto = f.porte.repositorySessioni.trova(id)!.istantanea.idProgetto;
+    (f.porte.repositoryProgetti.trova(progetto)!.dati as { haGit: boolean }).haGit = true;
+    return { f, m, id, progetto, chiamate };
+  }
+  it('L elenco dice dove siamo, quali rami sono occupati e quali stanno solo sul remoto', async () => {
+    const { m, id } = await conRami();
+    const r = await m.invia(new RamiQuery(id));
+    expect(r.ok && r.value.corrente).toBe('main');
+    expect(r.ok && r.value.locali.map((x) => [x.nome, x.occupato !== null])).toEqual([['main', false], ['sconti', true]]);
+    expect(r.ok && r.value.soloRemoti).toEqual(['resi']);
+  });
+  it('Si passa solo a un ramo che esiste; uno solo remoto nasce dal remoto', async () => {
+    const { m, id, chiamate } = await conRami();
+    const no = await m.invia(new CambiaRamoCommand(id, '--force'));
+    expect(!no.ok && no.error.code).toBe('VER_012');
+    expect((await m.invia(new CambiaRamoCommand(id, 'sconti'))).ok).toBe(true);
+    expect((await m.invia(new CambiaRamoCommand(id, 'resi'))).ok).toBe(true);
+    expect(chiamate).toEqual([['C:\\p', 'sconti', false], ['C:\\p', 'resi', true]]);
+  });
+  it('Un worktree parte da un ramo solo remoto anche quando il fetch non riesce, e lo dice', async () => {
+    const { f, m, progetto, chiamate } = await conRami();
+    (f.porte.scrittoreGit as { aggiornaDalRemoto: () => Promise<unknown> }).aggiornaDalRemoto = async () => Result.failure(appError('VER_003', 'k', 'no', 'Unavailable'));
+    const r = await m.invia(new CreaWorktreeCommand(progetto, 'uno', '', 'resi', true, undefined, true));
+    expect(r.ok && r.value.avvisoRemoto?.codice).toBe('worktree.remotoGiaScaricato');
+    expect(chiamate[0]![3]).toBe('origin/resi');
+    const opzione = await m.invia(new CreaWorktreeCommand(progetto, 'due', '', '--detach'));
+    expect(!opzione.ok && opzione.error.code).toBe('VER_006');
   });
 });

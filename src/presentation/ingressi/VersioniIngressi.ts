@@ -5,6 +5,9 @@ import { RimuoviWorktreeCommand } from '../../application/Versioni/Commands/Rimu
 import { CopieDiLavoroQuery } from '../../application/Versioni/Queries/CopieDiLavoro/CopieDiLavoroQuery';
 import { CommitCommand } from '../../application/Versioni/Commands/Commit/CommitCommand';
 import { AggiornaCopiaCommand } from '../../application/Versioni/Commands/AggiornaCopia/AggiornaCopiaCommand';
+import { CambiaRamoCommand } from '../../application/Versioni/Commands/CambiaRamo/CambiaRamoCommand';
+import { ScaricaCommand } from '../../application/Versioni/Commands/Scarica/ScaricaCommand';
+import { RamiQuery } from '../../application/Versioni/Queries/Rami/RamiQuery';
 import { RipristinaFileCommand } from '../../application/Versioni/Commands/RipristinaFile/RipristinaFileCommand';
 import { CronologiaQuery, FileDelCommitQuery } from '../../application/Versioni/Queries/Cronologia/CronologiaQuery';
 import { ModificheSessioneQuery } from '../../application/Versioni/Queries/ModificheSessione/ModificheSessioneQuery';
@@ -27,4 +30,7 @@ export function registraIngressiVersioni(m: Mediator): void {
   ipcMain.handle(Canali.versioniCronologia, async (_e, id: unknown, limite: number, tutti: unknown) => aRispostaIpc(await m.invia(new CronologiaQuery(aBersaglio(id), Number(limite) || 100, tutti === true))));
   ipcMain.handle(Canali.versioniFileCommit, async (_e, id: unknown, hash: string) => aRispostaIpc(await m.invia(new FileDelCommitQuery(aBersaglio(id), String(hash ?? '')))));
   ipcMain.handle(Canali.versioniAggiorna, async (_e, id: unknown) => aRispostaIpc(await m.invia(new AggiornaCopiaCommand(aBersaglio(id)))));
+  ipcMain.handle(Canali.versioniScarica, async (_e, id: unknown) => aRispostaIpc(await m.invia(new ScaricaCommand(aBersaglio(id)))));
+  ipcMain.handle(Canali.versioniRami, async (_e, id: unknown) => aRispostaIpc(await m.invia(new RamiQuery(aBersaglio(id)))));
+  ipcMain.handle(Canali.versioniCambiaRamo, async (_e, id: unknown, ramo: unknown) => aRispostaIpc(await m.invia(new CambiaRamoCommand(aBersaglio(id), String(ramo ?? '')))));
 }

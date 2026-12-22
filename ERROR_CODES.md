@@ -50,6 +50,7 @@ Un codice è stabile e non si riusa mai: se un errore sparisce, il suo numero re
 | VER_009 | Il percorso chiesto esce dalla copia di lavoro (assoluto o con «..»). |
 | VER_010 | La cartella della sessione non è dentro un repository Git. |
 | VER_011 | Il comando di preparazione di un worktree nuovo è uscito con errore o ha superato 10 minuti (il worktree resta). |
+| VER_012 | Il ramo indicato non esiste, né in locale né su «origin». |
 
 ## Harness (HRN)
 

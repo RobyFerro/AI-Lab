@@ -2,7 +2,9 @@
   import type { CopiaDto, ProgettoDto, SessioneDto } from '../../../presentation/contracts/api';
   import Icona from '../Icona.svelte';
   import IconaStato from '../IconaStato.svelte';
-  import { apri, ui } from '../../stato.svelte';
+  import { apri, apriMenuRami, ui } from '../../stato.svelte';
+  import { frecce } from '../../frecce';
+  import { apriMenuContesto, copiaTesto } from '../../menuContesto.svelte';
   import { quando } from '../../formati';
   import { t } from '../../i18n.svelte';
 
@@ -24,6 +26,17 @@
     if (c.avantiBase && c.dietroBase) return t('progetto:worktree.base.avantiIndietro', { count: c.avantiBase, indietro: c.dietroBase, base: c.base });
     if (c.avantiBase) return t('progetto:worktree.base.avanti', { count: c.avantiBase, base: c.base });
     return t('progetto:worktree.base.indietro', { count: c.dietroBase, base: c.base });
+  }
+
+  function menuCopia(e: MouseEvent, c: CopiaDto) {
+    scelta = c.percorso;
+    const riga = e.currentTarget as HTMLElement;
+    apriMenuContesto(e, t('progetto:worktree.menu.etichetta', { nome: c.nome }), [
+      { testo: t('progetto:worktree.nuovaSessioneQui'), esegui: () => (ui.dialogo = { tipo: 'sessione', idProgetto: progetto.id, cartella: c.percorso }) },
+      { testo: t('progetto:worktree.menu.rami'), esegui: () => apriMenuRami(riga, progetto.id, c.percorso) },
+      { testo: t('progetto:worktree.menu.copiaPercorso'), separa: true, esegui: () => copiaTesto(c.percorso) },
+      ...(c.principale ? [] : [{ testo: t('progetto:worktree.rimuovi'), rossa: true, separa: true, esegui: () => (ui.dialogo = { tipo: 'rimuovi-worktree', idProgetto: progetto.id, percorso: c.percorso }) }]),
+    ]);
   }
 
   function attivita(c: CopiaDto): string {
@@ -73,11 +86,11 @@
   <p class="secondario riassunto">{t('progetto:generale.copie', { count: copie.length })} · {affollate.length ? t('progetto:worktree.sessioniAffollate', { count: sessioni.length, stessa: affollate.reduce((n, c) => n + c.sessioni.length, 0) }) : t('progetto:generale.sessioni', { count: sessioni.length })}</p>
   {/if}
 
-  <div class="tabella" role="table" aria-label={t('progetto:worktree.copieDiLavoro')}>
+  <div class="tabella" role="table" aria-label={t('progetto:worktree.copieDiLavoro')} use:frecce={{ voci: 'button.riga', segui: true }}>
     <div class="riga testa" role="row"><span role="columnheader">{t('progetto:worktree.colonne.worktree')}</span><span role="columnheader">{t('progetto:worktree.colonne.ramo')}</span><span role="columnheader">{t('progetto:worktree.colonne.modifiche')}</span><span role="columnheader">{t('progetto:worktree.colonne.sessioni')}</span><span role="columnheader">{t('progetto:worktree.colonne.attivita')}</span></div>
     {#each copie as c (c.percorso)}
       {@const s = somma(c)}
-      <button class="riga" class:sel={selezionata?.percorso === c.percorso} role="row" onclick={() => (scelta = c.percorso)}>
+      <button class="riga" class:sel={selezionata?.percorso === c.percorso} role="row" onclick={() => (scelta = c.percorso)} oncontextmenu={(e) => menuCopia(e, c)}>
         <span role="cell" class="col"><span class="nome"><span class="forte">{c.nome}</span><span class="badge">{ORIGINE[c.origine]}</span></span><span class="mono secondario" title={c.percorso}>{corto(c.percorso)}</span></span>
         <span role="cell" class="col"><span class="mono">{c.ramo}</span><span class="secondario piccolo">{rispettoBase(c)}</span></span>
         <span role="cell" class="col">{#if c.modifiche.length}<span>{t('progetto:worktree.file', { count: c.modifiche.length })}</span><span class="piccolo"><span class="verde">+{s.piu}</span> <span class="rosso">-{s.meno}</span></span>{:else}<span>{t('progetto:worktree.nessuna')}</span>{/if}</span>

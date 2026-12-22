@@ -24,6 +24,7 @@ export class ImpostazioniProgettoHandler implements RequestHandler<ImpostazioniP
       haWorktreeInclude: include !== undefined,
       rami,
       ramiRemoti: rami.filter((r) => remoti.includes(r)),
+      soloRemoti: remoti.filter((r) => !rami.includes(r)),
     });
   }
 }

@@ -117,7 +117,6 @@
     "menu": "Main menu",
     "menuTitolo": "Main menu (Alt)",
     "casa": "Project home (Alt+0)",
-    "copia": "Session working copy and branch: open the project's worktrees (Alt+6)",
     "cerca": "Search sessions and projects",
     "cercaTitolo": "Search sessions and projects (Ctrl+Shift+P)",
     "notifiche": "Notifications",
@@ -151,13 +150,26 @@
     "cerca": "Search",
     "aggiungiProgetto": "Add project…",
     "nuovaSessioneIn": "New session in {{progetto}}…",
-    "nascondiReport": "Hide report",
-    "mostraReport": "Show session report",
+    "nuovoWorktreeIn": "New worktree in {{progetto}}…",
+    "rami": "Git: branches and checkout…",
+    "pull": "Git: update branch (pull)",
+    "fetch": "Git: download remote state (fetch)",
+    "pannello": "Panel: {{nome}}",
+    "progetto": "Project: {{sezione}}",
+    "pannelli": {
+      "albero": "projects and sessions",
+      "commit": "commit",
+      "cronologia": "Git history",
+      "file": "session files",
+      "report": "session report",
+      "sfondo": "background work",
+      "note": "session notes",
+      "margine": "side questions (/btw)",
+      "browser": "session browser"
+    },
     "impostazioni": "AI Lab settings…",
     "scorciatoie": "Keyboard shortcuts",
-    "nessunRisultato": "No results.",
-    "mostraMargine": "Show side questions (/btw)",
-    "nascondiMargine": "Hide side questions"
+    "nessunRisultato": "No results."
   },
   "scorciatoie": {
     "titolo": "Keyboard shortcuts",
@@ -180,7 +192,15 @@
     "git": "Project Git",
     "casaProgetto": "Project home",
     "salva": "Save the file you are editing",
-    "sezioni": "Summary, Harness, Worktree, Activity, Settings"
+    "sezioni": "Summary, Harness, Worktree, Activity, Settings",
+    "elenchi": "Lists (commit, history, worktrees, notes)",
+    "tastiFrecce": "Arrows, Home, End",
+    "frecce": "Move between items",
+    "tastoSpazio": "Space",
+    "spazio": "Include or exclude a file from the commit",
+    "tastiMenu": "Shift+F10",
+    "menuVoce": "Item menu, same as right-click",
+    "commit": "Commit"
   },
   "informazioni": {
     "titolo": "About AI Lab",

@@ -1,5 +1,6 @@
 <script lang="ts">
   import Dialogo from './Dialogo.svelte';
+  import SceltaPartenza, { dalRemoto, leggiPartenza } from './SceltaPartenza.svelte';
   import { caricaCopie, esito, ui } from '../stato.svelte';
   import { t, tPezzi } from '../i18n.svelte';
 
@@ -19,7 +20,7 @@
       dati = r.valore; copiaLocali = r.valore.haWorktreeInclude;
       // Come nel prototipo: se il ramo di base è anche sul remoto, si parte dal suo stato aggiornato.
       const b = r.valore.ramoBase ?? '';
-      partiDa = b && r.valore.ramiRemoti.includes(b) ? REMOTO + b : b;
+      partiDa = b && (r.valore.ramiRemoti.includes(b) || r.valore.soloRemoti.includes(b)) ? dalRemoto(b) : b;
       comando = r.valore.progetto.comandoPreparazione; prepara = comando !== '';
     });
   });
@@ -27,10 +28,8 @@
   let avviso = $state('');
   let creato = '';
   let avvisoRemoto = $state('');
-  // Le voci «aggiornato dal remoto» della tendina hanno questo prefisso nel valore.
-  const REMOTO = 'remoto:';
-  const daRemoto = $derived(partiDa.startsWith(REMOTO));
-  const ramoPartenza = $derived(daRemoto ? partiDa.slice(REMOTO.length) : partiDa);
+  const daRemoto = $derived(leggiPartenza(partiDa).daRemoto);
+  const ramoPartenza = $derived(leggiPartenza(partiDa).ramo);
   const slug = $derived(nome.trim().toLowerCase().replace(/\s+/g, '-'));
   const chiudi = () => (ui.dialogo = null);
   /** Il testo di una chiave diviso nei suoi segnaposti, per dare a questi un markup proprio: l'ordine delle parole resta quello del catalogo. */
@@ -58,11 +57,7 @@
       <label for="wt-ramo">{t('git:worktree.ramo')}</label>
       <input id="wt-ramo" class="mono" bind:value={ramo} placeholder={slug ? 'ade/' + slug : t('git:worktree.ramoSegnaposto')} />
       <label for="wt-base">{t('git:worktree.partiDa')}</label>
-      <select id="wt-base" bind:value={partiDa}>
-        <!-- Come nel prototipo, la voce «aggiornato dal remoto» c'è solo per il ramo di base. -->
-        {#if base && dati?.ramiRemoti.includes(base)}<option value={REMOTO + base}>{t('git:worktree.dalRemoto', { ramo: base })}</option>{/if}
-        {#each dati?.rami ?? [] as r (r)}<option value={r}>{r === base ? (dati?.ramiRemoti.includes(r) ? t('git:worktree.ramoBaseLocale', { ramo: r }) : t('git:worktree.ramoBase', { ramo: r })) : r}</option>{/each}
-      </select>
+      <SceltaPartenza id="wt-base" {dati} bind:valore={partiDa} />
       <span class="etichetta">{t('git:worktree.cartella')}</span>
       <span class="mono secondario">{progetto && slug ? `${progetto.cartella}.worktrees\\${slug}` : '—'}</span>
     </div>
@@ -98,7 +93,7 @@
   .errore { color: var(--red); margin: 0; }
   .azioni { display: flex; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 8px; }
   .attesa { margin-right: auto; font-size: 12px; }
-  .avviso { padding: 8px 12px; border-radius: 6px; background: #3d3426; }
+  .avviso { padding: 8px 12px; border-radius: 6px; background: var(--fondo-avviso); }
   .avviso p { margin: 0 0 6px; }
   .avviso pre { margin: 0; white-space: pre-wrap; font: 12px/18px var(--mono); max-height: 140px; overflow: auto; }
 </style>

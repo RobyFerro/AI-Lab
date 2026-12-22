@@ -51,5 +51,5 @@
   .errore p { margin: 0 0 4px; }
   .azioni { display: flex; justify-content: flex-end; gap: 8px; }
   .pericolo { border-color: var(--red); color: var(--red); background: transparent; }
-  .pericolo:hover { background: rgba(242, 123, 130, .1); }
+  .pericolo:hover { background: color-mix(in srgb, var(--red) 10%, transparent); }
 </style>

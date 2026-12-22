@@ -71,7 +71,7 @@ In a terminal tab AI Lab starts the agent inside a pseudo-terminal (node-pty and
 - **Notes per session.** A Markdown notes panel in the right bar, kept in AI Lab’s data, outside the project and Git.
 - **Pick up where you left off.** Closing AI Lab ends the processes; reopening it brings back the tabs and restarts the sessions that were running, and Claude Code resumes each conversation with `--resume`.
 - **Session report.** Input and output tokens, cache, context window in use, tokens per turn, last actions and subagents, updated while the agent works. See [Report](#report).
-- **Files and commits per session.** The files this session changed, line-by-line diffs, a built-in editor, commit and push, pull, restore, and history with the branch graph. See [Files and Git](#files-and-git).
+- **Files and commits per session.** The files this session changed, line-by-line diffs, a built-in editor, commit and push, branch switching, fetch, pull, restore, and history with the branch graph. See [Files and Git](#files-and-git).
 - **A home for each project.** Summary, harness, Git, worktrees, activity and settings, always in the context of that repository. See [Project home](#project-home).
 - **One worktree per task.** Create a working copy on its own branch and open a session in it in a few clicks, so two agents on the same project do not step on each other. See [Worktrees](#worktrees).
 - **A browser the agent can drive.** A browser pane next to the terminal, given to Claude Code as an MCP server, to try a page while it writes it. See [Browser](#browser).
@@ -123,7 +123,7 @@ For each Claude Code session AI Lab reads the `.jsonl` files in `~/.claude/proje
 
 <p align="center"><img src=".github/readme/file-git.jpg" alt="A file open in diff view, the Commit panel on the right and the Git history at the bottom." width="720"></p>
 
-The Commit panel separates **This session** from the **Whole folder**. A session's changes are the files Claude Code touched with `Write`, `Edit`, `MultiEdit` or `NotebookEdit`. You can view each file as a diff, edit it, commit (also with push, or amending the last commit), pull and restore files. The history shows the branch graph and can be filtered to the commits made by the session.
+The Commit panel separates **This session** from the **Whole folder**. A session's changes are the files Claude Code touched with `Write`, `Edit`, `MultiEdit` or `NotebookEdit`. You can view each file as a diff, edit it, commit (also with push, or amending the last commit), fetch, pull (fast-forward only) and restore files. The branch menu, in the title bar and in the Commit panel, searches local and remote branches, checks one out, starts a session from it, fetches and pulls; uncommitted changes come along, and Git refuses the switch if it would overwrite them. A session that gets its own worktree can start from any local or remote branch. The history shows the branch graph and can be filtered to the commits made by the session. The lists of changed files, commits, worktrees and notes work with the arrow keys and have a context menu (right-click or `Shift+F10`); `Space` includes a file in the commit or leaves it out. `Ctrl+Shift+P` finds sessions, panels, project sections and Git commands.
 
 ## Project home
 
@@ -166,9 +166,9 @@ The interface is available in English and Italian. By default it follows the Win
 - **Its own data** in `%APPDATA%\ade`: projects, sessions, preferences (SQLite), session notes as `.md` files, and the extensions you install with their data.
 - **Per-session files** in `%TEMP%\ade`: the hook settings and MCP configuration passed to Claude Code.
 - **Claude Code's logs**, read only, for the report and the chat history.
-- **Your repositories**, through Git when you create a worktree, commit, pull, push or restore a file. In a chat AI Lab also reads the file Claude Code asks to change, to show the change with its line numbers, and the output file Claude Code writes for a background command.
+- **Your repositories**, through Git when you create a worktree, commit, switch branch, fetch, pull, push or restore a file. In a chat AI Lab also reads the file Claude Code asks to change, to show the change with its line numbers, and the output file Claude Code writes for a background command.
 
-AI Lab has no server, no account and no telemetry. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you pull or push, from the pages opened in the browser pane, from the update check, which asks GitHub for the latest release of this repository, and from the extensions you turn on.
+AI Lab has no server, no account and no telemetry. It listens only on this machine, on named pipes and on a loopback port with a per-session token, for the hooks and the browser tools of its own sessions. Network traffic comes from the agents you run, from Git when you fetch, pull or push, from the pages opened in the browser pane, from the update check, which asks GitHub for the latest release of this repository, and from the extensions you turn on.
 
 ## FAQ
 
@@ -199,5 +199,7 @@ An Electron app with a Svelte 5 interface; terminals use xterm.js and node-pty, 
 ## License
 
 GPL-3.0-or-later. See [LICENSE](LICENSE). © 2026 Roberto Ferro.
+
+The bundled fonts, Inter and JetBrains Mono, are licensed under the SIL Open Font License 1.1 ([`src/renderer/caratteri`](src/renderer/caratteri)).
 
 AI Lab is an independent project. Claude Code is a product of Anthropic, Codex of OpenAI.

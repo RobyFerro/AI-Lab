@@ -145,7 +145,7 @@
   .scheda.attesa { border-color: var(--orange); }
   .intesta { display: flex; align-items: center; gap: 8px; }
   .sotto { margin: -4px 0 0; }
-  .anteprima { margin: 0; height: 66px; padding: 8px 10px; border-radius: 6px; background: var(--bg); font: 12px/18px var(--mono); color: #c9ccd2; overflow: hidden; white-space: pre; text-overflow: ellipsis; }
+  .anteprima { margin: 0; height: 66px; padding: 8px 10px; border-radius: 6px; background: var(--bg); font: 12px/18px var(--mono); color: var(--text); overflow: hidden; white-space: pre; text-overflow: ellipsis; }
   .piede { display: flex; align-items: center; gap: 8px; white-space: pre; }
   .spazio { flex: 1; }
   .tronca { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

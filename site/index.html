@@ -54,7 +54,7 @@
     <p class="nota" data-versione>For 64-bit Windows. Free and open source.</p>
   </div>
   <figure class="finestra">
-    <img src="img/hero.jpg" width="1760" height="1100" fetchpriority="high"
+    <img src="img/hero.jpg" width="1760" height="1101" fetchpriority="high"
          alt="The AI Lab window. On the left, the project tree with its worktrees and sessions, each with its state. In the centre, a Claude Code chat with the diff of an edit, a new test and a request for permission to run npm test.">
   </figure>
 </section>
@@ -167,17 +167,31 @@
     <h2>Read it before you commit&nbsp;it.</h2>
     <p class="sommario">AI Lab knows which files each session changed. Read the diff, fix a line in the editor, then commit and push.</p>
     <figure class="quadro">
-      <img src="img/commit.webp" width="2200" height="1357" loading="lazy"
+      <img src="img/commit.webp" width="2200" height="1292" loading="lazy"
            alt="The diff of cart.ts, the Git history with its branch graph and the Commit panel, with the two files changed by the session selected and a commit message ready.">
     </figure>
+    <div class="terna">
+      <div>
+        <h3>Branches in the title bar</h3>
+        <p>Search local and remote branches, check one out, fetch and pull. Uncommitted changes come along, and Git refuses a switch that would overwrite them.</p>
+      </div>
+      <div>
+        <h3>Start from any branch</h3>
+        <p>A session that gets its own worktree can start from any branch, local or remote.</p>
+      </div>
+      <div>
+        <h3>History by session</h3>
+        <p>The branch graph can show only the commits a session made.</p>
+      </div>
+    </div>
     <article class="opera opera-report">
       <div class="opera-testo">
         <h3>What it took</h3>
         <p>A report for each Claude Code session: tokens in and out, cache, how full the context window is, tokens per turn and the latest actions. For a session running in the chat, from the end of its first turn, also what it would cost at API rates, model by model.</p>
       </div>
       <div class="opera-figura">
-        <img src="img/report.webp" width="611" height="1246" loading="lazy"
-             alt="The Report panel of a session: tokens in and out, cache reads and writes, an equivalent cost of $1.36 split by model, 45% of the context window in use and tokens per turn.">
+        <img src="img/report.webp" width="611" height="1228" loading="lazy"
+             alt="The Report panel of a session: tokens in and out, cache reads and writes, an equivalent cost of $1.19 split by model, 41% of the context window in use and tokens per turn.">
       </div>
     </article>
   </div>
@@ -248,14 +262,14 @@
           <li>Its own data in <code>%APPDATA%\ade</code>: projects, sessions, preferences, session notes and the extensions you install.</li>
           <li>Per-session files in <code>%TEMP%\ade</code>: the hook settings and MCP configuration passed to Claude Code.</li>
           <li>Claude Code’s logs, read only, for the report and the chat history.</li>
-          <li>Your repositories, through Git, when you create a worktree, commit, pull, push or restore a file.</li>
+          <li>Your repositories, through Git, when you create a worktree, commit, switch branch, fetch, pull, push or restore a file, and directly when you save a file in the editor or write a project note.</li>
         </ul>
       </div>
       <div>
         <h3>Where network traffic comes from</h3>
         <ul class="elenco">
           <li>The agents you run.</li>
-          <li>Git, when you pull or push.</li>
+          <li>Git, when you fetch, pull or push.</li>
           <li>The pages opened in the browser pane.</li>
           <li>The update check, which asks GitHub for the latest release.</li>
           <li>The extensions you turn on.</li>

@@ -42,6 +42,8 @@ h1 { margin: 0; max-width: 6.6em; font-size: clamp(3rem, 1rem + 7.4vw, 8rem); li
 /* Un momento della giornata: titolo grande, una schermata, tre fatti. */
 .atto h2 { margin-inline: 0; max-width: 12em; text-align: left; font-size: clamp(2.6rem, 1.2rem + 5vw, 5.6rem); line-height: 1; }
 .atto .sommario { margin-inline: 0; max-width: 32em; text-align: left; }
+picture { display: contents; }
+.finestra .dettaglio { display: none; }
 .quadro { margin: clamp(44px, 5vw, 76px) 0 0; }
 .quadro img { width: 100%; border-radius: 14px; box-shadow: 0 50px 90px -46px rgba(23,19,63,.55); }
 .atto .terna { margin-top: clamp(44px, 4.6vw, 68px); }
@@ -82,11 +84,14 @@ h1 { margin: 0; max-width: 6.6em; font-size: clamp(3rem, 1rem + 7.4vw, 8rem); li
   .stati-opera .stato svg { display: block; float: left; margin: 0 16px 24px 0; }
   .stati-opera .stato p { margin: 4px 0 0 48px; }
   .opera, .opera-largo { grid-template-columns: minmax(0, 1fr); }
-  .quadro { overflow: hidden; margin-right: -20px; border-radius: 10px 0 0 10px; }
-  .quadro img { width: 190%; max-width: none; border-radius: 0; }
-  /* Sul telefono conta la pagina con la richiesta di consenso, che sta a destra. */
-  #browser .quadro { margin: 44px -20px 0; border-radius: 0; }
-  #browser .quadro img { margin-left: -90%; }
+  /* Sul telefono la finestra si vede intera; sopra, e nelle altre sezioni, un dettaglio ingrandito che si legge. */
+  .finestra { width: calc(100% - 40px); margin-inline: auto; }
+  .finestra .dettaglio { display: block; position: relative; width: 88%; margin: -22% -8px 0 auto; border-radius: 9px; box-shadow: 0 0 0 5px #fff, 0 26px 50px -14px rgba(23,19,63,.6); }
+  .quadro img { border-radius: 12px; }
+  .opera-figura picture img { border-radius: 12px; }
+  #commit-foto img { width: 86%; margin-inline: auto; }
+  #browser .quadro { margin: 44px -20px 0; }
+  #browser .quadro img { border-radius: 0; }
   .anello { width: 128%; margin-left: -14%; }
   .anello .sommario { max-width: 15.5em; margin-top: 14px; }
 }

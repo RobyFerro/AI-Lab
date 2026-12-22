@@ -10,7 +10,7 @@
    * Una scelta a comparsa della chat (modalità, modello, effort): il tasto dice cosa c'è ora, l'elenco si apre sopra di lui.
    * Con la tastiera: Invio o freccia per aprire, frecce per muoversi, Invio per scegliere, Esc per lasciare com'è.
    */
-  let { etichetta, valore, opzioni, scegli, nota = '', children }: {
+  let { etichetta, valore, opzioni, scegli, nota = '', aDestra = false, children }: {
     /** Che cosa si sceglie: lo dice a chi non vede e a chi ci passa sopra. */
     etichetta: string;
     valore: string;
@@ -18,6 +18,8 @@
     scegli: (valore: string) => void;
     /** Una riga in fondo all'elenco: fin dove vale la scelta. */
     nota?: string;
+    /** L'elenco si allinea al bordo destro del tasto: per i tasti che stanno a destra. */
+    aDestra?: boolean;
     children: Snippet;
   } = $props();
 
@@ -76,7 +78,7 @@
   </button>
   {#if aperto}
     <!-- data-in-posto: l'elenco resta nella colonna della chat, non passa sotto il pannello del browser. -->
-    <div class="elenco" data-in-posto role="listbox" tabindex="-1" aria-label={etichetta} aria-activedescendant="{uid}-{attiva}" bind:this={elenco} onkeydown={tasti}>
+    <div class="elenco" class:destra={aDestra} data-in-posto role="listbox" tabindex="-1" aria-label={etichetta} aria-activedescendant="{uid}-{attiva}" bind:this={elenco} onkeydown={tasti}>
       {#each opzioni as o, i (o.valore)}
         {#if o.separa && i > 0}<div class="linea" role="separator"></div>{/if}
         <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -102,6 +104,7 @@
   @media (prefers-reduced-motion: reduce) { .verso { transition: none; } }
 
   .elenco { position: absolute; left: 0; bottom: calc(100% + 6px); z-index: 6; width: max-content; min-width: 200px; max-width: min(380px, 80vw); max-height: min(340px, 50vh); overflow: auto; padding: 4px; border: 1px solid var(--ctl); border-radius: 8px; background: var(--panel); box-shadow: var(--ombra); color: var(--text); font-size: 13px; line-height: 18px; white-space: normal; outline: none; }
+  .elenco.destra { left: auto; right: 0; }
   .voce { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 4px; padding: 5px 10px 5px 6px; border-radius: 4px; cursor: pointer; }
   .voce.attiva { background: var(--sel); }
   .linea { height: 1px; margin: 4px 0; background: var(--line); }

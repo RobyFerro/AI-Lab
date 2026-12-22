@@ -10,6 +10,7 @@
   import ComandiSfondoChat from './ComandiSfondoChat.svelte';
   import ServerMcpChat from './ServerMcpChat.svelte';
   import SceltaChat from './SceltaChat.svelte';
+  import BarraChat from './BarraChat.svelte';
 
   /**
    * Dove si scrive a Claude. Oltre al testo: le immagini allegate (trascinate, incollate o scelte), i file citati con «@percorso»,
@@ -248,6 +249,7 @@
           <span class="punto" aria-hidden="true"></span><span class="tronca">{t('chat:sfondo.quanti', { count: comandiSfondo.length })}</span>
         </button>
       {/if}
+      <BarraChat {sessione} {info} />
       {#if occupato || inSfondo > 0}<button class="tondo" aria-label={t('chat:ferma')} title={occupato ? t('chat:fermaAiuto') : t('chat:fermaSfondoAiuto')} onclick={ferma}><Icona nome="ferma" dim={14} /></button>{/if}
       <button class="tondo invia" aria-label={t('chat:invia')} title={t('chat:inviaAiuto')} disabled={!siPuoInviare} onclick={() => void invia()}><Icona nome="invia" dim={15} /></button>
     </div>
@@ -258,11 +260,11 @@
   /* Colonne a minmax(0, 1fr): con la chat stretta (browser aperto accanto) il riquadro si restringe invece di uscire dalla colonna. */
   .scrittura { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; min-width: 0; }
   .compositore { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; padding: 10px 8px 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
-  .compositore:focus-within { border-color: var(--claude); }
+  .compositore:focus-within { border-color: var(--ctl); }
   .compositore.trascinando { border-style: dashed; border-color: var(--claude); background: color-mix(in srgb, var(--claude) 7%, var(--panel)); }
-  textarea { min-height: 22px; max-height: 240px; padding: 2px 6px 2px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--text); font: 13px/1.5 var(--ui); }
+  textarea { min-height: 22px; max-height: 240px; padding: 2px 6px 2px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--text); font: 14px/1.5 var(--ui); }
   textarea::placeholder { color: var(--text2); }
-  .riga { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
+  .riga { display: flex; align-items: center; gap: 6px; min-width: 0; min-height: 28px; }
   .modalita { display: inline-flex; flex: 0 1 auto; min-width: 0; font-size: 12px; }
   .tronca { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   .spazio { flex: 1; }

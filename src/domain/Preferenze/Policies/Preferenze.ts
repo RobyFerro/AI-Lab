@@ -64,13 +64,17 @@ export interface AspettoChat {
   readonly dimensione: number;
   /** La larghezza massima della colonna della conversazione, in pixel. */
   readonly larghezza: number;
+  /** essenziale: i passaggi di Claude raccolti in una riga; dettagliata: uno per uno, con comandi e modifiche in chiaro. */
+  readonly vista: VistaChat;
 }
+export const VISTE_CHAT = ['essenziale', 'dettagliata'] as const;
+export type VistaChat = (typeof VISTE_CHAT)[number];
 export const REGOLE_CHAT = {
   dimensione: { tipo: 'numero', min: 80, max: 150, passo: 5, predefinito: 100, unita: '%' },
   larghezza: { tipo: 'numero', min: 600, max: 1600, passo: 20, predefinito: 780, unita: 'px' },
 } as const satisfies Record<'dimensione' | 'larghezza', Numerica>;
 type ChiaveRegolaChat = keyof typeof REGOLE_CHAT;
-const CHIAVI_CHAT = ['carattere', 'carattereCodice', 'dimensione', 'larghezza'] as const satisfies readonly (keyof AspettoChat)[];
+const CHIAVI_CHAT = ['carattere', 'carattereCodice', 'dimensione', 'larghezza', 'vista'] as const satisfies readonly (keyof AspettoChat)[];
 const CHIAVI_TERMINALE = ['carattere', ...(Object.keys(REGOLE_TERMINALE) as ChiaveRegola[])] as const;
 
 export type ChiavePreferenza = `percorso.${AgenteConPercorso}` | 'notifiche' | 'lingua' | 'claude.interfaccia' | `terminale.${keyof Terminale}` | `chat.${keyof AspettoChat}`;
@@ -130,6 +134,7 @@ export function validaPreferenza(chiave: ChiavePreferenza, grezzo: string): Vali
   if (chiave === 'claude.interfaccia') return valore === '' || (INTERFACCE_CLAUDE as readonly string[]).includes(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('scelta', `uno fra: ${INTERFACCE_CLAUDE.join(', ')}.`, { valori: INTERFACCE_CLAUDE.join(', ') }) };
   if (valore === '') return { ok: true, valore };
   if (chiave === 'chat.carattere' || chiave === 'chat.carattereCodice') return CARATTERE.test(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('carattere', 'nomi di carattere separati da virgole, senza virgolette.') };
+  if (chiave === 'chat.vista') return validaRegola({ tipo: 'scelta', valori: VISTE_CHAT, predefinito: 'essenziale' }, valore);
   if (chiave === 'chat.dimensione' || chiave === 'chat.larghezza') return validaRegola(REGOLE_CHAT[chiave.slice('chat.'.length) as ChiaveRegolaChat], valore);
   if (chiave === 'terminale.carattere') return CARATTERE.test(valore) ? { ok: true, valore } : { ok: false, motivo: testoCodificato('carattere', 'nomi di carattere separati da virgole, senza virgolette.') };
   const r = REGOLE_TERMINALE[chiave.slice('terminale.'.length) as ChiaveRegola];
@@ -159,7 +164,7 @@ export function preferenzeDa(salvate: Readonly<Record<string, string>>): Prefere
     lingua: eSceltaLingua(salvate['lingua'] ?? '') ? (salvate['lingua'] as SceltaLingua) : 'sistema',
     interfacciaClaude: salvate['claude.interfaccia'] === 'terminale' ? 'terminale' : 'chat',
     terminale: { carattere: salvate['terminale.carattere'] ?? '', ...t },
-    chat: { carattere: salvate['chat.carattere'] ?? '', carattereCodice: salvate['chat.carattereCodice'] ?? '', dimensione: numeroChat(salvate, 'dimensione'), larghezza: numeroChat(salvate, 'larghezza') },
+    chat: { carattere: salvate['chat.carattere'] ?? '', carattereCodice: salvate['chat.carattereCodice'] ?? '', dimensione: numeroChat(salvate, 'dimensione'), larghezza: numeroChat(salvate, 'larghezza'), vista: salvate['chat.vista'] === 'dettagliata' ? 'dettagliata' : 'essenziale' },
   };
 }
 

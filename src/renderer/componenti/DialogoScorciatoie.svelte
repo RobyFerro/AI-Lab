@@ -7,6 +7,7 @@
     [t('app:scorciatoie.generali'), [['Ctrl+Shift+P', t('app:scorciatoie.cerca')], ['Ctrl+Shift+O', t('app:scorciatoie.aggiungiProgetto')], ['Ctrl+Shift+N', t('app:scorciatoie.nuovaSessione')], ['Ctrl+Shift+A', t('app:scorciatoie.vaiAttesa')], ['Ctrl+Alt+S', t('app:scorciatoie.impostazioni')], ['Alt', t('app:scorciatoie.menu')]]],
     [t('app:scorciatoie.pannelli'), [[t('app:scorciatoie.tastiPannello'), t('app:scorciatoie.pannello')], ['Alt+1', t('app:scorciatoie.progetti')], ['Alt+2', t('app:scorciatoie.fileSessione')], ['Alt+4', t('app:scorciatoie.report')], ['Ctrl+K', t('app:scorciatoie.commit')], ['Alt+9', t('app:scorciatoie.cronologia')], ['Alt+3', t('app:scorciatoie.git')], ['Alt+0', t('app:scorciatoie.casaProgetto')]]],
     [t('app:scorciatoie.elenchi'), [[t('app:scorciatoie.tastiFrecce'), t('app:scorciatoie.frecce')], [t('app:scorciatoie.tastoSpazio'), t('app:scorciatoie.spazio')], [t('app:scorciatoie.tastiMenu'), t('app:scorciatoie.menuVoce')]]],
+    [t('app:scorciatoie.chat'), [['Ctrl+O', t('app:scorciatoie.vistaChat')], ['Esc', t('app:scorciatoie.fermaChat')]]],
     [t('app:scorciatoie.file'), [['Ctrl+S', t('app:scorciatoie.salva')]]],
     [t('app:scorciatoie.casa'), [['Alt+5 … Alt+8', t('app:scorciatoie.sezioni')]]],
   ]);

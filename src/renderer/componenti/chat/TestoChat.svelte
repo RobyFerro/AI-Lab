@@ -72,7 +72,7 @@
 <div class="md" bind:this={corpo} onclick={clic}>{@html html}</div>
 
 <style>
-  .md { font-size: 13px; line-height: 1.6; color: var(--text); overflow-wrap: anywhere; user-select: text; }
+  .md { font-size: var(--chat-testo, 13px); line-height: 1.65; color: var(--text); overflow-wrap: anywhere; user-select: text; }
   .md > :global(:first-child) { margin-top: 0; }
   .md > :global(:last-child) { margin-bottom: 0; }
   .md :global(h1), .md :global(h2), .md :global(h3), .md :global(h4) { font-size: 1.05em; margin: 1em 0 .4em; }

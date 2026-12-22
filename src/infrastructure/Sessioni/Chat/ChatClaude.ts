@@ -954,6 +954,7 @@ export class ChatClaude implements IChat {
     if (m['type'] === 'result') {
       const riuscito = m['subtype'] === 'success' && m['is_error'] !== true;
       if (!riuscito && !c.fermata) c.trascrizione.avviso('errore', motivoErrore(m));
+      c.trascrizione.fineTurno(numero(m['duration_ms']) ?? 0);
       // Un turno partito da solo (la fine di un lavoro in background) non risponde a un messaggio mandato da qui.
       if (oggetto(m['origin'])['kind'] === 'task-notification' || (c.turni === 0 && c.daSolo)) c.daSolo = false;
       else c.turni = Math.max(0, c.turni - 1);

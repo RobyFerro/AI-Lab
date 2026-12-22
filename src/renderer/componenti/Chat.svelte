@@ -1,14 +1,20 @@
 <script lang="ts">
   import { onMount, setContext, tick, untrack } from 'svelte';
   import { ASPETTO_CHAT_PREDEFINITO, type ComandoSfondoChatDto, type DettaglioWorkflowChatDto, type InfoChatDto, type RifAgenteChatDto, type RispostaChatDto, type SessioneDto, type VoceChatDto } from '../../presentation/contracts/api';
-  import { aggiornaSessione, esito, eViva, impostaPreferenza, infoChat, richiestaWorkflow, SESSIONE_CHAT, togliSessione, ui, workflowChat } from '../stato.svelte';
+  import { aggiornaSessione, esito, eViva, impostaPreferenza, infoChat, pannelloSessione, richiestaWorkflow, SESSIONE_CHAT, togliSessione, ui, workflowChat } from '../stato.svelte';
   import { t } from '../i18n.svelte';
   import Icona from './Icona.svelte';
-  import BarraChat from './chat/BarraChat.svelte';
+  import CimaChat from './chat/CimaChat.svelte';
+  import StatoChat from './chat/StatoChat.svelte';
   import Compositore from './chat/Compositore.svelte';
   import RichiestaChat from './chat/RichiestaChat.svelte';
   import TestoChat from './chat/TestoChat.svelte';
   import VoceChat from './chat/VoceChat.svelte';
+  import LavoroChat from './chat/LavoroChat.svelte';
+  import ModificheTurnoChat from './chat/ModificheTurnoChat.svelte';
+  import IndiceChat from './chat/IndiceChat.svelte';
+  import NastriChat from './chat/NastriChat.svelte';
+  import { turniDa, type FileToccato } from '../chatTurni';
   import DettaglioWorkflow from './chat/DettaglioWorkflow.svelte';
 
   // La sessione Claude Code in chat: la stessa conversazione del terminale, disegnata da AI Lab.
@@ -97,6 +103,42 @@
     return [...lista, { tipo: 'assistente', id: 'a-riportato', testo: riportato, inCorso: false }];
   });
 
+  const essenziale = $derived(aspetto.vista !== 'dettagliata');
+  const turni = $derived(turniDa(inFila, essenziale));
+  let altoPiede = $state(0);
+  const progetto = $derived(ui.progetti.find((p) => p.id === sessione.idProgetto));
+  const piatto = (p: string) => p.replace(/\\/g, '/');
+  /** Un percorso detto dalla cartella della sessione in giù. */
+  function breve(p: string): string {
+    const base = piatto(sessione.cartella).replace(/\/+$/, '') + '/';
+    return piatto(p).toLowerCase().startsWith(base.toLowerCase()) ? piatto(p).slice(base.length) : p;
+  }
+  function durata(ms: number): string {
+    const s = Math.max(1, Math.round(ms / 1000));
+    return s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : Math.floor(s / 3600) + ' h ' + Math.floor((s % 3600) / 60) + ' min';
+  }
+  /** Porta al pannello Commit di questa sessione; con dei file, li trova già scelti (e solo quelli). */
+  function vaiAlCommit(file?: readonly FileToccato[]) {
+    ui.attiva = sessione.id;
+    ui.daCommettere = file ? { idSessione: sessione.id, file: file.map((f) => f.file) } : null;
+    if (ui.destro !== 'commit') pannelloSessione('commit');
+  }
+
+  // L'indice delle richieste sta nel margine: se la colonna lo riempie, non c'è posto e non si mostra.
+  let larga = $state(0);
+  let turnoVisto = $state('');
+  const richieste = $derived(turni.filter((x) => x.richiesta).map((x) => ({ id: x.id, testo: x.richiesta })));
+  const conIndice = $derived(!cima && richieste.length > 1 && larga >= Math.min(aspetto.larghezza, larga) + 110);
+  function segnaTurno() {
+    if (!elenco || !conIndice) return;
+    const soglia = elenco.getBoundingClientRect().top + elenco.clientHeight / 3;
+    let id = '';
+    for (const x of elenco.querySelectorAll<HTMLElement>('[data-turno]')) { if (id && x.getBoundingClientRect().top > soglia) break; id = x.dataset['turno'] ?? ''; }
+    turnoVisto = id;
+  }
+  $effect(() => { void conIndice; void richieste.length; queueMicrotask(segnaTurno); });
+  function vaiAlTurno(id: string) { elenco?.querySelector('[data-turno="' + CSS.escape(id) + '"]')?.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
+
   // Da quanto Claude lavora: lo dice lo stato della sessione, così il conto regge anche se la scheda si riapre.
   let adesso = $state(Date.now());
   $effect(() => {
@@ -122,6 +164,7 @@
   }
   function suScorri() {
     if (elenco) inFondo = elenco.scrollHeight - elenco.scrollTop - elenco.clientHeight < 40;
+    segnaTurno();
   }
   function mettiInfo(i: InfoChatDto | null) {
     info = i;
@@ -235,6 +278,8 @@
   }
 
   function tastiArea(e: KeyboardEvent) {
+    // Come in Claude Code: Ctrl+O mostra o raccoglie i passaggi.
+    if (e.ctrlKey && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'o') { e.preventDefault(); void impostaPreferenza('chat.vista', essenziale ? 'dettagliata' : 'essenziale'); return; }
     if (e.key !== 'Escape') return;
     // Dentro un agente Esc torna indietro; nella conversazione ferma il turno (i lavori in background si fermano col tasto, non per sbaglio).
     if (dentro.length) { e.preventDefault(); void esci(); }
@@ -309,6 +354,8 @@
 <!-- Il fuoco resta nell'area anche con un clic sulla conversazione: così Esc funziona senza dover prima scegliere un comando. -->
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions, a11y_no_noninteractive_tabindex -->
 <div class="area" class:nascosta={!visibile} style:--ui={aspetto.carattere ? aspetto.carattere + ', var(--ui-base)' : undefined} style:--mono={aspetto.carattereCodice ? aspetto.carattereCodice + ', var(--mono-base)' : undefined} style:--chat-zoom={aspetto.dimensione / 100} style:--chat-larghezza="{aspetto.larghezza}px" tabindex="-1" role="region" aria-label={t('chat:etichetta', { nome: sessione.nome })} onkeydown={tastiArea} ondragover={sopra} ondragleave={() => (trascinando = false)} ondrop={rilascia}>
+  {#if !cima && !turni.length}<NastriChat {visibile} sotto={Math.max(0, altoPiede - 24)} />{/if}
+  {#if !cima}<CimaChat {sessione} {essenziale} {visibile} {occupato} commit={() => vaiAlCommit()} />{/if}
   {#if cima}
     <div class="fascia">
       <nav class="percorso" aria-label={t('chat:dentro.percorso')}>
@@ -333,20 +380,41 @@
       {/if}
     </div>
   {/if}
-  <div class="elenco" bind:this={elenco} onscroll={suScorri} aria-busy={cima ? inCorsoCima : occupato}>
+  {#if conIndice}<IndiceChat {richieste} corrente={turnoVisto} vai={vaiAlTurno} />{/if}
+  <div class="elenco" bind:clientWidth={larga} bind:this={elenco} onscroll={suScorri} aria-busy={cima ? inCorsoCima : occupato}>
     <div class="colonna">
       {#if cima?.panoramica}
         <DettaglioWorkflow idStrumento={cima.rif.idStrumento} attivita={lancio} dettaglio={cima.dettaglio ?? null} caricato={cima.caricato} apri={entra} />
       {/if}
-      {#each inFila as v (v.id)}
-        <VoceChat voce={v} cartella={sessione.cartella} apri={entra} apriWorkflow={(id, corsa, nome) => entra({ idStrumento: id, idAgente: '', idCorsa: corsa }, nome, '')} breve={!!cima} sospeso={sospesi.has(v.id)} uscitaSfondo={cima ? undefined : (id) => window.ade.chat.uscitaComando(sessione.id, id)} />
+      {#snippet unaVoce(v: VoceChatDto)}
+        <VoceChat voce={v} cartella={sessione.cartella} apri={entra} apriWorkflow={(id, corsa, nome) => entra({ idStrumento: id, idAgente: '', idCorsa: corsa }, nome, '')} {essenziale} breve={!!cima} sospeso={sospesi.has(v.id)} uscitaSfondo={cima ? undefined : (id) => window.ade.chat.uscitaComando(sessione.id, id)} />
+      {/snippet}
+      {#each turni as x, i (x.id)}
+        <div class="turno" data-turno={x.id}>
+          {#each x.blocchi as b (b.id)}
+            {#if b.tipo === 'lavoro'}<LavoroChat lavoro={b} passo={unaVoce} {breve} />{:else}{@render unaVoce(b.voce)}{/if}
+          {/each}
+          <!-- A turno finito, non mentre Claude lavora ancora: cosa ha cambiato e quanto ci ha messo. -->
+          {#if !cima && essenziale && !(occupato && i === turni.length - 1)}
+            {#if x.file.length}<ModificheTurnoChat file={x.file} {breve} commit={() => vaiAlCommit(x.file)} />{/if}
+            {#if x.durataMs >= 1000}<p class="fine-turno">{durata(x.durataMs)}</p>{/if}
+          {/if}
+        </div>
       {:else}
         {#if cima}
           {#if cima.panoramica}<!-- la pagina del workflow sta sopra -->
           {:else if !cima.caricato}<p class="nota secondario">{t('chat:dentro.carico')}</p>
           {:else if riportato}<p class="nota secondario">{t('chat:dentro.nonDisponibili')}</p><div class="riportato"><TestoChat testo={riportato} /></div>
           {:else if !inCorsoCima}<p class="nota secondario">{t('chat:dentro.vuoto')}</p>{/if}
-        {:else if viva}<div class="vuota"><span class="marchio" aria-hidden="true">✻</span><p class="secondario">{t('chat:vuota')}</p></div>{/if}
+        {:else if viva}
+          <div class="vuota">
+            <span class="marchio" aria-hidden="true">✻</span>
+            <h2>{progetto ? t('chat:nuova.titolo', { nome: progetto.nome }) : t('chat:vuota')}</h2>
+            <div class="spunti">
+              {#each ['spiega', 'rivedi'] as k (k)}<button class="btn" onclick={() => { testo = t('chat:nuova.' + k + 'Testo'); compositore?.fuoco(); }}>{t('chat:nuova.' + k)}</button>{/each}
+            </div>
+          </div>
+        {/if}
       {/each}
       {#if cima}
         {#if inCorsoCima && cima.caricato && !cima.panoramica}<div class="lavora"><span class="marchio gira" aria-hidden="true">✻</span><span role="status">{t('chat:dentro.lavora')}</span></div>{/if}
@@ -358,7 +426,7 @@
     </div>
   </div>
 
-  <div class="piede">
+  <div class="piede" bind:clientHeight={altoPiede}>
     <div class="colonna">
       {#if richiesta}
         {#key richiesta.id}<RichiestaChat voce={richiesta} altre={inAttesa.length - 1} fuoco={!testo.trim()} {rispondi} />{/key}
@@ -371,6 +439,7 @@
         </div>
       {:else if viva}
         <Compositore bind:this={compositore} bind:testo bind:mcpAperto {sessione} {info} {occupato} {inSfondo} {comandiSfondo} {trascinando} {ferma} inviato={() => { inFondo = true; void scendi(true); }} />
+        {#if info}<StatoChat {info} {mcpAperto} apriMcp={() => (mcpAperto = !mcpAperto)} />{/if}
       {:else}
         <div class="ferma-scheda">
           <p>
@@ -393,7 +462,6 @@
           {/if}
         </div>
       {/if}
-      <BarraChat {sessione} info={viva ? info : null} {mcpAperto} apriMcp={() => (mcpAperto = !mcpAperto)} />
     </div>
   </div>
 </div>
@@ -401,13 +469,18 @@
 <style>
   /* --claude: l'arancio di Claude, per ciò che è suo (il segno mentre lavora, il tasto per scrivergli). Il resto usa i colori di AI Lab. */
   /* font-family qui: il carattere scelto per la chat (--ui ridefinito sopra) vale anche per il testo che lo eredita. */
-  .area { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); outline: none; font-family: var(--ui); }
+  .area { --chat-testo: 14px; position: absolute; inset: 0; isolation: isolate; display: flex; flex-direction: column; background: var(--bg); outline: none; font-family: var(--ui); }
   .nascosta { visibility: hidden; pointer-events: none; }
   .elenco { flex: 1; min-height: 0; overflow: auto; padding: 18px 24px 12px; scrollbar-gutter: stable; }
   /* La grandezza scelta scala tutto ciò che sta nella colonna; la larghezza resta quella scelta, in pixel veri. */
-  .colonna { display: flex; flex-direction: column; gap: 12px; max-width: calc(var(--chat-larghezza, 780px) / var(--chat-zoom, 1)); margin: 0 auto; zoom: var(--chat-zoom, 1); }
+  .turno { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .turno + .turno { margin-top: 20px; }
+  .turno > :global(*) { min-width: 0; }
+  .fine-turno { margin: 0; font-size: 12px; color: var(--text2); }
+  .vuota h2 { margin: 0; font-size: 20px; line-height: 26px; font-weight: 600; text-align: center; }
+  .spunti { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+  .colonna { container-type: inline-size; display: flex; flex-direction: column; gap: 12px; max-width: calc(var(--chat-larghezza, 780px) / var(--chat-zoom, 1)); margin: 0 auto; zoom: var(--chat-zoom, 1); }
   .vuota { display: grid; justify-items: center; gap: 12px; margin-top: 16vh; }
-  .vuota p { margin: 0; }
   .marchio { color: var(--claude); font-size: 15px; line-height: 1; }
   .vuota .marchio { font-size: 32px; }
   .lavora { display: flex; align-items: baseline; gap: 8px; padding-left: 1px; }
@@ -441,7 +514,7 @@
   .nota { margin: 0; font-size: 12px; }
   .riportato { padding: 10px 12px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
 
-  .piede { min-width: 0; padding: 4px 24px 8px; scrollbar-gutter: stable; }
+  .piede { position: relative; z-index: 6; min-width: 0; padding: 4px 36px 8px 24px; }
   .ritorno { display: flex; align-items: center; gap: 8px; min-height: 46px; padding: 8px 8px 8px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
   .dove { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .piede .colonna { gap: 8px; min-width: 0; }

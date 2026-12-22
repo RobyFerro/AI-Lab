@@ -195,9 +195,7 @@
     "etichetta": "Session status",
     "modello": "Model in use",
     "effort": "Effort: {{livello}}",
-    "contesto": "Context {{percento}}%",
     "contestoTitolo": "Context used: {{token}} of {{finestra}} tokens",
-    "progetto": "Project and branch",
     "durata": "Session open for {{durata}}",
     "account": "Claude account",
     "consumi": "Plan usage",
@@ -211,7 +209,8 @@
       "modello": "Weekly {{nome}} limit"
     },
     "usato": "{{percento}}% used",
-    "siAzzera": "resets: {{quando}}"
+    "siAzzera": "resets: {{quando}}",
+    "contestoNome": "Conversation context"
   },
   "scritto": {
     "nuovo_one": "New file, {{count}} line",
@@ -223,7 +222,6 @@
   },
   "mcp": {
     "etichetta": "MCP servers: {{connessi}} of {{totale}} connected",
-    "breve": "MCP {{connessi}}/{{totale}}",
     "titolo": "MCP servers",
     "sommario": "{{connessi}} of {{totale}} connected",
     "aggiorna": "Refresh",
@@ -300,5 +298,50 @@
     "riportato": "Start of what it reported",
     "log": "Script log",
     "risultato": "Result"
-  }
+  },
+  "lavoro": {
+    "aiuto": "Show or hide the steps",
+    "letti_one": "{{count}} file read",
+    "letti_other": "{{count}} files read",
+    "ricerche_one": "{{count}} search",
+    "ricerche_other": "{{count}} searches",
+    "modifiche_one": "{{count}} edit",
+    "modifiche_other": "{{count}} edits",
+    "comandi_one": "{{count}} command",
+    "comandi_other": "{{count}} commands",
+    "web_one": "{{count}} web lookup",
+    "web_other": "{{count}} web lookups",
+    "altri_one": "{{count}} other tool",
+    "altri_other": "{{count}} other tools",
+    "errori_one": "{{count}} failed",
+    "errori_other": "{{count}} failed"
+  },
+  "turno": {
+    "modificati_one": "{{count}} file changed by Claude",
+    "modificati_other": "{{count}} files changed by Claude",
+    "modificatiAiuto": "Files changed with Claude’s tools in this turn. Files changed by a shell command are not listed here.",
+    "apri": "Expand all",
+    "chiudi": "Collapse all",
+    "commit": "Commit…",
+    "commitAiuto": "Open the Commit panel with these files already selected",
+    "nuovo": "new"
+  },
+  "cima": {
+    "worktree": "in worktree {{nome}}",
+    "modifiche_one": "{{count}} file to commit",
+    "modifiche_other": "{{count}} files to commit",
+    "modificheAiuto": "Open the Commit panel",
+    "essenziale": "Compact view",
+    "dettagliata": "Detailed view",
+    "vistaEssenziale": "Collect Claude’s steps in one line (Ctrl+O)",
+    "vistaDettagliata": "Show Claude’s steps one by one (Ctrl+O)"
+  },
+  "nuova": {
+    "titolo": "What are we working on in {{nome}}?",
+    "spiega": "Explain the project",
+    "spiegaTesto": "Explain how this project is organized and where to start reading it.",
+    "rivedi": "Review uncommitted changes",
+    "rivediTesto": "Review the changes not committed yet and tell me if you find any problems."
+  },
+  "indice": "Your requests"
 }

@@ -229,6 +229,11 @@
             <p>{t('impostazioni:chat.anteprima').split('`')[0]}<code>{t('impostazioni:chat.anteprima').split('`')[1]}</code>{t('impostazioni:chat.anteprima').split('`')[2]}</p>
           </div>
           <div class="campi">
+            <label for="pr-chat-vista">{t('impostazioni:chat.vista')}</label>
+            <div><select id="pr-chat-vista" value={bozzaChat.vista} onchange={(e) => void salvaC('vista', e.currentTarget.value as AspettoChatDto['vista'])}>
+                <option value="essenziale">{t('impostazioni:chat.essenziale')}</option><option value="dettagliata">{t('impostazioni:chat.dettagliata')}</option>
+              </select><p class="aiuto">{t('impostazioni:chat.vistaAiuto')}</p></div>
+
             <label for="pr-chat-carattere">{t('impostazioni:chat.carattere')}</label>
             <div><input id="pr-chat-carattere" class="lungo" list="pr-caratteri-chat" bind:value={bozzaChat.carattere} placeholder="Inter" onchange={() => void salvaC('carattere', bozzaChat.carattere)} />
               <datalist id="pr-caratteri-chat">{#each installati as c (c)}<option value={c}></option>{/each}</datalist>

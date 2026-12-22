@@ -221,6 +221,8 @@ export class TrascrizioneChat {
   private readonly confermate = new Set<string>();
   private ultimoMessaggio = '';
   private progressivo = 0;
+  /** Rileggendo il registro: quando è partito il turno che si sta leggendo, e l'ultimo segno di Claude (millisecondi). */
+  private turnoLetto = { da: 0, a: 0 };
   /** Le domande e i piani visti passare come strumenti: servono a ricostruirli quando arriva il risultato. */
   private readonly domande = new Map<string, DomandaChat[]>();
   private readonly piani = new Map<string, string>();
@@ -293,6 +295,17 @@ export class TrascrizioneChat {
     this.metti({ tipo: 'avviso', id: 'x-' + (id || Date.now().toString(36) + '-' + this.progressivo++), codice, dettaglio: tronca(dettaglio, 2_000) });
   }
 
+  /** Un turno concluso: quanto è durato, in fondo a ciò che ha fatto. */
+  fineTurno(durataMs: number, id = ''): void {
+    if (durataMs > 0) this.metti({ tipo: 'turno', id: 't-' + (id || Date.now().toString(36) + '-' + this.progressivo++), durataMs: Math.round(durataMs) });
+  }
+  /** Il registro non dice quanto è durato un turno: vale il tempo fra la richiesta e l'ultima cosa fatta da Claude. */
+  private chiudiTurnoLetto(): void {
+    const { da, a } = this.turnoLetto;
+    this.turnoLetto = { da: 0, a: 0 };
+    if (da && a > da) this.fineTurno(a - da, String(da));
+  }
+
   /** Ciò che Claude Code risponde di suo a un comando. */
   private rispostaComando(t: string, id: string): void {
     if (t.trim()) this.metti({ tipo: 'comando', id: 'c-' + (id || String(this.progressivo++)), testo: tronca(t.trim(), MAX_TESTO) });
@@ -304,6 +317,7 @@ export class TrascrizioneChat {
     if (genitore && !this.padre) { this.figlioDi(genitore).riga({ ...m, parent_tool_use_id: null }, daRegistro); return; }
     // Nel registro di una conversazione le righe laterali sono di altri; in quello di un subagent sono le sue.
     if (m['isSidechain'] === true && !this.padre) return;
+    if (daRegistro && !this.padre && this.turnoLetto.da && (m['type'] === 'assistant' || (m['type'] === 'user' && m['toolUseResult'] !== undefined))) this.turnoLetto.a = Date.parse(testo(m['timestamp'])) || this.turnoLetto.a;
     switch (m['type']) {
       case 'stream_event': return this.pezzo(m);
       case 'assistant': return this.assistente(m);
@@ -326,6 +340,7 @@ export class TrascrizioneChat {
 
   /** Riletta dal registro, una conversazione non ha più nessuno al lavoro: ciò che era rimasto a metà è stato fermato. */
   chiudiAperti(): void {
+    this.chiudiTurnoLetto();
     for (const v of [...this.voci]) {
       if (v.tipo !== 'strumento') continue;
       const attivita = v.attivita?.stato === 'in-corso' ? chiusa({ ...v.attivita, stato: 'fermato' }) : v.attivita;
@@ -561,6 +576,7 @@ export class TrascrizioneChat {
   }
 
   private messaggioUtente(t: string, m: Oggetto, immagini: readonly string[] = []): void {
+    if (!this.padre) { this.chiudiTurnoLetto(); this.turnoLetto = { da: Date.parse(testo(m['timestamp'])) || 0, a: 0 }; }
     // Nel registro di un subagent il primo messaggio è il compito che ha ricevuto.
     this.metti({ tipo: 'utente', id: 'u-' + (testo(m['uuid']) || String(this.progressivo++)), testo: tronca(this.padre ? compitoPulito(t) : t, MAX_TESTO), ...(immagini.length ? { immagini } : {}) });
   }

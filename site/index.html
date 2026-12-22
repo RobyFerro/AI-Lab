@@ -54,8 +54,9 @@
     <p class="nota" data-versione>For 64-bit Windows. Free and open source.</p>
   </div>
   <figure class="finestra">
-    <img src="img/hero.jpg" width="1760" height="1101" fetchpriority="high"
-         alt="The AI Lab window. On the left, the project tree with its worktrees and sessions, each with its state. In the centre, a Claude Code chat with the diff of an edit, a new test and a request for permission to run npm test.">
+    <img src="img/hero.jpg" width="1760" height="1156" fetchpriority="high"
+         alt="The AI Lab window. On the left, the project tree with its worktrees and sessions, each with its state. In the centre, a Claude Code chat with the two files changed in the first turn and, in the second, a request for permission to run npm test.">
+    <img class="dettaglio" src="img/hero-dettaglio.webp" width="774" height="372" alt="">
   </figure>
 </section>
 
@@ -90,10 +91,11 @@
 <section class="sezione atto" id="features">
   <div class="colonna">
     <h2>Talk to Claude&nbsp;Code in a&nbsp;chat.</h2>
-    <p class="sommario">A session opens as a conversation. Edits show as diffs, and permission requests wait above the message box until you answer.</p>
+    <p class="sommario">A session opens as a conversation. The steps of a turn fold into one line, and at the end you see the files it changed, with their diffs. Permission requests wait above the message box until you answer.</p>
     <figure class="quadro">
+      <picture><source media="(max-width: 759px)" srcset="img/chat-m.webp" width="968" height="920">
       <img src="img/chat.webp" width="2171" height="1676" loading="lazy"
-           alt="A Claude Code chat in AI Lab: the diff of the cart, a new test, the output of npm test with 7 tests passed and the final answer. On the right, the Side questions panel with a question about free shipping and its answer.">
+           alt="A Claude Code chat in AI Lab: the final answer and, below it, the two files changed in the turn with the diff of the cart and the new test. On the right, the Side questions panel with a question about free shipping and its answer."></picture>
     </figure>
     <div class="terna">
       <div>
@@ -117,8 +119,9 @@
     <h2>Let it try the page it just&nbsp;wrote.</h2>
     <p class="sommario">Claude Code gets a real browser next to the session. It opens pages, clicks, types and reads, and you watch it happen.</p>
     <figure class="quadro">
-      <img src="img/browser.webp" width="2166" height="1670" loading="lazy"
-           alt="A session with the browser pane open. The agent has typed a coupon code in a checkout page and the total went down. Above the page, a request: the agent asks to click Place order, with the buttons Allow and Block.">
+      <picture><source media="(max-width: 759px)" srcset="img/browser-m.webp" width="1120" height="1244">
+      <img src="img/browser.webp" width="2171" height="1676" loading="lazy"
+           alt="A session with the browser pane open. The agent has typed a coupon code in a checkout page and the total went down. Above the page, a request: the agent asks to click Place order, with the buttons Allow and Block."></picture>
     </figure>
     <div class="terna">
       <div>
@@ -155,8 +158,9 @@
         <p>Each subagent has a line with its current step, tool uses, tokens and time, and opens to show every step it took. A workflow lists its agents by phase.</p>
       </div>
       <div class="opera-figura">
-        <img src="img/workflow.webp" width="1620" height="860" loading="lazy"
-             alt="A workflow in the chat: three reviewers finished in the Review phase, two agents still running in the Verify phase, each with tool uses, tokens and duration.">
+        <picture><source media="(max-width: 759px)" srcset="img/workflow-m.webp" width="968" height="844">
+        <img src="img/workflow.webp" width="1660" height="880" loading="lazy"
+             alt="A workflow in the chat: three reviewers finished in the Review phase, two agents still running in the Verify phase, each with tool uses, tokens and duration."></picture>
       </div>
     </article>
   </div>
@@ -166,9 +170,10 @@
   <div class="colonna">
     <h2>Read it before you commit&nbsp;it.</h2>
     <p class="sommario">AI Lab knows which files each session changed. Read the diff, fix a line in the editor, then commit and push.</p>
-    <figure class="quadro">
+    <figure class="quadro" id="commit-foto">
+      <picture><source media="(max-width: 759px)" srcset="img/commit-m.webp" width="642" height="1112">
       <img src="img/commit.webp" width="2200" height="1292" loading="lazy"
-           alt="The diff of cart.ts, the Git history with its branch graph and the Commit panel, with the two files changed by the session selected and a commit message ready.">
+           alt="The diff of cart.ts, the Git history with its branch graph and the Commit panel, with the two files changed by the session selected and a commit message ready."></picture>
     </figure>
     <div class="terna">
       <div>

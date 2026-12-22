@@ -1,4 +1,4 @@
-import { closeSync, openSync, readFileSync, readSync, statSync } from 'node:fs';
+import { closeSync, existsSync, openSync, readdirSync, readFileSync, readSync, statSync } from 'node:fs';
 import { readFile, stat } from 'node:fs/promises';
 import { basename, dirname, isAbsolute, join, resolve } from 'node:path';
 import { StringDecoder } from 'node:string_decoder';
@@ -159,9 +159,30 @@ export function limitiDaEvento(info: Record<string, unknown>, soglie: Soglie = S
   return out;
 }
 
-/** Il registro di Claude Code di una conversazione. */
+/**
+ * Il registro di Claude Code di una conversazione. Di norma sta sotto la cartella della sessione; se Claude è entrato in un
+ * altro worktree il registro si è spostato con lui, e si cerca per id fra tutte le cartelle.
+ */
 export function percorsoRegistro(cartella: string, idConversazione: string, env: Readonly<Record<string, string | undefined>> = process.env): string {
-  return join(cartellaClaude(env as NodeJS.ProcessEnv), 'projects', nomeCartellaRegistri(cartella), idConversazione + '.jsonl');
+  const radice = join(cartellaClaude(env as NodeJS.ProcessEnv), 'projects'), nome = idConversazione + '.jsonl';
+  const atteso = join(radice, nomeCartellaRegistri(cartella), nome);
+  if (existsSync(atteso)) return atteso;
+  try { return readdirSync(radice).map((d) => join(radice, d, nome)).find((f) => existsSync(f)) ?? atteso; } catch { return atteso; }
+}
+
+/** Quante volte, e dopo quanto, si ritenta un avvio che Claude Code rifiuta per un motivo passeggero. */
+const ATTESE_RITENTATIVO_MS: readonly number[] = [2000, 6000];
+
+/** Un «result» senza alcun turno, scritto prima di uscire: Claude Code non è partito, o non ha ripreso la conversazione. */
+function avvioRifiutato(m: Record<string, unknown>): boolean {
+  return m['type'] === 'result' && m['is_error'] === true && (typeof m['startup_failure_reason'] === 'string' || m['resume_failed'] === true);
+}
+
+/** Perché un «result» non è riuscito, con le parole di Claude Code: il sottotipo da solo («error_during_execution») non dice nulla. */
+function motivoErrore(m: Record<string, unknown>): string {
+  if (typeof m['result'] === 'string' && m['result']) return m['result'];
+  const errori = Array.isArray(m['errors']) ? m['errors'].filter((e): e is string => typeof e === 'string' && e.trim() !== '') : [];
+  return errori.length ? errori.map((e) => e.trim().replace(/^Error: /, '')).join('\n').slice(0, 2000) : String(m['subtype'] ?? '');
 }
 
 /** Le righe della fine di un registro (la prima, tagliata a metà, si scarta). Vuoto se il file non c'è. */
@@ -397,7 +418,7 @@ export class ChatClaude implements IChat {
     const idConversazione = basename(base);
     const c: Conversazione = { trascrizione, idConversazione: ID.test(idConversazione) ? idConversazione : '', comandi: [], soloTerminale: new Set(), sfondo: [], uscite: new Map(), compatta: false, cambi: new Map(), attese: new Map(), mcp: [], cartella: a.cartella, inSospeso: new Map(), turni: 0, fermata: false, richieste: 0, dati, chieste: new Set(), nonServite: new Set(), contestoChiesto: 0, annunciata: '', base, inSfondo: 0, daSolo: false, guardato: '', avanzano: new Set(), segnoSfondo: 0, segnoTurno: 0, accountInViaggio: false, accountNonServito: false };
     this.conversazioni.set(idSessione, c);
-    c.processo = this.lancia({ programma: a.programma, fileMcp: '', ambiente: a.ambiente }, a.argomenti, a.cartella, {
+    c.processo = this.lanciaRitentando(a, {
       riga: (r) => { if (this.conversazioni.get(idSessione) === c) this.suRiga(idSessione, c, r); },
       fine: (dettaglio, codice) => {
         if (this.conversazioni.get(idSessione) !== c) return;
@@ -410,6 +431,45 @@ export class ChatClaude implements IChat {
       },
     });
     this.scrivi(c, { type: 'control_request', request_id: ID_PRESENTAZIONE, request: { subtype: 'initialize' } });
+  }
+
+  /**
+   * Avvia Claude Code e, se rifiuta di riprendere perché non è riuscito a controllare il worktree della conversazione, lo riavvia
+   * dopo poco: è lui a dirlo passeggero (git lento, tipico quando AI Lab riapre molte sessioni insieme). Per chi ascolta è un
+   * processo solo; ciò che gli si era scritto prima del rifiuto si riscrive al successivo.
+   */
+  private lanciaRitentando(a: AvvioChat, ascolto: Parameters<LanciaPilota>[3]): ProcessoPilota {
+    let vivo: ProcessoPilota | undefined, attesa: ReturnType<typeof setTimeout> | undefined;
+    let scritte: string[] | undefined = [];
+    let tentativi = 0, chiusa = false;
+    const parti = (): void => {
+      let ritenta = false;
+      vivo = this.lancia({ programma: a.programma, fileMcp: '', ambiente: a.ambiente }, a.argomenti, a.cartella, {
+        riga: (r) => {
+          if (scritte && r.includes('"worktree_unverified"') && tentativi < ATTESE_RITENTATIVO_MS.length) {
+            try { ritenta = (JSON.parse(r) as Record<string, unknown>)['startup_failure_reason'] === 'worktree_unverified'; } catch { /* non è una riga intera */ }
+            if (ritenta) return;
+          }
+          // Ha risposto: è partito davvero, e non c'è più nulla da riscrivere.
+          if (scritte && r.includes('"control_response"')) scritte = undefined;
+          ascolto.riga(r);
+        },
+        fine: (dettaglio, codice) => {
+          vivo = undefined;
+          if (!ritenta || chiusa) { ascolto.fine(dettaglio, codice); return; }
+          attesa = setTimeout(() => { attesa = undefined; parti(); for (const r of scritte ?? []) vivo?.scrivi(r); }, ATTESE_RITENTATIVO_MS[tentativi++]);
+        },
+      });
+    };
+    parti();
+    return {
+      scrivi: (r) => { scritte?.push(r); vivo?.scrivi(r); },
+      chiudi: () => {
+        chiusa = true;
+        if (attesa) { clearTimeout(attesa); attesa = undefined; ascolto.fine('', null); return; }
+        vivo?.chiudi();
+      },
+    };
   }
 
   eVivo(idSessione: string): boolean { return this.conversazioni.has(idSessione); }
@@ -883,6 +943,8 @@ export class ChatClaude implements IChat {
       if (v && 'stato' in v && v.stato === 'in-attesa') c.trascrizione.metti({ ...v, stato: 'annullato' } as VoceChat);
       return;
     }
+    // Non è un turno finito male: Claude Code sta per uscire, e la sessione lo saprà dall'uscita.
+    if (avvioRifiutato(m)) { if (!c.fermata) c.trascrizione.avviso('non-partito', motivoErrore(m)); return; }
     c.trascrizione.riga(m);
     if (m['type'] === 'assistant' || (m['type'] === 'system' && (m['subtype'] === 'init' || m['status'] === 'requesting'))) c.segnoTurno++;
     if (m['type'] === 'user') this.uscitaDiSfondo(c, oggetto(m['tool_use_result']));
@@ -891,7 +953,7 @@ export class ChatClaude implements IChat {
     else if (m['type'] === 'assistant' && !testo(m['parent_tool_use_id']) && this.libero(c)) this.parteDaSolo(idSessione, c);
     if (m['type'] === 'result') {
       const riuscito = m['subtype'] === 'success' && m['is_error'] !== true;
-      if (!riuscito && !c.fermata) c.trascrizione.avviso('errore', typeof m['result'] === 'string' ? m['result'] : String(m['subtype'] ?? ''));
+      if (!riuscito && !c.fermata) c.trascrizione.avviso('errore', motivoErrore(m));
       // Un turno partito da solo (la fine di un lavoro in background) non risponde a un messaggio mandato da qui.
       if (oggetto(m['origin'])['kind'] === 'task-notification' || (c.turni === 0 && c.daSolo)) c.daSolo = false;
       else c.turni = Math.max(0, c.turni - 1);

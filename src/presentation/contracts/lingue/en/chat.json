@@ -169,7 +169,8 @@
     "uscita": "Claude Code closed: {{dettaglio}}",
     "compattata": "Conversation summarized to free up space.",
     "compattataDa": "Conversation summarized to free up space: {{dettaglio}} tokens.",
-    "non-cambiato": "Claude Code did not accept the change. {{dettaglio}}"
+    "non-cambiato": "Claude Code did not accept the change. {{dettaglio}}",
+    "non-partito": "Claude Code did not start: {{dettaglio}}"
   },
   "modifica": {
     "prima": "Before",

@@ -133,6 +133,11 @@
       "etichetta": "PowerShell tool",
       "descrizione": "Turns the PowerShell tool on or off."
     },
+    "CLAUDE_CODE_ARTIFACT": {
+      "etichetta": "Artifacts",
+      "descrizione": "Claude can publish pages on claude.ai (needs a claude.ai login).",
+      "predefinito": "on"
+    },
     "CLAUDE_CODE_DISABLE_AUTO_MEMORY": {
       "etichetta": "No auto memory",
       "descrizione": "Claude doesn’t save or reread auto memory."

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ambienteDaTesto, ambientePerImpostazioni, applicaAmbiente, CATALOGO, componiAmbiente, normalizzaAmbiente, ambienteDiServizio } from '../../src/domain/Ambiente/Policies/OpzioniClaude';
+import { ambienteDaTesto, ambientePerImpostazioni, applicaAmbiente, CATALOGO, componiAmbiente, normalizzaAmbiente, ambienteDiServizio, ambientePerChat } from '../../src/domain/Ambiente/Policies/OpzioniClaude';
 
 describe('Opzioni di Claude a livelli', () => {
   it('La sessione sovrascrive il progetto, che sovrascrive AI Lab; ciò che un livello non dice si eredita', () => {
@@ -45,5 +45,11 @@ describe('Opzioni di Claude a livelli', () => {
     const base = { PATH: 'x', HTTPS_PROXY: 'http://p:8080', Claude_Code_Experimental_Code_Mode: '1', MAX_THINKING_TOKENS: '9000', DISABLE_TELEMETRY: '1' };
     const a = ambienteDiServizio(base, { CLAUDE_CODE_EFFORT_LEVEL: 'max', ENABLE_TOOL_SEARCH: 'true', API_TIMEOUT_MS: '120000', CLAUDE_CONFIG_DIR: 'C:\\conf', PATH: null });
     expect(a).toEqual({ HTTPS_PROXY: 'http://p:8080', DISABLE_TELEMETRY: '1', API_TIMEOUT_MS: '120000', CLAUDE_CONFIG_DIR: 'C:\\conf' });
+  });
+  it('In chat gli artefatti sono accesi, a meno che un livello o il sistema dica altro', () => {
+    expect(ambientePerChat({ PATH: 'x' }, {})).toEqual({ PATH: 'x', CLAUDE_CODE_ARTIFACT: '1' });
+    expect(ambientePerChat({ CLAUDE_CODE_ARTIFACT: '0' }, { CLAUDE_CODE_ARTIFACT: '0' })).toEqual({ CLAUDE_CODE_ARTIFACT: '0' });
+    expect(ambientePerChat({ claude_code_artifact: '0' }, {})).toEqual({ claude_code_artifact: '0' });
+    expect(ambientePerChat({}, { CLAUDE_CODE_ARTIFACT: null })).toEqual({});
   });
 });

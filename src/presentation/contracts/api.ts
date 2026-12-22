@@ -248,7 +248,7 @@ export type VoceChatDto =
   | { readonly tipo: 'permesso'; readonly id: string; readonly idStrumento: string; readonly strumento: string; readonly sintesi: string; readonly dettaglio: DettaglioStrumentoDto; readonly descrizione: string; /** Che cosa propone Claude Code per non chiedere più: salvare una regola, lasciar modificare i file per questa sessione, altro; vuoto se non propone nulla. */ readonly sempre: '' | 'regola' | 'modifiche' | 'altro'; /** Chi chiede: il nome dell'agente che lavora per Claude, o «subagent» se non se ne conosce il nome; vuoto se è Claude. */ readonly chi: string; readonly stato: 'in-attesa' | 'consentito' | 'consentito-sempre' | 'negato' | 'annullato' }
   | { readonly tipo: 'domanda'; readonly id: string; readonly idStrumento: string; readonly domande: readonly DomandaChatDto[]; readonly stato: 'in-attesa' | 'risposta' | 'annullato'; readonly risposte: Readonly<Record<string, string>> }
   | { readonly tipo: 'piano'; readonly id: string; readonly idStrumento: string; readonly testo: string; readonly stato: 'in-attesa' | 'approvato' | 'respinto' | 'annullato' }
-  | { readonly tipo: 'avviso'; readonly id: string; readonly codice: 'interrotto' | 'errore' | 'uscita' | 'compattata' | 'non-cambiato'; readonly dettaglio: string };
+  | { readonly tipo: 'avviso'; readonly id: string; readonly codice: 'interrotto' | 'errore' | 'uscita' | 'compattata' | 'non-cambiato' | 'non-partito'; readonly dettaglio: string };
 /** Un'immagine allegata a un messaggio: il tipo e i byte in base64. */
 export interface ImmagineChatDto { readonly tipo: 'image/png' | 'image/jpeg' | 'image/gif' | 'image/webp'; readonly dati: string }
 /** Quante immagini porta un messaggio, e quanto può pesare ognuna (byte): oltre, Claude non le accetta. */

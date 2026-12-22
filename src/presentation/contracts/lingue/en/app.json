@@ -72,7 +72,8 @@
   },
   "banner": {
     "tiAspetta": "Waiting for you: reply in its terminal.",
-    "errore": "The session ended with an error: check the output in the terminal."
+    "errore": "The session ended with an error: check the output in the terminal.",
+    "erroreChat": "The session ended with an error: the reason is at the end of the chat."
   },
   "divisa": {
     "togli": "Remove {{nome}} from split view",

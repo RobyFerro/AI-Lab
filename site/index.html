@@ -28,11 +28,12 @@
   <nav class="barra-dentro" aria-label="Main">
     <a class="marchio" href="#top"><img src="img/icona.svg" alt="" width="22" height="22">AI Lab</a>
     <ul class="barra-voci">
-      <li><a href="#states">States</a></li>
-      <li><a href="#features">Features</a></li>
+      <li><a href="#features">Chat</a></li>
+      <li><a href="#browser">Browser</a></li>
+      <li><a href="#worktrees">Worktrees</a></li>
+      <li><a href="#git">Git</a></li>
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#install">Install</a></li>
-      <li><a href="#faq">FAQ</a></li>
       <li><a href="https://github.com/RobyFerro/AI-Lab">GitHub</a></li>
     </ul>
     <a class="pulsante pulsante-piccolo" data-scarica href="https://github.com/RobyFerro/AI-Lab/releases/latest">Download</a>
@@ -54,7 +55,7 @@
   </div>
   <figure class="finestra">
     <img src="img/hero.jpg" width="1760" height="1100" fetchpriority="high"
-         alt="The AI Lab window. On the left, the project tree with its worktrees and sessions, each with its state. In the centre, a Claude Code session that edits two files and asks permission to run the tests.">
+         alt="The AI Lab window. On the left, the project tree with its worktrees and sessions, each with its state. In the centre, a Claude Code chat with the diff of an edit, a new test and a request for permission to run npm test.">
   </figure>
 </section>
 
@@ -86,44 +87,59 @@
   </div>
 </section>
 
-<section class="sezione" id="features">
+<section class="sezione atto" id="features">
   <div class="colonna">
-<article class="opera opera-report">
-        <div class="opera-testo">
-          <h3>Session report</h3>
-          <p>Input and output tokens, cache, the share of the context window in use, tokens per turn and the latest actions, updated while the agent works.</p>
-        </div>
-        <div class="opera-figura">
-          <img src="img/report.webp" width="398" height="876" loading="lazy"
-               alt="The Report panel of a session: tokens in and out, cache reads and writes, 29% of the context window in use, tokens per turn and the last five actions.">
-        </div>
-      </article>
-<article class="opera opera-git">
-        <div class="opera-testo">
-          <h3>Files and commits per session</h3>
-          <p>The files a session changed, line-by-line diffs, a built-in editor, commit and push, and the history with its branch graph.</p>
-        </div>
-        <div class="opera-figura">
-          <img src="img/git.webp" width="918" height="298" loading="lazy"
-               alt="The Git history of a worktree: the branch graph and a list of commits with author, date and hash.">
-        </div>
-      </article>
-<article class="opera opera-progetto">
-        <div class="opera-testo">
-          <h3>A home for each project</h3>
-          <p>Summary, harness, Git, worktrees, activity and settings. Harness lists what an agent loads in that folder, from instructions and skills to hooks and MCP servers, and estimates the tokens it adds to the context at every start.</p>
-        </div>
-        <div class="opera-figura">
-          <img src="img/harness.webp" width="820" height="300" loading="lazy"
-               alt="The Harness section of a project: an estimate of about 336 tokens added at every start, the categories from instructions to plugins, and the list of the project’s skills.">
-        </div>
-      </article>
+    <h2>Talk to Claude&nbsp;Code in a&nbsp;chat.</h2>
+    <p class="sommario">A session opens as a conversation. Edits show as diffs, and permission requests wait above the message box until you answer.</p>
+    <figure class="quadro">
+      <img src="img/chat.webp" width="2171" height="1676" loading="lazy"
+           alt="A Claude Code chat in AI Lab: the diff of the cart, a new test, the output of npm test with 7 tests passed and the final answer. On the right, the Side questions panel with a question about free shipping and its answer.">
+    </figure>
+    <div class="terna">
+      <div>
+        <h3>Ask on the side</h3>
+        <p>Type <code>/btw</code> and a question. Claude answers from the conversation without adding to it, and the work goes on.</p>
+      </div>
+      <div>
+        <h3>Change model mid-work</h3>
+        <p>Model, effort and permission mode change from the chat, also while Claude is working.</p>
+      </div>
+      <div>
+        <h3>Or stay in the terminal</h3>
+        <p>The same session can run as the CLI itself in a real terminal. Codex and PowerShell always do.</p>
+      </div>
+    </div>
   </div>
 </section>
 
-<section class="notte">
+<section class="sezione atto" id="browser">
   <div class="colonna">
-    <h2>One worktree per task</h2>
+    <h2>Let it try the page it just&nbsp;wrote.</h2>
+    <p class="sommario">Claude Code gets a real browser next to the session. It opens pages, clicks, types and reads, and you watch it happen.</p>
+    <figure class="quadro">
+      <img src="img/browser.webp" width="2166" height="1670" loading="lazy"
+           alt="A session with the browser pane open. The agent has typed a coupon code in a checkout page and the total went down. Above the page, a request: the agent asks to click Place order, with the buttons Allow and Block.">
+    </figure>
+    <div class="terna">
+      <div>
+        <h3>It asks first</h3>
+        <p>Before it sends, deletes, pays, signs in or changes an account, the agent needs your consent. Pages served from your own PC are exempt.</p>
+      </div>
+      <div>
+        <h3>You can take over</h3>
+        <p>Click or type in the page and the agent stops until you hand it back.</p>
+      </div>
+      <div>
+        <h3>Its own profile</h3>
+        <p>Sign-ins made in the pane are kept there, apart from your usual browser.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="notte" id="worktrees">
+  <div class="colonna">
+    <h2>One worktree per&nbsp;task</h2>
     <p class="sommario">Create a working copy on its own branch and open a session in it in a few clicks, so two agents on the same project do not step on each other.</p>
   </div>
   <div class="rami"><canvas class="fili" data-quadro="rami" aria-hidden="true"></canvas>
@@ -133,30 +149,76 @@
 
 <section class="sezione">
   <div class="colonna">
-    <div class="terna"><div>
-        <h3>Chat or terminal</h3>
-        <p>A Claude Code session opens as a chat, with permission requests, diffs, attachments and slash commands, or as the CLI itself in a real terminal. Codex and PowerShell run in real terminals.</p>
+    <article class="opera opera-largo">
+      <div class="opera-testo">
+        <h3>See what the subagents are doing</h3>
+        <p>Each subagent has a line with its current step, tool uses, tokens and time, and opens to show every step it took. A workflow lists its agents by phase.</p>
       </div>
-<div>
-        <h3>A browser for the agent</h3>
-        <p>A browser pane next to the session (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>), given to Claude Code as an MCP server, to try a page while it writes it. You see everything it does and can take over.</p>
+      <div class="opera-figura">
+        <img src="img/workflow.webp" width="1620" height="860" loading="lazy"
+             alt="A workflow in the chat: three reviewers finished in the Review phase, two agents still running in the Verify phase, each with tool uses, tokens and duration.">
       </div>
-<div>
-        <h3>Extensions</h3>
-        <p>Folders with a <code>package.json</code> and some JavaScript, in the style of VS Code, that add commands to the palette and items to the status bar. The API is experimental until 1.0.</p>
-      </div></div>
+    </article>
+  </div>
+</section>
+
+<section class="sezione atto" id="git">
+  <div class="colonna">
+    <h2>Read it before you commit&nbsp;it.</h2>
+    <p class="sommario">AI Lab knows which files each session changed. Read the diff, fix a line in the editor, then commit and push.</p>
+    <figure class="quadro">
+      <img src="img/commit.webp" width="2200" height="1357" loading="lazy"
+           alt="The diff of cart.ts, the Git history with its branch graph and the Commit panel, with the two files changed by the session selected and a commit message ready.">
+    </figure>
+    <article class="opera opera-report">
+      <div class="opera-testo">
+        <h3>What it took</h3>
+        <p>A report for each Claude Code session: tokens in and out, cache, how full the context window is, tokens per turn and the latest actions. For a session running in the chat, from the end of its first turn, also what it would cost at API rates, model by model.</p>
+      </div>
+      <div class="opera-figura">
+        <img src="img/report.webp" width="611" height="1246" loading="lazy"
+             alt="The Report panel of a session: tokens in and out, cache reads and writes, an equivalent cost of $1.36 split by model, 45% of the context window in use and tokens per turn.">
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="sezione atto" id="resume">
+  <div class="colonna">
+    <h2>Pick it up tomorrow.</h2>
+    <p class="sommario">Close AI Lab and the agents stop. Open it again and your tabs are back, the sessions that were running restart, and Claude Code resumes each conversation.</p>
+    <div class="terna">
+      <div>
+        <h3>Started somewhere else?</h3>
+        <p>Claude Code conversations begun in another terminal, in the project’s folders, are listed too. Open one and it resumes here.</p>
+      </div>
+      <div>
+        <h3>Notes in the repository</h3>
+        <p>Project notes are Markdown files in <code>.ailab/note</code>. They go into the repository with your next commit.</p>
+      </div>
+      <div>
+        <h3>Notes to yourself</h3>
+        <p>Each session has a notes panel of its own, kept in AI Lab’s data, outside the project and Git.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sezione" id="more">
+  <div class="colonna">
+    <h2 class="minore">Also in AI Lab</h2>
     <dl class="anche">
       <div>
+        <dt>A home for each project</dt>
+        <dd>Summary, Git, worktrees, activity and settings, plus what an agent loads in that folder, from instructions and skills to hooks and MCP servers, with an estimate of the tokens it adds at every start.</dd>
+      </div>
+      <div>
         <dt>Side by side</dt>
-        <dd>Up to four sessions in the same view, with <kbd>Ctrl</kbd>+<kbd>\</kbd>.</dd>
+        <dd>Up to four sessions in the same view, with <kbd>Ctrl</kbd>+<kbd>\</kbd>, or a session in a window of its own.</dd>
       </div>
       <div>
-        <dt>Notes per session</dt>
-        <dd>A Markdown notes panel, kept in AI Lab’s data, outside the project and Git.</dd>
-      </div>
-      <div>
-        <dt>Pick up where you left off</dt>
-        <dd>Reopening AI Lab brings back the tabs and restarts the sessions that were running. Claude Code resumes each conversation.</dd>
+        <dt>Extensions</dt>
+        <dd>Folders with a <code>package.json</code> and some JavaScript, in the style of VS Code, that add commands to the palette and items to the status bar. The API is experimental until 1.0.</dd>
       </div>
       <div>
         <dt>Options at three levels</dt>
@@ -280,7 +342,7 @@
       <li><a href="https://github.com/RobyFerro/AI-Lab/issues">Report a problem</a></li>
     </ul>
     <p>AI Lab is free software, released under the <a href="https://github.com/RobyFerro/AI-Lab/blob/master/LICENSE">GPL-3.0-or-later</a> license. © 2026 Roberto Ferro.</p>
-    <p>AI Lab is an independent project. Claude Code is a product of Anthropic, Codex of OpenAI.</p>
+    <p>AI Lab is an independent project. Claude Code is a product of Anthropic, Codex of OpenAI. The screenshots show sample projects and a scripted conversation.</p>
   </div>
 </footer>
 </body>

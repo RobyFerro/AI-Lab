@@ -37,8 +37,17 @@ h1 { margin: 0; max-width: 6.6em; font-size: clamp(3rem, 1rem + 7.4vw, 8rem); li
 .opera p { margin-top: 18px; max-width: 30em; color: var(--grigio); font-size: 1.125rem; }
 .opera img { border-radius: 10px; box-shadow: 0 30px 60px -28px rgba(23,19,63,.5); }
 .opera-report img { width: 340px; margin-inline: auto; }
-.opera-git { grid-template-columns: 7fr 5fr; }
-.opera-git .opera-figura { order: -1; }
+.opera-largo { grid-template-columns: 4fr 8fr; }
+
+/* Un momento della giornata: titolo grande, una schermata, tre fatti. */
+.atto h2 { margin-inline: 0; max-width: 12em; text-align: left; font-size: clamp(2.6rem, 1.2rem + 5vw, 5.6rem); line-height: 1; }
+.atto .sommario { margin-inline: 0; max-width: 32em; text-align: left; }
+.quadro { margin: clamp(44px, 5vw, 76px) 0 0; }
+.quadro img { width: 100%; border-radius: 14px; box-shadow: 0 50px 90px -46px rgba(23,19,63,.55); }
+.atto .terna { margin-top: clamp(44px, 4.6vw, 68px); }
+.atto .opera { margin-top: clamp(90px, 11vw, 160px); }
+.marchio { white-space: nowrap; }
+.minore { margin-inline: 0; text-align: left; }
 
 .notte { padding-block: clamp(90px, 11vw, 160px) 0; background: var(--notte); color: #fff; overflow: hidden; }
 .notte h2, .notte .sommario { margin-inline: 0; text-align: left; }
@@ -69,8 +78,12 @@ h1 { margin: 0; max-width: 6.6em; font-size: clamp(3rem, 1rem + 7.4vw, 8rem); li
   .stati-opera .stato, .stati-opera .stato:first-child, .stati-opera .stato:last-child { padding: 18px 0; text-align: left; }
   .stati-opera .stato svg { display: block; float: left; margin: 0 16px 24px 0; }
   .stati-opera .stato p { margin: 4px 0 0 48px; }
-  .opera, .opera-git { grid-template-columns: minmax(0, 1fr); }
-  .opera-git .opera-figura { order: 0; }
+  .opera, .opera-largo { grid-template-columns: minmax(0, 1fr); }
+  .quadro { overflow: hidden; margin-right: -20px; border-radius: 10px 0 0 10px; }
+  .quadro img { width: 190%; max-width: none; border-radius: 0; }
+  /* Sul telefono conta la pagina con la richiesta di consenso, che sta a destra. */
+  #browser .quadro { margin: 44px -20px 0; border-radius: 0; }
+  #browser .quadro img { margin-left: -90%; }
   .anello { width: 128%; margin-left: -14%; }
   .anello .sommario { max-width: 15.5em; margin-top: 14px; }
 }

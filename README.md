@@ -117,7 +117,7 @@ Claude Code does not show its workspace trust dialog in a chat, because it runs 
 
 <p align="center"><img src=".github/readme/report.jpg" alt="The Report panel next to the terminal: tokens, context window, tokens per turn and latest actions." width="720"></p>
 
-For each Claude Code session AI Lab reads the `.jsonl` files in `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) incrementally and shows input and output tokens, cache reads and writes, the share of the context window in use, tokens per turn, the last five actions and subagent usage. Cost is not shown: there is no reliable local source for it. Subscription limits appear only in the status bar of the chat, where Claude Code itself reports them.
+For each Claude Code session AI Lab reads the `.jsonl` files in `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) incrementally and shows input and output tokens, cache reads and writes, the share of the context window in use, tokens per turn, the last five actions and subagent usage. For a session running in the chat, from the end of its first turn, the totals are the ones Claude Code reports, the same as `/usage`, with the equivalent cost at API rates, in total and by model. With a subscription that cost is not a charge. Subscription limits appear only in the status bar of the chat, where Claude Code itself reports them.
 
 ## Files and Git
 

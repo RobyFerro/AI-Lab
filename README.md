@@ -21,7 +21,7 @@ AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShel
 
 ## Install
 
-Version 0.5.2 (22 Dec 2026) ships for 64-bit Windows as an NSIS installer.
+Version 0.6.0 (22 Dec 2026) ships for 64-bit Windows as an NSIS installer.
 
 <p>
   <a href="https://github.com/RobyFerro/AI-Lab/releases/latest"><img src="https://img.shields.io/badge/Download-AI%20Lab%20for%20Windows-0078D4?style=for-the-badge" alt="Download AI Lab for Windows"></a>
@@ -150,7 +150,7 @@ Extensions run in a separate process, so one that crashes or loops does not free
 
 Settings › Extensions lists them with their state and log, turns them on and off, and loads one from a folder; **Reload extensions** restarts them after you change their code. Installed extensions are the subfolders of `%APPDATA%\ade\estensioni`; their data is kept in `%APPDATA%\ade\estensioni-dati`.
 
-To write one, start from [`estensioni/modello`](estensioni/modello): `ailab.d.ts` has the types of the API. The manifest needs `name`, `publisher`, `version`, `engines.ailab` (the AI Lab versions it works with, such as `^0.5.0`) and `main`. `activationEvents` can be `onStartupFinished`, `*` or `onCommand:<command>`; the commands in `contributes.commands` appear in the palette and start the extension on their own, and their identifiers begin with the extension `name` and a dot. The code is CommonJS: `require('ailab')` returns the API, `exports.activate(context)` runs when the extension starts and `exports.deactivate()` when it stops. `console.log` and `context.log` write to the extension log.
+To write one, start from [`estensioni/modello`](estensioni/modello): `ailab.d.ts` has the types of the API. The manifest needs `name`, `publisher`, `version`, `engines.ailab` (the AI Lab versions it works with, such as `^0.6.0`) and `main`. `activationEvents` can be `onStartupFinished`, `*` or `onCommand:<command>`; the commands in `contributes.commands` appear in the palette and start the extension on their own, and their identifiers begin with the extension `name` and a dot. The code is CommonJS: `require('ailab')` returns the API, `exports.activate(context)` runs when the extension starts and `exports.deactivate()` when it stops. `console.log` and `context.log` write to the extension log.
 
 Limits: extensions cannot yet add panels or editors, give tools to the agents or follow what sessions do; they are installed by copying a folder or loaded from one, with no catalog and no updates; `require('ailab')` does not work from an ES module.
 

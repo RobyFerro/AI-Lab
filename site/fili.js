@@ -44,7 +44,8 @@
         const [x, y, nx, ny, s] = p[i], a = s * giri * 6.283 + fase - t * .45, w = larga(s);
         const d = w * (u * Math.cos(a) + .3 * Math.sin(u * 5 + a * .7) * Math.sin(a));
         let X = x + nx * d, Y = y + ny * d;
-        if (puntatore) { const dx = X - puntatore[0], dy = Y - puntatore[1], f = 34 * Math.exp(-(dx*dx + dy*dy) / 16000), m = Math.hypot(dx, dy) || 1; X += dx / m * f; Y += dy / m * f; }
+        // Il mouse scosta i fili: nulla nel punto esatto, massimo poco più in là, così la piega resta morbida.
+        if (puntatore) { const dx = X - puntatore[0], dy = Y - puntatore[1], f = .55 * puntatore[2] * Math.exp(-(dx*dx + dy*dy) / 14000); X += dx * f; Y += dy * f; }
         i ? c.lineTo(X, Y) : c.moveTo(X, Y);
         const g = i < ultimo ? forza(i + .5) : f;
         if (g !== f) { if (f) c.stroke(); f = g; tinta(f); c.moveTo(X, Y); }
@@ -57,6 +58,15 @@
   let risposta = null; // istante della risposta al nastro che aspetta
   // Dove i nastri (blu, ambra, acqua) passano dietro la finestra: entrano sopra ed escono sotto negli stessi punti.
   const porte = (W) => (W < 760 ? [.24, .52, .78] : [W < 1200 ? .55 : .44, .64, .85]).map((v) => Math.min(v * W, W / 2 + Math.min(1240, W - 40) / 2 - (W < 760 ? 20 : 70)));
+  function lavoro(W) {
+    const { su, titolo, destra, quadro: Q, sotto: B, vuoto: g, lato } = posti.prova, st = W < 760, libero = W - destra, X = libero < 170 ? W + 90 : destra + libero * .5, w = st ? 56 : 100, col = Math.min(w, libero * .5);
+    const P = Math.min(W * (libero < 170 ? .82 : .74), lato - (st ? 40 : 90)), h = B - Q; // P: dove passa dietro la schermata
+    const p = traccia([-90, su*.8, W*.2, su*.25, W*.4, su*1.45, W*.6, su*.95, W*.78, su*.5, X, titolo - su*.8, X, titolo + 20, X, Q - 50, P, Q - 80, P, Q + 20,
+      P, Q + h*.3, P, B - h*.3, P, B - 10, P, B + g*.85, P + (W - P)*.45, B + g*.8, W + 90, B + g*.3]);
+    const sQ = p.find((q) => q[1] > Q)[4], sB = p.find((q) => q[1] > B)[4];
+    return { p, col: BLU, fili: st ? 22 : 34, giri: (W / 850 + .8) / sQ,
+      larga: (s) => { const k = Math.min(1, s / sQ), a = (w + (col - w) * liscia((k - .4) * 4)) * (.35 + .65 * Math.sin(Math.PI * Math.min(1, k * 1.05)) ** .8); return 14 + a + ((st ? 40 : 76) - a) * liscia((s - sB) / (1 - sB) * 1.6); } };
+  }
   const quadri = {
     arrivo(W, H) {
       const e = porte(W), st = W < 760, g = st ? 105 : Math.min(230, W * .15), l = (s) => 16 + g * Math.sin(Math.PI * Math.min(1, s * 1.02)) ** 1.2;
@@ -89,18 +99,10 @@
       return [.14, .5, .86].map((y, i) => { const v = H * y, u = c + (i - 1) * 7; return { p: traccia([da, v, da + L*.16, v, da + L*.24, v, da + L*.34, v, da + L*.5, v, da + L*.52, u, da + L*.76, u, da + L*.84, u, da + L*.92, c, a, c]),
         col: NOTTE[i + 1], capo: W < 760 ? 5 : 12, coda: W < 760 ? 5 : 12, larga: (s) => 3 + 9 * liscia(s * 7) * liscia((1 - s) * 5) + (W < 760 ? 34 : 84) * Math.sin(Math.PI * liscia((.9 - s) * 1.12)), fili: W < 760 ? 16 : 28, fase: i * 1.6, giri: 2.2, alfa: .7 }; });
     },
-    // Il lavoro in corso torna in pagina: entra da sinistra sopra il titolo, scende a destra e passa dietro la schermata…
-    prova(W, H) {
-      const { su, titolo, destra, quadro } = posti.prova, st = W < 760, libero = W - destra, stretto = libero < 170, X = stretto ? W + 90 : destra + libero * .5, w = st ? 56 : 100, col = Math.min(w, libero * .5);
-      return [{ p: traccia([-90, su*.8, W*.2, su*.25, W*.4, su*1.45, W*.6, su*.95, W*.78, su*.5, X, titolo - su*.8, X, titolo + 20, X, quadro - 50, W*.86, quadro - 30, W*.72, quadro + 110]),
-        col: BLU, larga: (s) => 14 + (w + (col - w) * liscia((s - .4) * 4)) * (.35 + .65 * Math.sin(Math.PI * Math.min(1, s * 1.05)) ** .8), fili: st ? 22 : 34, giri: W / 850 + .8 }];
-    },
-    // …ricompare sotto e se ne va a destra.
-    provato(W, H) {
-      const { bordo, vuoto: g, sinistra: x } = posti.provato, st = W < 760, L = W - x;
-      return [{ p: traccia([x + L*.05, 0, x + L*.1, bordo + g*.1, x + L*.17, bordo + g*.62, x + L*.36, bordo + g*.6, x + L*.55, bordo + g*.58, x + L*.7, bordo + g*.2, W + 90, bordo + g*.55]),
-        col: BLU, larga: (s) => 14 + (st ? 42 : 78) * liscia(s * 2), fili: st ? 22 : 34, giri: W / 1100 + .6, fase: 2 }];
-    },
+    // Il lavoro in corso torna in pagina: entra da sinistra sopra il titolo, scende a destra, passa dietro la schermata ed esce sotto, nello stesso punto.
+    // È un nastro solo: le due tele ne mostrano ciascuna il proprio tratto.
+    prova: (W) => { const n = lavoro(W); return [{ ...n, p: n.p.filter((q) => q[1] < posti.prova.quadro + 100) }]; },
+    provato: (W) => { const n = lavoro(W), su = posti.prova.sotto - 60; return [{ ...n, p: n.p.filter((q) => q[1] > su).map(([x, y, ...r]) => [x, y - su, ...r]) }]; },
     // Il giorno dopo rientra da destra e si chiude ad anello accanto al titolo: turno finito.
     ripresa(W, H) {
       const { x, y, r } = posti.ripresa, st = W < 760, w = r * .62;
@@ -122,8 +124,8 @@
     const R = (sez, sel) => { const a = sez.getBoundingClientRect(), b = sez.querySelector(sel).getBoundingClientRect(); return { su: b.top - a.top, giu: b.bottom - a.top, destra: b.right }; };
     const b = document.querySelector('#browser'), f = document.querySelector('#resume'), W = document.documentElement.clientWidth;
     const bt = R(b, 'h2'), bq = R(b, '.quadro'), su = parseFloat(getComputedStyle(b).paddingTop), vuoto = R(b, '.terna').su - bq.giu;
-    metti('prova', -su, su + bq.su + 120); posti.prova = { su, titolo: bt.su + su, destra: fine(b.querySelector('h2')), quadro: bq.su + su };
-    metti('provato', bq.giu - 60, 60 + vuoto); posti.provato = { bordo: 60, vuoto, sinistra: b.querySelector('.quadro').getBoundingClientRect().left };
+    metti('prova', -su, su + bq.su + 120); posti.prova = { su, titolo: bt.su + su, destra: fine(b.querySelector('h2')), quadro: bq.su + su, sotto: bq.giu + su, vuoto, lato: bq.destra };
+    metti('provato', bq.giu - 60, 60 + vuoto);
     const t = R(f, 'h2'), p = R(f, '.sommario'), bordo = R(f, '.colonna').destra, dt = fine(f.querySelector('h2')), dp = Math.max(dt, fine(f.querySelector('.sommario'))), alto = 130;
     let x, y, r;
     if (bordo - dp > 300) { r = Math.min(112, (bordo - dp) * .27); x = (bordo + dp) / 2 + 10; y = Math.min((t.su + p.giu) / 2, R(f, '.terna').su - r * 1.36 - 26); } // accanto a titolo e testo
@@ -133,6 +135,12 @@
   }
 
   let puntatore = null;
+  // I fili seguono il mouse con un po' di ritardo; all'ingresso e all'uscita la spinta cresce e svanisce.
+  const mano = { x: 0, y: 0, f: 0 };
+  function segui() {
+    if (puntatore) { const k = mano.f < .02 ? 1 : .16; mano.x += (puntatore[0] - mano.x) * k; mano.y += (puntatore[1] - mano.y) * k; }
+    mano.f += ((puntatore ? 1 : 0) - mano.f) * .1;
+  }
   addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') puntatore = [e.clientX, e.clientY]; }, { passive: true });
   document.documentElement.addEventListener('pointerleave', () => { puntatore = null; });
 
@@ -148,7 +156,7 @@
     }
   }
   function disegna(q, t) {
-    const tt = fermo ? 6 : t, r = q.el.getBoundingClientRect(), pt = puntatore && !fermo ? [puntatore[0] - r.left, puntatore[1] - r.top] : null;
+    const tt = fermo ? 6 : t, r = q.el.getBoundingClientRect(), pt = mano.f > .01 && !fermo ? [mano.x - r.left, mano.y - r.top, mano.f] : null;
     if (q.vivo && risposta !== null) q.nastri = q.fai(q.W, q.H, t);
     q.c.clearRect(0, 0, q.W, q.H);
     for (const n of q.nastri) nastro(q.c, n, n.lento ? tt * .12 : tt, pt);
@@ -168,7 +176,7 @@
   });
 
   let prima = 0;
-  function giro(ms) { if (ms - prima > 30) { prima = ms; for (const q of tele) if (q.vista) disegna(q, ms / 1000); } requestAnimationFrame(giro); }
+  function giro(ms) { if (ms - prima > 30) { prima = ms; segui(); for (const q of tele) if (q.vista) disegna(q, ms / 1000); } requestAnimationFrame(giro); }
   let attendi; addEventListener('resize', () => { clearTimeout(attendi); attendi = setTimeout(misura, 120); });
   misura(); addEventListener('load', misura); document.fonts?.ready.then(misura);
   if (!fermo) requestAnimationFrame(giro);

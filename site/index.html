@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Lab: every coding agent in one window</title>
+<meta name="description" content="AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions in one window, organized by project, with the state of each one in view.">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffffff">
+<link rel="canonical" href="https://robyferro.github.io/AI-Lab/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="AI Lab: every coding agent in one window">
+<meta property="og:description" content="A Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions in one window, organized by project.">
+<meta property="og:url" content="https://robyferro.github.io/AI-Lab/">
+<meta property="og:image" content="https://robyferro.github.io/AI-Lab/img/hero.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icona.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="stile.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<a class="salta" href="#contenuto">Skip to content</a>
+
+<header class="barra">
+  <nav class="barra-dentro" aria-label="Main">
+    <a class="marchio" href="#top"><img src="img/icona.svg" alt="" width="22" height="22">AI Lab</a>
+    <ul class="barra-voci">
+      <li><a href="#states">States</a></li>
+      <li><a href="#features">Features</a></li>
+      <li><a href="#privacy">Privacy</a></li>
+      <li><a href="#install">Install</a></li>
+      <li><a href="#faq">FAQ</a></li>
+      <li><a href="https://github.com/RobyFerro/AI-Lab">GitHub</a></li>
+    </ul>
+    <a class="pulsante pulsante-piccolo" data-scarica href="https://github.com/RobyFerro/AI-Lab/releases/latest">Download</a>
+  </nav>
+</header>
+
+<main id="contenuto">
+
+<section class="apertura" id="top">
+  <div class="colonna">
+    <h1>Every coding agent in one&nbsp;window.</h1>
+    <p class="sommario">AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions together, organized by project.</p>
+    <div class="azioni">
+      <a class="pulsante" data-scarica href="https://github.com/RobyFerro/AI-Lab/releases/latest">Download for Windows</a>
+      <a class="collegamento" href="https://github.com/RobyFerro/AI-Lab">View the source on GitHub</a>
+    </div>
+    <p class="nota" data-versione>For 64-bit Windows. Free and open source.</p>
+  </div>
+  <figure class="finestra">
+    <img src="img/hero.jpg" width="1760" height="1100" fetchpriority="high"
+         alt="The AI Lab window. On the left, the project tree with its worktrees and sessions, each with its state. In the centre, a Claude Code session that edits two files and asks permission to run the tests.">
+  </figure>
+</section>
+
+<section class="sezione" id="states">
+  <div class="colonna">
+    <h2>You always know who is waiting for you.</h2>
+    <p class="sommario">Next to every Claude Code session, AI Lab shows where it stands.</p>
+    <ul class="stati">
+      <li class="stato stato-lavoro">
+        <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="2.4"/><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+        <h3>Working</h3>
+        <p>The agent is taking its turn.</p>
+      </li>
+      <li class="stato stato-attesa">
+        <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="10.2" fill="currentColor"/><path d="M12 6.6v6.8" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="12" cy="17.1" r="1.45" fill="#fff"/></svg>
+        <h3>Waiting for you</h3>
+        <p>It needs an answer or a permission. If AI Lab is not in the foreground, Windows notifies you, and a click on the notification opens that session.</p>
+      </li>
+      <li class="stato stato-finito">
+        <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M7.9 12.4l2.8 2.8 5.5-5.6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <h3>Turn finished</h3>
+        <p>It is done and waits for the next request.</p>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<section class="sezione" id="features">
+  <div class="colonna">
+    <h2>What’s in the window.</h2>
+    <div class="riquadri">
+
+      <article class="riquadro riquadro-report">
+        <div class="riquadro-testo">
+          <h3>Session report</h3>
+          <p>Input and output tokens, cache, the share of the context window in use, tokens per turn and the latest actions, updated while the agent works.</p>
+        </div>
+        <div class="riquadro-figura">
+          <img src="img/report.webp" width="398" height="876" loading="lazy"
+               alt="The Report panel of a session: tokens in and out, cache reads and writes, 29% of the context window in use, tokens per turn and the last five actions.">
+        </div>
+      </article>
+
+      <article class="riquadro riquadro-git">
+        <div class="riquadro-testo">
+          <h3>Files and commits per session</h3>
+          <p>The files a session changed, line-by-line diffs, a built-in editor, commit and push, and the history with its branch graph.</p>
+        </div>
+        <div class="riquadro-figura">
+          <img src="img/git.webp" width="918" height="298" loading="lazy"
+               alt="The Git history of a worktree: the branch graph and a list of commits with author, date and hash.">
+        </div>
+      </article>
+
+      <article class="riquadro riquadro-progetto">
+        <div class="riquadro-testo">
+          <h3>A home for each project</h3>
+          <p>Summary, harness, Git, worktrees, activity and settings. Harness lists what an agent loads in that folder, from instructions and skills to hooks and MCP servers, and estimates the tokens it adds to the context at every start.</p>
+        </div>
+        <div class="riquadro-figura">
+          <img src="img/harness.webp" width="820" height="300" loading="lazy"
+               alt="The Harness section of a project: an estimate of about 336 tokens added at every start, the categories from instructions to plugins, and the list of the project’s skills.">
+        </div>
+      </article>
+
+      <article class="riquadro riquadro-worktree">
+        <div class="riquadro-testo">
+          <h3>One worktree per task</h3>
+          <p>Create a working copy on its own branch and open a session in it in a few clicks, so two agents on the same project do not step on each other.</p>
+        </div>
+        <div class="riquadro-figura">
+          <img src="img/worktree.webp" width="1260" height="324" loading="lazy"
+               alt="The Worktrees section: four working copies, each with its branch, its changes and its sessions.">
+        </div>
+      </article>
+
+      <article class="riquadro riquadro-testuale">
+        <h3>Chat or terminal</h3>
+        <p>A Claude Code session opens as a chat, with permission requests, diffs, attachments and slash commands, or as the CLI itself in a real terminal. Codex and PowerShell run in real terminals.</p>
+      </article>
+
+      <article class="riquadro riquadro-testuale">
+        <h3>A browser for the agent</h3>
+        <p>A browser pane next to the session (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>), given to Claude Code as an MCP server, to try a page while it writes it. You see everything it does and can take over.</p>
+      </article>
+
+      <article class="riquadro riquadro-testuale">
+        <h3>Extensions</h3>
+        <p>Folders with a <code>package.json</code> and some JavaScript, in the style of VS Code, that add commands to the palette and items to the status bar. The API is experimental until 1.0.</p>
+      </article>
+
+    </div>
+
+    <dl class="anche">
+      <div>
+        <dt>Side by side</dt>
+        <dd>Up to four sessions in the same view, with <kbd>Ctrl</kbd>+<kbd>\</kbd>.</dd>
+      </div>
+      <div>
+        <dt>Notes per session</dt>
+        <dd>A Markdown notes panel, kept in AI Lab’s data, outside the project and Git.</dd>
+      </div>
+      <div>
+        <dt>Pick up where you left off</dt>
+        <dd>Reopening AI Lab brings back the tabs and restarts the sessions that were running. Claude Code resumes each conversation.</dd>
+      </div>
+      <div>
+        <dt>Options at three levels</dt>
+        <dd>Environment variables for all of AI Lab, for a project or for one session. The most specific wins.</dd>
+      </div>
+      <div>
+        <dt>English and Italian</dt>
+        <dd>The interface follows the Windows display language, or the one you pick.</dd>
+      </div>
+      <div>
+        <dt>Updates itself</dt>
+        <dd>AI Lab looks for a newer release on GitHub, downloads it in the background and installs it when you restart or close AI Lab.</dd>
+      </div>
+    </dl>
+  </div>
+</section>
+
+<section class="sezione fascia" id="privacy">
+  <div class="colonna">
+    <h2>No server, no account, no telemetry.</h2>
+    <p class="sommario">AI Lab listens only on this machine, for the hooks and the browser tools of its own sessions. Your Claude Code settings are not touched.</p>
+    <div class="coppia">
+      <div>
+        <h3>What it touches on your PC</h3>
+        <ul class="elenco">
+          <li>Its own data in <code>%APPDATA%\ade</code>: projects, sessions, preferences, session notes and the extensions you install.</li>
+          <li>Per-session files in <code>%TEMP%\ade</code>: the hook settings and MCP configuration passed to Claude Code.</li>
+          <li>Claude Code’s logs, read only, for the report and the chat history.</li>
+          <li>Your repositories, through Git, when you create a worktree, commit, pull, push or restore a file.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Where network traffic comes from</h3>
+        <ul class="elenco">
+          <li>The agents you run.</li>
+          <li>Git, when you pull or push.</li>
+          <li>The pages opened in the browser pane.</li>
+          <li>The update check, which asks GitHub for the latest release.</li>
+          <li>The extensions you turn on.</li>
+        </ul>
+      </div>
+    </div>
+    <p class="rimando">The details are in the <a href="https://github.com/RobyFerro/AI-Lab#what-ai-lab-touches-on-your-pc">README</a>.</p>
+  </div>
+</section>
+
+<section class="sezione" id="install">
+  <div class="colonna">
+    <h2>Install</h2>
+    <div class="installa">
+      <ol class="passi">
+        <li>
+          <h3>Download the installer</h3>
+          <p>It is <code data-installer>AI-Lab-Setup-&lt;version&gt;.exe</code>, for 64-bit Windows.</p>
+          <p><a class="pulsante" data-scarica href="https://github.com/RobyFerro/AI-Lab/releases/latest">Download for Windows</a></p>
+        </li>
+        <li>
+          <h3>Run it</h3>
+          <p>Choose where to install. The installer is not signed yet, so Windows SmartScreen may block it: click <strong>More info</strong>, then <strong>Run anyway</strong>.</p>
+        </li>
+        <li>
+          <h3>Add a project</h3>
+          <p>Open AI Lab, add a project folder with <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> and create a session.</p>
+        </li>
+      </ol>
+      <aside class="requisiti" aria-labelledby="requisiti-titolo">
+        <h3 id="requisiti-titolo">What you need</h3>
+        <ul class="elenco">
+          <li><strong>Claude Code</strong> on the <code>PATH</code>. If it lives elsewhere, set its path under Settings › Agents › Programs.</li>
+          <li><strong>Node.js</strong> on the <code>PATH</code>. Claude Code reports its state to AI Lab through hooks that run a script with <code>node</code>; without it a Claude Code session does not start.</li>
+          <li><strong>Git</strong> on the <code>PATH</code>, for worktrees, diffs and commits.</li>
+          <li><strong>Codex</strong> is optional.</li>
+        </ul>
+        <p class="rimando">To build it from source, follow the <a href="https://github.com/RobyFerro/AI-Lab#install">README</a>.</p>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<section class="sezione" id="faq">
+  <div class="colonna stretta">
+    <h2>Questions</h2>
+    <div class="domande">
+      <details>
+        <summary>Does it work with Codex?</summary>
+        <p>Yes: a Codex session runs in its own terminal, and the Harness section shows what Codex loads in the project. AI Lab only knows whether a Codex process is alive; state, report, session changes and resuming a conversation exist for Claude Code only.</p>
+      </details>
+      <details>
+        <summary>Do sessions keep running when I close AI Lab?</summary>
+        <p>No. There are no background processes: closing AI Lab ends the agents, after asking if some are still working. Reopening it brings them back.</p>
+      </details>
+      <details>
+        <summary>Does it change my Claude Code settings?</summary>
+        <p>No. Hooks, options and the browser server are passed at startup with <code>--settings</code> and <code>--mcp-config</code>, from files outside your repository and outside <code>~/.claude</code>.</p>
+      </details>
+      <details>
+        <summary>Is there a version for macOS or Linux?</summary>
+        <p>Not yet. AI Lab runs on 64-bit Windows only.</p>
+      </details>
+      <details>
+        <summary>Why does SmartScreen warn me?</summary>
+        <p>The installer is not code-signed yet.</p>
+      </details>
+      <details>
+        <summary>How does it update?</summary>
+        <p>At startup and every four hours AI Lab looks for a newer release on GitHub and downloads it in the background. When it is ready, the status bar says so: <strong>Restart and update</strong> closes AI Lab, installs the new version and reopens it with the sessions that were open; otherwise it installs the next time you close AI Lab.</p>
+      </details>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="piede">
+  <div class="colonna">
+    <ul class="piede-voci">
+      <li><a href="https://github.com/RobyFerro/AI-Lab">GitHub</a></li>
+      <li><a href="https://github.com/RobyFerro/AI-Lab/releases">Releases</a></li>
+      <li><a href="https://github.com/RobyFerro/AI-Lab#readme">README</a></li>
+      <li><a href="https://github.com/RobyFerro/AI-Lab/issues">Report a problem</a></li>
+    </ul>
+    <p>AI Lab is free software, released under the <a href="https://github.com/RobyFerro/AI-Lab/blob/master/LICENSE">GPL-3.0-or-later</a> license. © 2026 Roberto Ferro.</p>
+    <p>AI Lab is an independent project. Claude Code is a product of Anthropic, Codex of OpenAI.</p>
+  </div>
+</footer>
+</body>
+</html>

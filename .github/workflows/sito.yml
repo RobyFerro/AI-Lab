@@ -1,0 +1,42 @@
+# Sito: pubblica la cartella site/ su GitHub Pages a ogni push su master che la tocca.
+# Richiede, una volta sola, Settings › Pages › Source = «GitHub Actions» nel repository.
+name: Sito
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - 'site/**'
+      - '.github/workflows/sito.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Una pubblicazione per volta; quella in corso non si interrompe.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  pubblica:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pubblicazione.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Prepara Pages
+        uses: actions/configure-pages@v5
+
+      - name: Carica la cartella del sito
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Pubblica
+        id: pubblicazione
+        uses: actions/deploy-pages@v5

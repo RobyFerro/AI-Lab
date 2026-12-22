@@ -119,6 +119,8 @@ import { registraLinkImmagini, type Bersaglio } from '../linkImmagini';
 
   function adatta() {
     if (!term || !fit || !visibile) return;
+    // Dietro la pagina del progetto il riquadro misura zero: adattarsi stringerebbe a poche colonne anche il programma.
+    if (!contenitore.offsetWidth || !contenitore.offsetHeight) return;
     fit.fit();
     window.ade.terminale.dimensiona(sessione.id, term.cols, term.rows);
     registraMisura(sessione.id, term.cols, term.rows);

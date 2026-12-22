@@ -56,3 +56,55 @@ input[type='range']::-webkit-slider-thumb { appearance: none; width: 14px; heigh
 
 .mono { font-family: var(--mono); }
 .secondario { color: var(--text2); }
+
+/* Le pagine del progetto, come le finestre degli strumenti di un IDE: barra, avvisi, elenco da bordo a bordo, dettaglio, riga di stato. Le colonne dell'elenco le dà la pagina con --colonne. */
+.pagina { height: 100%; min-height: 0; display: flex; flex-direction: column; container-type: inline-size; }
+.pagina-barra { flex: none; display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.pagina-barra .sep { flex: none; width: 1px; height: 18px; margin: 0 6px; background: var(--line); }
+.pagina-barra .riempi { flex: 1; }
+.pagina-barra input { width: 170px; min-width: 60px; height: 24px; margin-right: 4px; font-size: 12px; }
+.pagina-barra .fine { min-width: 0; padding: 0 4px; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text2); }
+.pagina-filtro { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px; border: 0; border-radius: 4px; background: transparent; color: var(--text2); font-size: 12px; cursor: pointer; }
+.pagina-filtro:hover { background: var(--hover); }
+.pagina-filtro.sel { background: var(--raised); color: var(--text); }
+.pagina-banda { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-height: 30px; padding: 5px 12px; background: var(--fondo-avviso); font-size: 12px; }
+.pagina-banda > svg { flex: none; color: var(--orange); }
+.pagina-banda .lunga { flex: 1 1 300px; min-width: 0; }
+.pagina-link { padding: 0; border: 0; background: transparent; color: var(--blue); font-size: 12px; text-align: left; cursor: pointer; }
+.pagina-link:hover:not(:disabled) { text-decoration: underline; }
+.pagina-link:disabled { color: var(--text2); cursor: default; }
+.pagina-elenco { flex: 1; min-width: 0; min-height: 80px; overflow: auto; }
+.elenco-testa, .elenco-riga, .elenco-fine { display: grid; grid-template-columns: var(--colonne); align-items: center; width: 100%; padding: 0 0 0 4px; }
+.elenco-testa { position: sticky; top: 0; z-index: 1; height: 24px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--text2); font-size: 12px; }
+.elenco-testa > * + * { border-left: 1px solid var(--line); }
+.elenco-riga { height: 26px; border: 0; background: transparent; text-align: left; cursor: default; }
+.elenco-riga:hover { background: var(--hover); }
+.elenco-riga.sel { background: var(--raised); }
+.pagina-elenco:focus-within .elenco-riga.sel { background: var(--sel); }
+.elenco-riga:focus-visible { outline: 1px solid var(--tab); outline-offset: -1px; }
+.elenco-fine { position: sticky; bottom: 0; height: 28px; border-top: 1px solid var(--line); background: var(--panel); font-weight: 600; }
+.elenco-testa > *, .elenco-riga > *, .elenco-fine > * { min-width: 0; padding: 0 8px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.elenco-riga > .icone { display: flex; align-items: center; gap: 6px; }
+.elenco-riga > .icone > span:not(.tessera) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.num { text-align: right; font-variant-numeric: tabular-nums; }
+.pagina-dettaglio { flex: none; display: flex; flex-direction: column; max-height: 60%; border-top: 1px solid var(--line); }
+.dettaglio-testa { flex: none; display: flex; align-items: center; gap: 8px; height: 34px; padding: 0 8px 0 12px; background: var(--panel); white-space: nowrap; }
+.dettaglio-testa h3 { min-width: 0; margin: 0; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600; }
+.dettaglio-testa .resto { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 12px; color: var(--text2); }
+.dettaglio-testa .btn { flex: none; height: 24px; padding: 0 10px; font-size: 12px; }
+.pagina-stato { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 18px; min-height: 26px; padding: 4px 12px; border-top: 1px solid var(--line); background: var(--panel); color: var(--text2); font-size: 12px; }
+.pagina-stato b { color: var(--text); font-weight: 500; }
+.pagina-affianco { flex: 1; min-height: 0; display: flex; }
+.pagina-lato { flex: none; min-width: 0; overflow: auto; border-left: 1px solid var(--line); }
+.lato-titolo { display: flex; justify-content: space-between; height: 24px; margin: 0; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--panel); color: var(--text2); font-size: 12px; font-weight: 400; line-height: 24px; }
+.pagina-vuota { flex: 1; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 16px; color: var(--text2); text-align: center; }
+.pagina-vuota p { max-width: 560px; margin: 0; }
+@container (max-width: 760px) {
+  .pagina .se-largo { display: none; }
+  .pagina-barra input { width: 100px; }
+  /* Senza spazio di fianco, il riquadro laterale passa sotto l'elenco. */
+  .pagina-affianco { display: grid; grid-template: minmax(0, 1fr) 196px / minmax(0, 1fr); }
+  .pagina-affianco.con-categorie { grid-template-columns: 150px minmax(0, 1fr); }
+  .pagina-affianco > .divisore { display: none; }
+  .pagina-lato { width: auto !important; grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+}

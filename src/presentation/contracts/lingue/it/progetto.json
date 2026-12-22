@@ -24,7 +24,12 @@
     "altri_one": "e altri {{count}}",
     "altri_other": "e altri {{count}}",
     "statoDa": "{{stato}} da {{tempo}}",
-    "turnoConclusoAlle": "Turno concluso alle {{ora}}"
+    "turnoConclusoAlle": "Turno concluso alle {{ora}}",
+    "aggiorna": "Aggiorna",
+    "apriORiprendi": "Apri o riprendi",
+    "invio": "Invio",
+    "altezzaDettaglio": "Altezza del dettaglio",
+    "larghezzaLato": "Larghezza del riquadro laterale"
   },
   "casa": {
     "etichetta": "Progetto {{nome}}",
@@ -33,7 +38,6 @@
     "sezioni": "Sezioni del progetto"
   },
   "attivita": {
-    "descrizione": "Quanto hanno lavorato gli agenti su questo progetto, letto dai loro registri.",
     "lettura": "Lettura dei registri…",
     "oggi": "Oggi",
     "oggiBreve": "oggi",
@@ -73,7 +77,6 @@
     "scegliFile": "Scegli un file a sinistra per vederne le differenze."
   },
   "harness": {
-    "descrizione": "Ciò che un agente trova quando parte in questo progetto. Qui si guarda soltanto.",
     "agente": "Agente",
     "categorie": {
       "istruzioni": "Istruzioni",
@@ -115,7 +118,6 @@
     "circaToken": "circa {{token}} token",
     "stima": "Stima dalla lunghezza dei file · strumenti MCP non contati",
     "illeggibile": "{{file}}: non si legge",
-    "tok": "{{token}} tok",
     "nessunaVoce": "Nessuna voce in «{{categoria}}» per {{agente}}.",
     "doveSta": "Dove sta",
     "ultimaModifica": "Ultima modifica",
@@ -123,7 +125,12 @@
     "plugin": "Plugin",
     "cosaContiene": "Cosa contiene",
     "apriFile": "Apri il file",
-    "scegliVoce": "Scegli una voce per vederne il dettaglio."
+    "scegliVoce": "Scegli una voce per vederne il dettaglio.",
+    "colonne": {
+      "nome": "Nome",
+      "descrizione": "Descrizione",
+      "token": "Token"
+    }
   },
   "impostazioni": {
     "descrizione": "Ciò che decidi tu per questo progetto: le nuove sessioni partono da qui.",
@@ -182,12 +189,6 @@
     "stessaCartella_one": "{{count}} sessione nella stessa cartella",
     "stessaCartella_other": "{{count}} sessioni nella stessa cartella",
     "siPuoRimuovere": "«{{nome}}» si può rimuovere",
-    "riga": {
-      "statoDa": "{{stato}} da {{tempo}} · {{agente}}",
-      "turnoConcluso": "Turno concluso alle {{ora}} · {{agente}}",
-      "daRiprendere": "Da riprendere · {{quando}} · {{agente}}",
-      "daRiprendereAlle": "Da riprendere · {{quando}} alle {{ora}} · {{agente}}"
-    },
     "filtri": {
       "tutte": "Tutte",
       "tiAspettano": "Ti aspettano",
@@ -197,9 +198,6 @@
     "tessere": {
       "aperte": "Sessioni aperte",
       "di": "di {{n}}",
-      "tiAspettano": "Ti aspettano",
-      "da": "da {{tempo}}",
-      "nessuna": "nessuna",
       "tokenOggi": "Token di oggi",
       "piuCache": "più {{token}} letti da cache",
       "soloLeggibili": "solo sessioni con registro leggibile",
@@ -209,27 +207,33 @@
     "harness": {
       "voci_one": "Claude Code {{count}} voce · Codex {{codex}}",
       "voci_other": "Claude Code {{count}} voci · Codex {{codex}}",
-      "peso": "circa {{token}} token a ogni avvio di Claude Code"
+      "breve_one": "{{count}} voce, circa {{token}} token all’avvio",
+      "breve_other": "{{count}} voci, circa {{token}} token all’avvio"
     },
     "worktree": {
       "copieRamo_one": "{{count}} copia di lavoro · ramo {{ramo}}",
       "copieRamo_other": "{{count}} copie di lavoro · ramo {{ramo}}",
-      "senzaGit": "Senza Git: nessun worktree",
-      "condividono_one": "{{count}} sessione condivide la stessa cartella",
-      "condividono_other": "{{count}} sessioni condividono la stessa cartella",
-      "ogniCopia": "ogni copia ha le sue sessioni"
-    },
-    "nuove": {
-      "agente": "{{agente}} · nella cartella principale",
-      "nota": "scegli dove lavora quando la crei"
+      "senzaGit": "Senza Git: nessun worktree"
     },
     "sessioni": "Sessioni del progetto",
     "filtra": "Filtra le sessioni",
-    "ultimeRighe": "Ultime righe del terminale",
+    "ultimeRighe": "Ultime righe della sessione",
     "nonInEsecuzione": "Sessione non in esecuzione",
     "contesto": "contesto {{p}}%",
     "nessunDato": "nessun dato",
-    "rispondi": "Rispondi"
+    "rispondi": "Rispondi",
+    "colonne": {
+      "sessione": "Sessione",
+      "stato": "Stato",
+      "ultimaRiga": "Ultima riga",
+      "copia": "Copia",
+      "contesto": "Contesto"
+    },
+    "cerca": "Cerca",
+    "nessunaConFiltro": "Nessuna sessione con questo filtro.",
+    "mostraDettaglio": "Mostra o nascondi il dettaglio",
+    "mostraWorktree": "Mostra i worktree",
+    "nuoveCon": "Nuove sessioni con {{agente}}"
   },
   "worktree": {
     "origine": {
@@ -247,7 +251,13 @@
       "avanti_one": "{{count}} commit avanti rispetto a {{base}}",
       "avanti_other": "{{count}} commit avanti rispetto a {{base}}",
       "indietro_one": "{{count}} indietro rispetto a {{base}}",
-      "indietro_other": "{{count}} indietro rispetto a {{base}}"
+      "indietro_other": "{{count}} indietro rispetto a {{base}}",
+      "breve": {
+        "unito": "già unito",
+        "avanti": "{{n}} avanti",
+        "indietro": "{{n}} indietro",
+        "pari": "alla pari"
+      }
     },
     "adesso": "adesso",
     "daSapere": {
@@ -262,7 +272,6 @@
       "rimovibile": "Il ramo è già in {{base}} e non ci sono modifiche: si può rimuovere."
     },
     "senzaGit": "«{{nome}}» non è un repository Git: le sessioni lavorano tutte nella sua cartella. Per avere copie di lavoro separate inizializza Git nella cartella, poi torna qui.",
-    "descrizione": "Copie di lavoro del repository, ognuna sul suo ramo e con le sue sessioni.",
     "nuovo": "Nuovo worktree…",
     "avviso_one": "«{{nome}}» ospita {{count}} sessione nella stessa cartella. Per tenerle separate, avvia le prossime in un worktree dedicato.",
     "avviso_other": "«{{nome}}» ospita {{count}} sessioni nella stessa cartella. Per tenerle separate, avvia le prossime in un worktree dedicato.",
@@ -276,7 +285,8 @@
       "ramo": "Ramo",
       "modifiche": "Modifiche",
       "sessioni": "Sessioni",
-      "attivita": "Attività"
+      "attivita": "Attività",
+      "rispetto": "Rispetto a {{base}}"
     },
     "file_one": "{{count}} file",
     "file_other": "{{count}} file",

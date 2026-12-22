@@ -16,6 +16,7 @@ export const ICONE = {
   sessioni: '<rect x="1.75" y="2.75" width="12.5" height="10.5" rx="2"/><path d="M4.75 6.25 7 8l-2.25 1.75M8.75 10h2.5"/>',
   cronologia: '<circle cx="8" cy="8" r="6.25"/><path d="M8 4.75V8l2.25 1.5"/>',
   aggiungiProgetto: '<path d="M1.75 4.25c0-.55.45-1 1-1h3.1l1.4 1.5h6c.55 0 1 .45 1 1v6c0 .55-.45 1-1 1H2.75c-.55 0-1-.45-1-1z"/><path d="M8 7.25v3.5M6.25 9h3.5"/>',
+  cartella: '<path d="M1.75 4.25c0-.55.45-1 1-1h3.1l1.4 1.5h6c.55 0 1 .45 1 1v6c0 .55-.45 1-1 1H2.75c-.55 0-1-.45-1-1z"/>',
   piu: '<path d="M8 3v10M3 8h10"/>',
   comprimi: '<path d="m4.5 3.5 3.5 3 3.5-3M4.5 12.5l3.5-3 3.5 3"/>',
   altro: '<circle cx="3.5" cy="8" r=".9" fill="currentColor"/><circle cx="8" cy="8" r=".9" fill="currentColor"/><circle cx="12.5" cy="8" r=".9" fill="currentColor"/>',

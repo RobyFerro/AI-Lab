@@ -1,0 +1,76 @@
+/* La parte artistica del sito, sopra stile.css: ogni agente è un nastro di fili disegnato da fili.js. */
+:root { --notte: #17133f; }
+.fili { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+h1, h2 { font-weight: 330; letter-spacing: -.05em; }
+.colonna { width: min(1240px, 100% - 64px); }
+.barra-dentro { width: min(1240px, 100% - 64px); }
+.barra { background: rgba(255,255,255,.7); border-bottom: 0; }
+
+.apertura { position: relative; text-align: left; padding-top: clamp(80px, 11vw, 168px); overflow: visible; overflow-x: clip; }
+.apertura > .fili { top: calc(-1 * var(--barra)); height: var(--arrivo, 800px); }
+.apertura .colonna { position: relative; }
+h1 { margin: 0; max-width: 6.6em; font-size: clamp(3rem, 1rem + 7.4vw, 8rem); line-height: .96; }
+.apertura .sommario { margin: 32px 0 0; max-width: 25em; color: #515156; }
+.azioni { justify-content: flex-start; }
+.finestra { position: relative; z-index: 2; margin-top: clamp(90px, 11vw, 170px); }
+
+.banda { position: relative; height: clamp(380px, 36vw, 540px); margin-top: -30px; }
+.rispondi {
+  position: absolute; left: 50%; transform: translateX(-50%);
+  min-height: 44px; padding: 0 22px; border: 0; border-radius: 980px;
+  background: #b45309; color: #fff; font: 550 1rem var(--testo); cursor: pointer;
+  transition: opacity .25s ease-out, background-color .18s ease-out;
+}
+.rispondi:hover { background: #8f4106; }
+.rispondi[disabled] { opacity: 0; pointer-events: none; }
+.stati-opera { overflow-x: hidden; overflow-x: clip; }
+.stati-opera .stati { margin-top: 0; column-gap: 40px; }
+.stati-opera .stato, .stati-opera .stato:first-child, .stati-opera .stato:last-child { padding: 0; border: 0; text-align: center; }
+.stati-opera .stato svg { display: none; }
+.stati-opera .stato p { max-width: 21em; margin-inline: auto; }
+.stati-opera h2 { margin-top: clamp(90px, 11vw, 160px); max-width: 11em; font-size: clamp(2.6rem, 1.2rem + 5vw, 5.6rem); line-height: 1; }
+.stati-opera .sommario { text-align: center; }
+
+.opera { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(32px, 7vw, 110px); align-items: center; }
+.opera + .opera { margin-top: clamp(90px, 11vw, 160px); }
+.opera h3 { font-size: clamp(1.8rem, 1.2rem + 1.9vw, 2.9rem); font-weight: 380; letter-spacing: -.04em; line-height: 1.06; }
+.opera p { margin-top: 18px; max-width: 30em; color: var(--grigio); font-size: 1.125rem; }
+.opera img { border-radius: 10px; box-shadow: 0 30px 60px -28px rgba(23,19,63,.5); }
+.opera-report img { width: 340px; margin-inline: auto; }
+.opera-git { grid-template-columns: 7fr 5fr; }
+.opera-git .opera-figura { order: -1; }
+
+.notte { padding-block: clamp(90px, 11vw, 160px) 0; background: var(--notte); color: #fff; overflow: hidden; }
+.notte h2, .notte .sommario { margin-inline: 0; text-align: left; }
+.notte h2 { font-size: clamp(2.6rem, 1.2rem + 5vw, 5.6rem); line-height: 1; }
+.notte .sommario { color: #c3c0e6; }
+.rami { position: relative; height: clamp(400px, 44vw, 620px); }
+.rami li { position: absolute; right: max(32px, (100% - 1240px) / 2); transform: translateY(-50%); padding: 5px 12px; border-radius: 8px; background: var(--notte); font-size: 1rem; font-weight: 500; }
+.rami li:nth-child(1) { top: 14%; } .rami li:nth-child(2) { top: 38%; } .rami li:nth-child(3) { top: 62%; } .rami li:nth-child(4) { top: 86%; }
+
+.terna { display: grid; grid-template-columns: repeat(3, 1fr); gap: 40px 64px; }
+.terna p { margin-top: 10px; color: var(--grigio); }
+
+.riservatezza { overflow-x: hidden; overflow-x: clip; padding-top: 0; }
+.anello { position: relative; width: min(860px, 100%); aspect-ratio: 1; margin-inline: auto; display: grid; align-content: center; justify-items: center; }
+.anello h2 { position: relative; max-width: 7em; font-size: clamp(1.9rem, .9rem + 4.1vw, 4.4rem); line-height: 1; }
+.anello .sommario { position: relative; max-width: 23em; padding-inline: 12px; font-size: clamp(.95rem, .8rem + .5vw, 1.2rem); }
+
+@media (min-width: 760px) and (max-width: 1199px) {
+  .apertura .sommario, .apertura .azioni, .apertura .nota { max-width: 43vw; }
+}
+@media (max-width: 979px) { .terna { grid-template-columns: 1fr; } }
+@media (max-width: 759px) {
+  .colonna, .barra-dentro { width: calc(100% - 40px); }
+  .apertura { padding-top: 56px; }
+  h1 { max-width: 5.5em; }
+  .finestra { margin-top: 270px; }
+  .banda { height: 330px; }
+  .stati-opera .stato, .stati-opera .stato:first-child, .stati-opera .stato:last-child { padding: 18px 0; text-align: left; }
+  .stati-opera .stato svg { display: block; float: left; margin: 0 16px 24px 0; }
+  .stati-opera .stato p { margin: 4px 0 0 48px; }
+  .opera, .opera-git { grid-template-columns: minmax(0, 1fr); }
+  .opera-git .opera-figura { order: 0; }
+  .anello { width: 128%; margin-left: -14%; }
+  .anello .sommario { max-width: 15.5em; margin-top: 14px; }
+}

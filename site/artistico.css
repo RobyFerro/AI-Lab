@@ -28,12 +28,12 @@ h1 { margin: 0; max-width: 6.6em; font-size: clamp(3rem, 1rem + 7.4vw, 8rem); li
 .stati-opera .stato, .stati-opera .stato:first-child, .stati-opera .stato:last-child { padding: 0; border: 0; text-align: center; }
 .stati-opera .stato svg { display: none; }
 .stati-opera .stato p { max-width: 21em; margin-inline: auto; }
-.stati-opera h2 { margin-top: clamp(90px, 11vw, 160px); max-width: 11em; font-size: clamp(2.6rem, 1.2rem + 5vw, 5.6rem); line-height: 1; }
+.stati-opera h2:not(.solo-voce) { margin-top: clamp(90px, 11vw, 160px); max-width: 11em; font-size: clamp(2.6rem, 1.2rem + 5vw, 5.6rem); line-height: 1; }
 .stati-opera .sommario { text-align: center; }
 
 .opera { display: grid; grid-template-columns: 5fr 7fr; gap: clamp(32px, 7vw, 110px); align-items: center; }
 .opera + .opera { margin-top: clamp(90px, 11vw, 160px); }
-.opera h3 { font-size: clamp(1.8rem, 1.2rem + 1.9vw, 2.9rem); font-weight: 380; letter-spacing: -.04em; line-height: 1.06; }
+.opera h3 { text-wrap: balance; font-size: clamp(1.8rem, 1.2rem + 1.9vw, 2.9rem); font-weight: 380; letter-spacing: -.04em; line-height: 1.06; }
 .opera p { margin-top: 18px; max-width: 30em; color: var(--grigio); font-size: 1.125rem; }
 .opera img { border-radius: 10px; box-shadow: 0 30px 60px -28px rgba(23,19,63,.5); }
 .opera-report img { width: 340px; margin-inline: auto; }

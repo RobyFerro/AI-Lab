@@ -149,11 +149,13 @@
     const f = document.querySelector('.finestra'), ap = document.querySelector('.apertura');
     ap.style.setProperty('--arrivo', `${f.offsetTop + 52 + 30}px`);
     misuraPosti();
-    for (const q of tele) {
-      const d = Math.min(devicePixelRatio || 1, 1.75); q.W = q.el.clientWidth; q.H = q.el.clientHeight;
-      q.el.width = q.W * d; q.el.height = q.H * d; q.c.setTransform(d, 0, 0, d, 0, 0); q.nastri = q.fai(q.W, q.H, 0);
-      disegna(q, performance.now() / 1000);
-    }
+    for (const q of tele) { q.pronta = false; if (q.vista) prepara(q); }
+  }
+  // Una tela si misura e si disegna solo quando sta per entrare in vista: all'apertura conta mostrare presto il titolo.
+  function prepara(q) {
+    const d = Math.min(devicePixelRatio || 1, 1.75); q.W = q.el.clientWidth; q.H = q.el.clientHeight;
+    q.el.width = q.W * d; q.el.height = q.H * d; q.c.setTransform(d, 0, 0, d, 0, 0); q.nastri = q.fai(q.W, q.H, 0);
+    q.pronta = true; disegna(q, performance.now() / 1000);
   }
   function disegna(q, t) {
     const tt = fermo ? 6 : t, r = q.el.getBoundingClientRect(), pt = mano.f > .01 && !fermo ? [mano.x - r.left, mano.y - r.top, mano.f] : null;
@@ -161,8 +163,7 @@
     q.c.clearRect(0, 0, q.W, q.H);
     for (const n of q.nastri) nastro(q.c, n, n.lento ? tt * .12 : tt, pt);
   }
-  const oss = new IntersectionObserver((v) => { for (const e of v) tele.find((q) => q.el === e.target).vista = e.isIntersecting; });
-  for (const q of tele) oss.observe(q.el);
+  const oss = new IntersectionObserver((v) => { for (const e of v) { const q = tele.find((x) => x.el === e.target); q.vista = e.isIntersecting; if (q.vista && !q.pronta) prepara(q); } }, { rootMargin: '300px' });
 
   const stato = document.querySelector('.stato-attesa');
   const testo = (h, p) => { stato.querySelector('h3').textContent = h; stato.querySelector('p').textContent = p; };
@@ -176,8 +177,13 @@
   });
 
   let prima = 0;
-  function giro(ms) { if (ms - prima > 30) { prima = ms; segui(); for (const q of tele) if (q.vista) disegna(q, ms / 1000); } requestAnimationFrame(giro); }
-  let attendi; addEventListener('resize', () => { clearTimeout(attendi); attendi = setTimeout(misura, 120); });
-  misura(); addEventListener('load', misura); document.fonts?.ready.then(misura);
-  if (!fermo) requestAnimationFrame(giro);
+  function giro(ms) { if (ms - prima > 30) { prima = ms; segui(); for (const q of tele) if (q.vista && q.pronta) disegna(q, ms / 1000); } requestAnimationFrame(giro); }
+  // Le richieste vicine fra loro diventano una sola misura.
+  let attendi; const rimisura = (ms) => { clearTimeout(attendi); attendi = setTimeout(misura, ms); };
+  addEventListener('resize', () => rimisura(120)); addEventListener('load', () => rimisura(60));
+  // Prima il testo, col suo carattere; i fili un attimo dopo.
+  Promise.race([document.fonts?.ready, new Promise((r) => setTimeout(r, 1500))]).then(() => requestAnimationFrame(() => setTimeout(() => {
+    misura(); for (const q of tele) oss.observe(q.el);
+    if (!fermo) requestAnimationFrame(giro);
+  })));
 })();

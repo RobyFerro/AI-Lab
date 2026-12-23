@@ -59,7 +59,7 @@ p a, li a { text-decoration: underline; text-decoration-thickness: 1px; text-und
 :focus-visible { outline: 3px solid var(--blu); outline-offset: 3px; border-radius: 6px; }
 
 code, kbd { font-family: var(--mono); font-size: .88em; }
-code { padding: .12em .38em; border-radius: 6px; background: rgba(0, 0, 0, .055); overflow-wrap: anywhere; }
+code { padding: .12em .38em; border-radius: 6px; background: rgba(0, 0, 0, .04); overflow-wrap: anywhere; }
 kbd {
   display: inline-block;
   padding: 0 .42em;
@@ -117,6 +117,9 @@ kbd {
 .pulsante-piccolo { position: relative; }
 .pulsante-piccolo::after { content: ""; position: absolute; inset: -8px -4px; }
 .collegamento { font-weight: 500; }
+.guarda { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; }
+/* Titolo che c'è solo per chi usa un lettore di schermo. */
+.solo-voce { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- Apertura ---------- */
 
@@ -275,6 +278,7 @@ h3 { font-size: 1.3125rem; font-weight: 650; line-height: 1.2; letter-spacing: -
 
 .requisiti { padding: var(--margine); border-radius: var(--raggio); background: var(--perla); }
 .requisiti .elenco li:last-child { padding-bottom: 0; }
+.requisiti code { background: var(--bianco); }
 
 /* ---------- Domande ---------- */
 

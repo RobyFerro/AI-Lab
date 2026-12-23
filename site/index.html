@@ -52,13 +52,14 @@
     <p class="sommario">AI Lab runs Claude Code and Codex side by side on your Windows PC. Commit only what one session changed, and see what it used.</p>
     <div class="azioni">
       <a class="pulsante" data-scarica href="https://github.com/RobyFerro/AI-Lab/releases/latest">Download for Windows</a>
-      <a class="collegamento" href="https://github.com/RobyFerro/AI-Lab">View the source on GitHub</a>
+      <a class="collegamento guarda" href="#video"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 8.2v7.6l6-3.8z" fill="currentColor"/></svg>Watch the video, 54 seconds</a>
     </div>
-    <p class="nota" data-versione>For 64-bit Windows. Free and open source.</p>
+    <p class="nota"><span data-versione>For 64-bit Windows. Free and open source.</span> <a href="https://github.com/RobyFerro/AI-Lab">Source on GitHub</a></p>
   </div>
   <figure class="finestra">
-    <img src="img/hero.jpg" width="1920" height="1080" fetchpriority="high"
-         alt="The AI Lab window with three sessions side by side: a Claude Code chat that asks for permission to run npm test, Codex in its terminal with the change it made, and the Claude Code CLI in a real terminal. On the left, the project tree marks in orange the session that is waiting.">
+    <picture><source media="(max-width: 759px)" srcset="img/hero-m.webp" width="900" height="506">
+    <img src="img/hero.webp" width="1920" height="1080" fetchpriority="high"
+         alt="The AI Lab window with three sessions side by side: a Claude Code chat that asks for permission to run npm test, Codex in its terminal with the change it made, and the Claude Code CLI in a real terminal. On the left, the project tree marks in orange the session that is waiting."></picture>
     <img class="dettaglio" src="img/hero-dettaglio.webp" width="774" height="372" alt="">
   </figure>
 </section>
@@ -69,6 +70,7 @@
     <button class="rispondi" type="button">Answer it</button>
   </div>
   <div class="colonna">
+    <h2 class="solo-voce">Session states</h2>
     <ul class="stati">
       <li class="stato stato-lavoro">
         <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-opacity=".22" stroke-width="2.4"/><path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
@@ -95,7 +97,7 @@
   <div class="colonna">
     <h2>Claude&nbsp;Code and Codex, side&nbsp;by&nbsp;side.</h2>
     <p class="sommario">Give one agent a task and start another next to it, on the same project or on a different one. Both stay in view while they work.</p>
-    <figure class="quadro">
+    <figure class="quadro" id="video">
       <video controls muted playsinline preload="none" poster="img/video.webp" width="1920" height="1080" aria-label="AI Lab in 54 seconds, without sound: Claude Code and Codex side by side, a permission request, a commit of one session’s files, its report and the Harness section.">
         <source src="video/ai-lab.mp4" type="video/mp4">
         <a href="video/ai-lab.mp4">Watch the video</a>
@@ -169,7 +171,7 @@
 <section class="sezione atto" id="harness">
   <div class="colonna">
     <h2>Know what an agent loads before it&nbsp;starts.</h2>
-    <p class="sommario">Instructions, skills, agents, hooks, MCP servers: the Harness section of a project lists everything that ends up in a session there, and where each item comes from.</p>
+    <p class="sommario">The Harness section of a project lists the instructions, skills, agents, commands, hooks and MCP servers a session finds there, and where each one comes from.</p>
     <figure class="quadro">
       <picture><source media="(max-width: 759px)" srcset="img/harness-m.webp" width="836" height="534">
       <img src="img/harness.webp" width="2196" height="1462" loading="lazy"
@@ -178,7 +180,7 @@
     <div class="terna">
       <div>
         <h3>What it weighs</h3>
-        <p>An estimate of the tokens these files add to the context at every start, item by item. The tools of MCP servers are not counted.</p>
+        <p>An estimate of the tokens these items add to the context at every start. Files in <code>.claude/rules</code>, files imported with <code>@</code> and MCP tools are not counted yet.</p>
       </div>
       <div>
         <h3>What is in it</h3>

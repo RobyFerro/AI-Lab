@@ -129,7 +129,7 @@ For each Claude Code session AI Lab reads the `.jsonl` files in `~/.claude/proje
 
 <p align="center"><img src=".github/readme/progetto.jpg" alt="The Harness section of a project: its skills and the content of one of them." width="720"></p>
 
-Each project has seven sections: Summary, Notes, Harness, Git, Worktrees, Activity and Settings. **Summary** lists its sessions with the state, the last line and the context in use. **Activity** shows turns, time and tokens of each session today and the tokens of the last seven days. **Harness** lists, read-only, what an agent loads in that folder and estimates the tokens it adds to the context at every start: for Claude Code instructions, skills, agents, commands, hooks, MCP servers, permissions and plugins; for Codex `AGENTS.md`, skills, prompts and MCP servers.
+Each project has seven sections: Summary, Notes, Harness, Git, Worktrees, Activity and Settings. **Summary** lists its sessions with the state, the last line and the context in use. **Activity** shows turns, time and tokens of each session today and the tokens of the last seven days. **Harness** lists, read-only, what an agent loads in that folder and estimates the tokens it adds to the context at every start: for Claude Code instructions, skills, agents, commands, hooks, MCP servers, permissions and plugins; for Codex `AGENTS.md`, skills, prompts and MCP servers. Files in `.claude/rules` and files imported with `@` in `CLAUDE.md` are not read yet.
 
 ## Browser
 

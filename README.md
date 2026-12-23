@@ -11,13 +11,22 @@
   <img src="https://img.shields.io/badge/lang-English%20%7C%20Italiano-555555" alt="English and Italian">
 </p>
 
-<p align="center"><b>Every coding agent in one window, organized by project. You always know who is waiting for you.</b></p>
+<p align="center"><b>Claude Code and Codex, side by side, in one window. Free and open source, for Windows.</b></p>
 
 <p align="center">
-  <img src=".github/readme/hero.jpg" alt="The AI Lab window: on the left the projects with their worktrees and sessions, each with its state; in the centre a Claude Code chat with a diff, a new test and a request for permission to run npm test." width="880">
+  <a href="https://robyferro.github.io/AI-Lab/#agents"><img src=".github/readme/demo.gif" alt="AI Lab at work: a task typed into Codex, another into the Claude Code CLI next to it, a Claude Code chat that stops on a permission request, and the Commit panel with only the files that session changed." width="880"></a>
 </p>
+<p align="center"><sub><a href="https://robyferro.github.io/AI-Lab/#agents">Full video, 54 seconds</a>. The projects are samples and the agents' answers are scripted.</sub></p>
 
-AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions in one window. Each session belongs to a project, which is a Git repository with its worktrees. A Claude Code session opens as a chat, or as the CLI in a real terminal if you choose so in the settings; Codex and PowerShell sessions are real terminals. For Claude Code sessions it shows the state (working, waiting for you, turn finished), token usage and the files the session changed, and it lets you commit them without leaving the window.
+AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions in one window. Each session belongs to a project, which is a Git repository with its worktrees.
+
+- **Two agents, one view.** Claude Code and Codex work next to each other, up to four sessions at a time, on the same project or on different ones.
+- **The chat, or the real CLI.** A Claude Code session opens as a chat, or as the CLI itself in a real terminal. AI Lab starts the `claude` and `codex` you already have, with your logins and settings. See [Chat](#chat).
+- **Commit only what this session changed.** AI Lab knows which files each Claude Code session edited: the commit starts with those, and your own changes stay out until you add them. See [Files and Git](#files-and-git).
+- **What each session used.** Tokens, cache and context window for each Claude Code session and, in the chat, the equivalent cost at API rates, model by model. See [Report](#report).
+- **What an agent loads before it starts.** Instructions, skills, agents, hooks and MCP servers of a project, for Claude Code and for Codex, with the tokens they add to every session. See [Project home](#project-home).
+
+No server, no account, no telemetry: see [what AI Lab touches on your PC](#what-ai-lab-touches-on-your-pc).
 
 ## Install
 
@@ -49,20 +58,21 @@ npm run dev
 
 ## Features
 
-- **State next to every session.** Working, waiting for you, turn finished, with a Windows notification when a session needs you. See [Sessions](#sessions).
-- **Chat or terminal for Claude Code.** A conversation with permission requests, diffs, attachments, slash commands, subagents and side questions, or the CLI itself in a real terminal. See [Chat](#chat).
-- **A browser the agent can drive.** A browser pane next to the session, to try a page while Claude Code writes it. It asks before it sends, deletes or pays. See [Browser](#browser).
+- **State next to every session.** For Claude Code: working, waiting for you, turn finished, with a Windows notification when a session needs you. See [Sessions](#sessions).
 - **One worktree per task.** A working copy on its own branch with a session in it, so two agents on the same project do not step on each other. See [Worktrees](#worktrees).
-- **Files and commits per session.** The files each session changed, line-by-line diffs, a built-in editor, commit, push, pull, branches and history. See [Files and Git](#files-and-git).
-- **Session report.** Tokens, cache, context window in use, latest actions and, for sessions in the chat, the equivalent cost at API rates. See [Report](#report).
+- **A browser the agent can drive.** A browser pane next to the session, to try a page while Claude Code writes it. It asks before it sends, deletes or pays. See [Browser](#browser).
+- **Git without leaving the window.** Line-by-line diffs, a built-in editor, commit, push, pull, branches and history. See [Files and Git](#files-and-git).
 - **Pick up where you left off.** Tabs and running sessions come back when AI Lab reopens, and conversations started in another terminal resume here. See [Sessions](#sessions).
 - **Notes.** Per project, as Markdown files in the repository, and per session, kept out of it. See [Notes](#notes).
-- **A home for each project.** Its sessions, worktrees, history and activity, and everything an agent loads in that folder. See [Project home](#project-home).
 - **Claude Code options at three levels.** Environment variables set for all of AI Lab, for a project or for one session; the most specific wins.
 - **Extensions.** Folders with a `package.json` and some JavaScript, in the style of VS Code. See [Extensions](#extensions).
 - **English and Italian.** Follows the Windows display language, or the one you pick. See [Language](#language).
 
 ## Sessions
+
+<p align="center">
+  <img src=".github/readme/hero.jpg" alt="The AI Lab window: on the left the projects with their worktrees and sessions, each with its state; in the centre a Claude Code chat with a diff, a new test and a request for permission to run npm test." width="720">
+</p>
 
 A session runs `claude`, `codex` or `powershell.exe` in the project folder or in one of its worktrees. The tree groups sessions by project and worktree. For Claude Code it shows the state of each one:
 
@@ -103,6 +113,24 @@ Limits: a message starting with `!` is not run as a shell command, it goes to Cl
 
 Claude Code does not show its workspace trust dialog in a chat, because it runs non-interactively (`-p`): the settings, hooks and MCP servers of the project folder load without that question. Open in chat only folders you trust, or start the session in the terminal the first time.
 
+## Files and Git
+
+<p align="center"><img src=".github/readme/file-git.jpg" alt="A file open in diff view, the Commit panel on the right and the Git history at the bottom." width="720"></p>
+
+The Commit panel separates **This session** from the **Whole folder**. A session's changes are the files Claude Code touched with `Write`, `Edit`, `MultiEdit` or `NotebookEdit`. You can view each file as a diff, edit it, commit (also with push, or amending the last commit), fetch, pull (fast-forward only) and restore files. The branch menu, in the title bar and in the Commit panel, searches local and remote branches, checks one out, starts a session from it, fetches and pulls; uncommitted changes come along, and Git refuses the switch if it would overwrite them. A session that gets its own worktree can start from any local or remote branch. The history shows the branch graph and can be filtered to the commits made by the session. The lists of changed files, commits, worktrees and notes work with the arrow keys and have a context menu (right-click or `Shift+F10`); `Space` includes a file in the commit or leaves it out. `Ctrl+Shift+P` finds sessions, panels, project sections and Git commands.
+
+## Report
+
+<p align="center"><img src=".github/readme/report.jpg" alt="The Report panel next to a chat: tokens, equivalent cost by model, context window, tokens per turn and latest actions." width="720"></p>
+
+For each Claude Code session AI Lab reads the `.jsonl` files in `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) incrementally and shows input and output tokens, cache reads and writes, the share of the context window in use, tokens per turn, the last five actions and subagent usage. For a session running in the chat, from the end of its first turn, the totals are the ones Claude Code reports, the same as `/usage`, with the equivalent cost at API rates, in total and by model. With a subscription that cost is not a charge. Subscription limits appear only in the status bar of the chat, where Claude Code itself reports them.
+
+## Project home
+
+<p align="center"><img src=".github/readme/progetto.jpg" alt="The Harness section of a project: its skills and the content of one of them." width="720"></p>
+
+Each project has seven sections: Summary, Notes, Harness, Git, Worktrees, Activity and Settings. **Summary** lists its sessions with the state, the last line and the context in use. **Activity** shows turns, time and tokens of each session today and the tokens of the last seven days. **Harness** lists, read-only, what an agent loads in that folder and estimates the tokens it adds to the context at every start: for Claude Code instructions, skills, agents, commands, hooks, MCP servers, permissions and plugins; for Codex `AGENTS.md`, skills, prompts and MCP servers.
+
 ## Browser
 
 <p align="center"><img src=".github/readme/browser.jpg" alt="A session with the browser pane open on a checkout page. Above the page, the agent asks to click Place order, with the buttons Allow and Block." width="720"></p>
@@ -119,28 +147,10 @@ With Claude Code 2.1.352 or later the session also gets the tool `browser_task`,
 
 A new worktree is created in `<repository>.worktrees\<name>`, on the branch `ade/<name>` unless you name another one, from the project's base branch. A project can set a command to run in PowerShell in every new worktree, such as `npm ci`. Worktrees created outside AI Lab are listed too, each with its branch, changes and sessions.
 
-## Files and Git
-
-<p align="center"><img src=".github/readme/file-git.jpg" alt="A file open in diff view, the Commit panel on the right and the Git history at the bottom." width="720"></p>
-
-The Commit panel separates **This session** from the **Whole folder**. A session's changes are the files Claude Code touched with `Write`, `Edit`, `MultiEdit` or `NotebookEdit`. You can view each file as a diff, edit it, commit (also with push, or amending the last commit), fetch, pull (fast-forward only) and restore files. The branch menu, in the title bar and in the Commit panel, searches local and remote branches, checks one out, starts a session from it, fetches and pulls; uncommitted changes come along, and Git refuses the switch if it would overwrite them. A session that gets its own worktree can start from any local or remote branch. The history shows the branch graph and can be filtered to the commits made by the session. The lists of changed files, commits, worktrees and notes work with the arrow keys and have a context menu (right-click or `Shift+F10`); `Space` includes a file in the commit or leaves it out. `Ctrl+Shift+P` finds sessions, panels, project sections and Git commands.
-
-## Report
-
-<p align="center"><img src=".github/readme/report.jpg" alt="The Report panel next to a chat: tokens, equivalent cost by model, context window, tokens per turn and latest actions." width="720"></p>
-
-For each Claude Code session AI Lab reads the `.jsonl` files in `~/.claude/projects` (or `CLAUDE_CONFIG_DIR`) incrementally and shows input and output tokens, cache reads and writes, the share of the context window in use, tokens per turn, the last five actions and subagent usage. For a session running in the chat, from the end of its first turn, the totals are the ones Claude Code reports, the same as `/usage`, with the equivalent cost at API rates, in total and by model. With a subscription that cost is not a charge. Subscription limits appear only in the status bar of the chat, where Claude Code itself reports them.
-
 ## Notes
 
 - **Project notes**, in the Notes section of a project, are Markdown files in `.ailab/note` in its main folder: they go into commits like any other file.
 - **Session notes**, in the right bar, belong to the selected session. They are saved while you type, in `%APPDATA%\ade\note`, outside the project and Git, and deleted with the session.
-
-## Project home
-
-<p align="center"><img src=".github/readme/progetto.jpg" alt="The Harness section of a project: its skills and the content of one of them." width="720"></p>
-
-Each project has seven sections: Summary, Notes, Harness, Git, Worktrees, Activity and Settings. **Summary** lists its sessions with the state, the last line and the context in use. **Activity** shows turns, time and tokens of each session today and the tokens of the last seven days. **Harness** lists, read-only, what an agent loads in that folder and estimates the tokens it adds to the context at every start: for Claude Code instructions, skills, agents, commands, hooks, MCP servers, permissions and plugins; for Codex `AGENTS.md`, skills, prompts and MCP servers.
 
 ## Extensions
 
@@ -191,6 +201,8 @@ AI Lab has no server, no account and no telemetry. It listens only on this machi
 
 **Does it change my Claude Code settings?** No. Hooks, options and the browser server are passed at startup with `--settings` and `--mcp-config`, from files outside your repository and outside `~/.claude`.
 
+**How does it compare with Claude Desktop?** Claude Desktop is Anthropic's app for Claude, and it does things AI Lab doesn't: cloud and SSH sessions, scheduled tasks, macOS and Linux. AI Lab is for Windows, and for you if you also use Codex, want your own Claude Code CLI in a terminal, or want commits and token usage kept apart session by session.
+
 **macOS or Linux?** Not yet. AI Lab runs on 64-bit Windows only.
 
 **Why does SmartScreen warn me?** The installer is not code-signed yet.
@@ -215,4 +227,4 @@ GPL-3.0-or-later. See [LICENSE](LICENSE). © 2026 Roberto Ferro.
 
 The bundled fonts, Inter and JetBrains Mono, are licensed under the SIL Open Font License 1.1 ([`src/renderer/caratteri`](src/renderer/caratteri)).
 
-AI Lab is an independent project. Claude Code is a product of Anthropic, Codex of OpenAI. The screenshots show sample projects and a scripted conversation.
+AI Lab is an independent project. Claude Code is a product of Anthropic, Codex of OpenAI. The video and the screenshots show sample projects and scripted conversations.

@@ -51,6 +51,9 @@ picture { display: contents; }
 .finestra .dettaglio { display: none; }
 .quadro { margin: clamp(44px, 5vw, 76px) 0 0; }
 .quadro img { width: 100%; border-radius: 14px; box-shadow: 0 50px 90px -46px rgba(23,19,63,.55); }
+/* Il video ha già il suo fondo grigio perla: niente ombra, solo gli angoli. */
+.quadro video { display: block; width: 100%; height: auto; border-radius: 14px; background: var(--perla); }
+.quadro figcaption { margin-top: 14px; font-size: .875rem; color: var(--grigio); }
 .atto .terna { margin-top: clamp(44px, 4.6vw, 68px); }
 .atto .opera { margin-top: clamp(90px, 11vw, 160px); }
 .marchio { white-space: nowrap; }
@@ -95,6 +98,9 @@ picture { display: contents; }
   .quadro img { border-radius: 12px; }
   .opera-figura picture img { border-radius: 12px; }
   #commit-foto img { width: 86%; margin-inline: auto; }
+  #agents .quadro { margin-inline: -20px; }
+  #agents .quadro video { border-radius: 0; }
+  #agents figcaption { padding-inline: 20px; }
   #browser .quadro { margin: 44px -20px 0; }
   #browser .quadro img { border-radius: 0; }
   #resume { padding-top: 170px; }

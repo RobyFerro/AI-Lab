@@ -4,15 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AI Lab: every coding agent in one window</title>
-<meta name="description" content="AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions in one window, organized by project, with the state of each one in view.">
+<meta name="description" content="A Windows desktop app that runs Claude Code and Codex side by side, as a chat or in the real CLI. Commit only what one session changed, and see what it used.">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#ffffff">
 <link rel="canonical" href="https://robyferro.github.io/AI-Lab/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="AI Lab: every coding agent in one window">
-<meta property="og:description" content="A Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions in one window, organized by project.">
+<meta property="og:description" content="Claude Code and Codex side by side on Windows, as a chat or in the real CLI. Commit only what one session changed, and see what it used. Free and open source.">
 <meta property="og:url" content="https://robyferro.github.io/AI-Lab/">
-<meta property="og:image" content="https://robyferro.github.io/AI-Lab/img/hero.jpg">
+<meta property="og:image" content="https://robyferro.github.io/AI-Lab/img/anteprima.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Every coding agent in one window. AI Lab with a Claude Code chat, a Codex session and the Claude Code CLI side by side.">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icona.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/inter-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
@@ -28,10 +31,10 @@
   <nav class="barra-dentro" aria-label="Main">
     <a class="marchio" href="#top"><img src="img/icona.svg" alt="" width="22" height="22">AI Lab</a>
     <ul class="barra-voci">
+      <li><a href="#agents">Agents</a></li>
+      <li><a href="#git">Git</a></li>
       <li><a href="#features">Chat</a></li>
       <li><a href="#browser">Browser</a></li>
-      <li><a href="#worktrees">Worktrees</a></li>
-      <li><a href="#git">Git</a></li>
       <li><a href="#privacy">Privacy</a></li>
       <li><a href="#install">Install</a></li>
       <li><a href="https://github.com/RobyFerro/AI-Lab">GitHub</a></li>
@@ -46,7 +49,7 @@
   <canvas class="fili" data-quadro="arrivo" aria-hidden="true"></canvas>
   <div class="colonna">
     <h1>Every coding agent in one&nbsp;window.</h1>
-    <p class="sommario">AI Lab is a Windows desktop app that keeps your Claude Code, Codex and PowerShell sessions together, organized by project.</p>
+    <p class="sommario">AI Lab runs Claude Code and Codex side by side on your Windows PC. Commit only what one session changed, and see what it used.</p>
     <div class="azioni">
       <a class="pulsante" data-scarica href="https://github.com/RobyFerro/AI-Lab/releases/latest">Download for Windows</a>
       <a class="collegamento" href="https://github.com/RobyFerro/AI-Lab">View the source on GitHub</a>
@@ -54,8 +57,8 @@
     <p class="nota" data-versione>For 64-bit Windows. Free and open source.</p>
   </div>
   <figure class="finestra">
-    <img src="img/hero.jpg" width="1760" height="1156" fetchpriority="high"
-         alt="The AI Lab window. On the left, the project tree with its worktrees and sessions, each with its state. In the centre, a Claude Code chat with the two files changed in the first turn and, in the second, a request for permission to run npm test.">
+    <img src="img/hero.jpg" width="1920" height="1080" fetchpriority="high"
+         alt="The AI Lab window with three sessions side by side: a Claude Code chat that asks for permission to run npm test, Codex in its terminal with the change it made, and the Claude Code CLI in a real terminal. On the left, the project tree marks in orange the session that is waiting.">
     <img class="dettaglio" src="img/hero-dettaglio.webp" width="774" height="372" alt="">
   </figure>
 </section>
@@ -88,6 +91,107 @@
   </div>
 </section>
 
+<section class="sezione atto" id="agents">
+  <div class="colonna">
+    <h2>Claude&nbsp;Code and Codex, side&nbsp;by&nbsp;side.</h2>
+    <p class="sommario">Give one agent a task and start another next to it, on the same project or on a different one. Both stay in view while they work.</p>
+    <figure class="quadro">
+      <video controls muted playsinline preload="none" poster="img/video.webp" width="1920" height="1080" aria-label="AI Lab in 54 seconds, without sound: Claude Code and Codex side by side, a permission request, a commit of one session’s files, its report and the Harness section.">
+        <source src="video/ai-lab.mp4" type="video/mp4">
+        <a href="video/ai-lab.mp4">Watch the video</a>
+      </video>
+      <figcaption>AI Lab in 54 seconds, no sound. The projects are samples and the agents’ answers are scripted.</figcaption>
+    </figure>
+    <div class="terna">
+      <div>
+        <h3>The chat, or the real CLI</h3>
+        <p>Claude Code opens as a chat or as the CLI itself in a real terminal: you pick in the settings. Codex and PowerShell always run in theirs.</p>
+      </div>
+      <div>
+        <h3>The programs you already have</h3>
+        <p>AI Lab starts the <code>claude</code> and <code>codex</code> installed on your PC, with your logins and your settings.</p>
+      </div>
+      <div>
+        <h3>Up to four in one view</h3>
+        <p>Split the window with <kbd>Ctrl</kbd>+<kbd>\</kbd>, in columns or in rows, or move a session to a window of its own.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="sezione atto" id="git">
+  <div class="colonna">
+    <h2>Commit only what this session&nbsp;changed.</h2>
+    <p class="sommario">You edited two files, Claude Code edited three. AI Lab knows which are which: the commit starts with the session’s files, and yours stay out until you add them.</p>
+    <figure class="quadro" id="commit-foto">
+      <picture><source media="(max-width: 759px)" srcset="img/sessione-m.webp" width="580" height="731">
+      <img src="img/sessione.webp" width="2196" height="1462" loading="lazy"
+           alt="The Commit panel next to a Claude Code chat, on Whole folder: of the five changed files, the three changed by the session are selected; README.md and theme.css, changed by hand, are not."></picture>
+    </figure>
+    <div class="terna">
+      <div>
+        <h3>Branches in the title bar</h3>
+        <p>Search local and remote branches, check one out, fetch and pull. Uncommitted changes come along, and Git refuses a switch that would overwrite them.</p>
+      </div>
+      <div>
+        <h3>Start from any branch</h3>
+        <p>A session that gets its own worktree can start from any branch, local or remote.</p>
+      </div>
+      <div>
+        <h3>History by session</h3>
+        <p>The branch graph can show only the commits a session made.</p>
+      </div>
+    </div>
+    <article class="opera opera-largo">
+      <div class="opera-testo">
+        <h3>Read it before you commit it</h3>
+        <p>Open the diff, fix a line in the editor, then commit and push. All in the same window.</p>
+      </div>
+      <div class="opera-figura">
+        <picture><source media="(max-width: 759px)" srcset="img/commit-m.webp" width="960" height="464">
+        <img src="img/commit.webp" width="2200" height="1292" loading="lazy"
+             alt="The diff of cart.ts, the Git history with its branch graph and the Commit panel, with the two files changed by the session selected and a commit message ready."></picture>
+      </div>
+    </article>
+    <article class="opera opera-report">
+      <div class="opera-testo">
+        <h3>See what each session used</h3>
+        <p>A report for each Claude Code session: tokens in and out, cache, how full the context window is, tokens per turn and the latest actions. For a session running in the chat, from the end of its first turn, also what it would cost at API rates, model by model.</p>
+      </div>
+      <div class="opera-figura">
+        <img src="img/report.webp" width="611" height="1228" loading="lazy"
+             alt="The Report panel of a session: tokens in and out, cache reads and writes, an equivalent cost of $1.19 split by model, 41% of the context window in use and tokens per turn.">
+      </div>
+    </article>
+  </div>
+</section>
+
+<section class="sezione atto" id="harness">
+  <div class="colonna">
+    <h2>Know what an agent loads before it&nbsp;starts.</h2>
+    <p class="sommario">Instructions, skills, agents, hooks, MCP servers: the Harness section of a project lists everything that ends up in a session there, and where each item comes from.</p>
+    <figure class="quadro">
+      <picture><source media="(max-width: 759px)" srcset="img/harness-m.webp" width="836" height="534">
+      <img src="img/harness.webp" width="2196" height="1462" loading="lazy"
+           alt="The Harness section of a project: categories with their counts, five skills with their tokens, the contents of the selected one and, at the bottom, an estimated context cost of about 734 tokens at every start."></picture>
+    </figure>
+    <div class="terna">
+      <div>
+        <h3>What it weighs</h3>
+        <p>An estimate of the tokens these files add to the context at every start, item by item. The tools of MCP servers are not counted.</p>
+      </div>
+      <div>
+        <h3>What is in it</h3>
+        <p>Select a skill or an instructions file to read it, or open the file itself.</p>
+      </div>
+      <div>
+        <h3>For both agents</h3>
+        <p>Claude Code and Codex read different files. Switch between the two and compare.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section class="sezione atto" id="features">
   <div class="colonna">
     <h2>Talk to Claude&nbsp;Code in a&nbsp;chat.</h2>
@@ -107,8 +211,8 @@
         <p>Model, effort and permission mode change from the chat, also while Claude is working.</p>
       </div>
       <div>
-        <h3>Or stay in the terminal</h3>
-        <p>The same session can run as the CLI itself in a real terminal. Codex and PowerShell always do.</p>
+        <h3>Show it a screenshot</h3>
+        <p>Drop or paste up to 10 images in a message. Any other file is added as a mention, and Claude Code reads it from disk.</p>
       </div>
     </div>
   </div>
@@ -168,42 +272,6 @@
   </div>
 </section>
 
-<section class="sezione atto" id="git">
-  <div class="colonna">
-    <h2>Read it before you commit&nbsp;it.</h2>
-    <p class="sommario">AI Lab knows which files each session changed. Read the diff, fix a line in the editor, then commit and push.</p>
-    <figure class="quadro" id="commit-foto">
-      <picture><source media="(max-width: 759px)" srcset="img/commit-m.webp" width="642" height="1112">
-      <img src="img/commit.webp" width="2200" height="1292" loading="lazy"
-           alt="The diff of cart.ts, the Git history with its branch graph and the Commit panel, with the two files changed by the session selected and a commit message ready."></picture>
-    </figure>
-    <div class="terna">
-      <div>
-        <h3>Branches in the title bar</h3>
-        <p>Search local and remote branches, check one out, fetch and pull. Uncommitted changes come along, and Git refuses a switch that would overwrite them.</p>
-      </div>
-      <div>
-        <h3>Start from any branch</h3>
-        <p>A session that gets its own worktree can start from any branch, local or remote.</p>
-      </div>
-      <div>
-        <h3>History by session</h3>
-        <p>The branch graph can show only the commits a session made.</p>
-      </div>
-    </div>
-    <article class="opera opera-report">
-      <div class="opera-testo">
-        <h3>What it took</h3>
-        <p>A report for each Claude Code session: tokens in and out, cache, how full the context window is, tokens per turn and the latest actions. For a session running in the chat, from the end of its first turn, also what it would cost at API rates, model by model.</p>
-      </div>
-      <div class="opera-figura">
-        <img src="img/report.webp" width="611" height="1228" loading="lazy"
-             alt="The Report panel of a session: tokens in and out, cache reads and writes, an equivalent cost of $1.19 split by model, 41% of the context window in use and tokens per turn.">
-      </div>
-    </article>
-  </div>
-</section>
-
 <section class="sezione atto viaggio" id="resume">
   <canvas class="fili" data-quadro="ripresa" aria-hidden="true"></canvas>
   <div class="colonna">
@@ -232,11 +300,11 @@
     <dl class="anche">
       <div>
         <dt>A home for each project</dt>
-        <dd>Summary, Git, worktrees, activity and settings, plus what an agent loads in that folder, from instructions and skills to hooks and MCP servers, with an estimate of the tokens it adds at every start.</dd>
+        <dd>Its sessions with their state, notes, Git, worktrees, activity and settings, in one place.</dd>
       </div>
       <div>
-        <dt>Side by side</dt>
-        <dd>Up to four sessions in the same view, with <kbd>Ctrl</kbd>+<kbd>\</kbd>, or a session in a window of its own.</dd>
+        <dt>PowerShell too</dt>
+        <dd>A PowerShell session opens in the project folder or in a worktree, next to the agents.</dd>
       </div>
       <div>
         <dt>Extensions</dt>
@@ -326,6 +394,10 @@
     <h2>Questions</h2>
     <div class="domande">
       <details>
+        <summary>How does it compare with Claude Desktop?</summary>
+        <p>Claude Desktop is Anthropic’s app for Claude, and it does things AI Lab doesn’t: cloud and SSH sessions, scheduled tasks, macOS and Linux. AI Lab is for Windows, and for you if you also use Codex, want your own Claude Code CLI in a terminal, or want commits and token usage kept apart session by session.</p>
+      </details>
+      <details>
         <summary>Does it work with Codex?</summary>
         <p>Yes: a Codex session runs in its own terminal, and the Harness section shows what Codex loads in the project. AI Lab only knows whether a Codex process is alive; state, report, session changes and resuming a conversation exist for Claude Code only.</p>
       </details>
@@ -364,7 +436,7 @@
       <li><a href="https://github.com/RobyFerro/AI-Lab/issues">Report a problem</a></li>
     </ul>
     <p>AI Lab is free software, released under the <a href="https://github.com/RobyFerro/AI-Lab/blob/master/LICENSE">GPL-3.0-or-later</a> license. © 2026 Roberto Ferro.</p>
-    <p>AI Lab is an independent project. Claude Code is a product of Anthropic, Codex of OpenAI. The screenshots show sample projects and a scripted conversation.</p>
+    <p>AI Lab is an independent project. Claude Code is a product of Anthropic, Codex of OpenAI. The screenshots show sample projects and scripted conversations.</p>
   </div>
 </footer>
 </body>

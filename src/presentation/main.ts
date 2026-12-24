@@ -23,6 +23,7 @@ import { Canali } from './contracts/api';
 import { registraTrasportoTerminale } from './trasporto/TrasportoTerminale';
 import { registraTrasportoBrowser } from './trasporto/TrasportoBrowser';
 import { registraTrasportoChat } from './trasporto/TrasportoChat';
+import { registraTrasportoMargine } from './trasporto/TrasportoMargine';
 import { registraAggiornamenti } from './trasporto/Aggiornamenti';
 import { HostEstensioni } from './trasporto/HostEstensioni';
 import { registraTrasportoEstensioni } from './trasporto/TrasportoEstensioni';
@@ -162,6 +163,8 @@ app.whenReady().then(async () => {
     const d = porte.repositorySessioni.trova(id)?.istantanea;
     return d && d.agente === 'claude' && d.giaAvviata ? { cartella: d.cartella, idConversazione: d.idConversazione } : undefined;
   });
+
+  registraTrasportoMargine(porte.margine, () => finestre.tutte());
 
   const finestra = creaFinestra();
   finestre.principale = finestra;

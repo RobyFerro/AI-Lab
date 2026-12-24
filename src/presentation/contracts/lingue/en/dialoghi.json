@@ -8,7 +8,7 @@
   "eliminaSessione": {
     "titolo": "Delete “{{nome}}”?",
     "inEsecuzione": "The session is running: it will be stopped, and the current turn may be left half-done.",
-    "esce": "The session is removed from AI Lab and will not come back.",
+    "esce": "The session is removed from AI Lab and will not come back; its side chats are lost.",
     "shell": "Nothing changes on disk.",
     "agente": "The agent’s conversation stays saved on disk. Files and worktrees are not touched.",
     "agenteClaude": "The agent’s conversation stays saved on disk and can still be resumed from a terminal with “{{comando}}”. Files and worktrees are not touched."
@@ -18,7 +18,7 @@
     "titolo_other": "Delete {{count}} sessions?",
     "inEsecuzione_one": "One is running: it will be stopped, and the current turn may be left half-done.",
     "inEsecuzione_other": "{{count}} are running: they will be stopped, and the current turn may be left half-done.",
-    "testo": "The sessions are removed from AI Lab and will not come back. The agents’ conversations stay saved on disk; files and worktrees are not touched.",
+    "testo": "The sessions are removed from AI Lab and will not come back; their side chats are lost. The agents’ conversations stay saved on disk; files and worktrees are not touched.",
     "voceInEsecuzione": "— running",
     "altre_one": "and {{count}} more",
     "altre_other": "and {{count}} more",
@@ -56,8 +56,8 @@
   "togliProgetto": {
     "titolo": "Remove “{{nome}}” from the list?",
     "testo": "AI Lab forgets the project. Nothing changes on disk: the folder, worktrees and agent conversations stay where they are, and you can add it again at any time.",
-    "testoSessioni_one": "AI Lab forgets the project and its saved session. Nothing changes on disk: the folder, worktrees and agent conversations stay where they are, and you can add it again at any time.",
-    "testoSessioni_other": "AI Lab forgets the project and its {{count}} saved sessions. Nothing changes on disk: the folder, worktrees and agent conversations stay where they are, and you can add it again at any time.",
+    "testoSessioni_one": "AI Lab forgets the project and its saved session, side chats included. Nothing changes in the project: the folder, worktrees and agent conversations stay where they are, and you can add it again at any time.",
+    "testoSessioni_other": "AI Lab forgets the project and its {{count}} saved sessions, side chats included. Nothing changes in the project: the folder, worktrees and agent conversations stay where they are, and you can add it again at any time.",
     "pulsante": "Remove from list"
   },
   "progetto": {

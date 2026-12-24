@@ -37,7 +37,9 @@ function chatFinta(conversazione = 'C:/reg/c1.jsonl') {
   /** Claude Code risponde bene all'ultima richiesta di questo tipo. */
   const conferma = (quale: string, response: object) => riga({ type: 'control_response', response: { subtype: 'success', request_id: ultima(quale)!['request_id'], response } });
   const rifiuta = (quale: string, error: string) => riga({ type: 'control_response', response: { subtype: 'error', request_id: ultima(quale)!['request_id'], error } });
-  return { chat, scritte, eventi, voci, stati, info, azzerate, sessioni, messaggi, riga, sottotipo, ultima, conferma, rifiuta };
+  /** Il processo di Claude Code finisce. */
+  const fine = () => ascolto!.fine('', 0);
+  return { chat, scritte, eventi, voci, stati, info, azzerate, sessioni, messaggi, riga, sottotipo, ultima, conferma, rifiuta, fine };
 }
 
 describe('Comandi con la barra nella chat', () => {
@@ -501,6 +503,13 @@ describe('Server MCP nella chat', () => {
     expect(await f.chat.aMargine('s1', '   ', [])).toMatchObject({ esito: 'errore' });
     expect(await f.chat.aMargine('altra', 'Quattro?', [])).toMatchObject({ esito: 'errore' });
     expect(f.scritte.filter((s) => f.sottotipo(s) === 'side_question')).toHaveLength(quante);
+  });
+
+  it('Domanda a margine rimasta senza risposta perché la sessione si è chiusa: si sa subito, senza aspettare la scadenza', async () => {
+    const f = chatFinta();
+    const r = f.chat.aMargine('s1', 'Uno?', []);
+    f.fine();
+    expect(await Promise.race([r, new Promise((ok) => setTimeout(() => ok('ancora in attesa'), 50))])).toMatchObject({ esito: 'errore' });
   });
 
   it('Consumi della conversazione: da modelUsage alla fine del turno, cumulativi come in /usage', () => {

@@ -296,11 +296,15 @@ export interface ConsumiSessioneChatDto { readonly modelli: readonly ConsumiMode
 export interface FaseWorkflowChatDto { readonly titolo: string; readonly dettaglio: string }
 /** Ciò che Claude Code ha salvato di una corsa di workflow (di norma a corsa conclusa): fasi, registro dello script, risultato. */
 export interface DettaglioWorkflowChatDto { readonly stato: 'in-corso' | 'finito' | 'fallito' | 'fermato' | null; readonly riepilogo: string; readonly fasi: readonly FaseWorkflowChatDto[]; readonly log: readonly string[]; readonly risultato: string; readonly agenti: readonly AgenteWorkflowChatDto[] }
-export interface DomandaMargineChatDto { readonly domanda: string; readonly risposta: string }
-/** occupato: Claude Code ne sta già servendo un'altra; tempo: non ha risposto in tempo; sintetica: risposta di Claude Code, non del modello. */
-export interface EsitoMargineChatDto { readonly esito: 'fatto' | 'occupato' | 'tempo' | 'errore'; readonly risposta: string; readonly sintetica: boolean; readonly motivo: string }
-/** Quante domande a margine di prima si mandano come seguito, e quanto lunghe: il resto si lascia. */
-export const MARGINE_CHAT = { domanda: 4000, storia: 10, voce: 8000 } as const;
+/**
+ * Una domanda a margine (/btw). in-fila: aspetta che Claude Code finisca con un'altra. esito, quando non è riuscita: occupato, tempo
+ * (nessuna risposta in tempo), interrotta (AI Lab si è chiuso prima), errore. sintetica: risposta di Claude Code, non del modello.
+ */
+export interface DomandaMargineDto { readonly id: string; readonly domanda: string; readonly risposta: string; readonly stato: 'in-fila' | 'attesa' | 'fatto' | 'errore'; readonly esito: '' | 'occupato' | 'tempo' | 'errore' | 'interrotta'; readonly motivo: string; readonly sintetica: boolean }
+/** Una chat a margine di una sessione. Le date sono ISO; daLeggere: è arrivata una risposta non ancora guardata. */
+export interface ChatMargineDto { readonly id: string; readonly titolo: string; readonly creataIl: string; readonly aggiornataIl: string; readonly daLeggere: boolean; readonly domande: readonly DomandaMargineDto[] }
+/** Quanto sono lunghi, al più, una domanda a margine e il titolo di una chat. */
+export const MARGINE_CHAT = { domanda: 4000, titolo: 80 } as const;
 
 /** Un server MCP della sessione. stato: connected, pending, needs-auth, failed, disabled (o altro, come lo dice Claude Code). */
 export interface ServerMcpChatDto { readonly nome: string; readonly stato: string; readonly origine: string; /** null: non ancora detti. */ readonly strumenti: number | null; readonly versione: string; readonly errore: string }
@@ -641,9 +645,17 @@ export const Canali = {
   chatUscitaComando: 'chat:uscita-comando',
   chatMcp: 'chat:mcp',
   chatAgisciMcp: 'chat:agisci-mcp',
-  chatMargine: 'chat:margine',
   chatWorkflow: 'chat:workflow',
   chatAzzerata: 'chat:azzerata',
+  margineElenco: 'margine:elenco',
+  margineChiedi: 'margine:chiedi',
+  margineRiprova: 'margine:riprova',
+  margineTogliDomanda: 'margine:togli-domanda',
+  margineRinomina: 'margine:rinomina',
+  margineElimina: 'margine:elimina',
+  margineLetta: 'margine:letta',
+  /** dal processo principale al renderer */
+  margineCambio: 'margine:cambio',
   /** dal processo principale al renderer */
   chatVoce: 'chat:voce',
   chatStato: 'chat:stato',
@@ -851,8 +863,6 @@ export interface AdeApi {
     mcp(idSessione: string): Promise<readonly ServerMcpChatDto[] | null>;
     /** Riconnette, attiva o disattiva un server MCP (attivo o no resta per la cartella della sessione). */
     agisciMcp(idSessione: string, nome: string, azione: AzioneMcpChatDto): Promise<EsitoMcpChatDto>;
-    /** Una domanda a margine (/btw): risponde guardando la conversazione, anche a turno in corso, senza entrarci. */
-    aMargine(idSessione: string, domanda: string, storia: readonly DomandaMargineChatDto[]): Promise<EsitoMargineChatDto>;
     /** Ciò che Claude Code ha salvato di una corsa di workflow; null se non c'è ancora. */
     workflow(idSessione: string, idCorsa: string): Promise<DettaglioWorkflowChatDto | null>;
     rispondi(idSessione: string, idVoce: string, risposta: RispostaChatDto): void;
@@ -869,6 +879,20 @@ export interface AdeApi {
     suInfo(ascoltatore: (idSessione: string, info: InfoChatDto) => void): () => void;
     /** La conversazione è ricominciata da capo (/clear): le voci si rileggono. */
     suAzzerata(ascoltatore: (idSessione: string) => void): () => void;
+  };
+  /** Le chat a margine (/btw) di una sessione: Claude risponde guardando la conversazione, anche a turno in corso, senza entrarci. Una domanda per volta. */
+  margine: {
+    elenco(idSessione: string): Promise<ChatMargineDto[]>;
+    /** idChat null: apre una chat nuova. Restituisce l'id della chat; null se non è partita (domanda vuota, chat eliminata). */
+    chiedi(idSessione: string, idChat: string | null, domanda: string): Promise<string | null>;
+    riprova(idSessione: string, idChat: string, idDomanda: string): void;
+    /** Toglie una domanda ancora in fila; se era l'unica, anche la chat. */
+    togliDomanda(idSessione: string, idChat: string, idDomanda: string): void;
+    rinomina(idSessione: string, idChat: string, titolo: string): void;
+    elimina(idSessione: string, idChat: string): void;
+    letta(idSessione: string, idChat: string): void;
+    /** chat null: eliminata. */
+    suCambio(ascoltatore: (idSessione: string, idChat: string, chat: ChatMargineDto | null) => void): () => void;
   };
   terminale: {
     scrivi(idSessione: string, dati: string): void;

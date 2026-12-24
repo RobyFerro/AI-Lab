@@ -421,6 +421,9 @@ export class ChatClaude implements IChat {
     c.processo = this.lanciaRitentando(a, {
       riga: (r) => { if (this.conversazioni.get(idSessione) === c) this.suRiga(idSessione, c, r); },
       fine: (dettaglio, codice) => {
+        // Nessuno risponderà più: chi aspetta (una domanda a margine, un server MCP) lo sa ora, non alla scadenza.
+        for (const rispondi of [...c.attese.values()]) rispondi({ riuscita: false, corpo: {}, errore: '', scaduta: false });
+        c.attese.clear();
         if (this.conversazioni.get(idSessione) !== c) return;
         this.svuota();
         this.svuotaLenti();

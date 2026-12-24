@@ -5,7 +5,7 @@
   import { eImmagine, preparaImmagine } from '../../immaginiChat';
   import { t } from '../../i18n.svelte';
   import { ui } from '../../stato.svelte';
-  import { chiediAMargine } from '../../margine.svelte';
+  import { chiediAMargine, mostraMargine } from '../../margine.svelte';
   import Icona from '../Icona.svelte';
   import ComandiSfondoChat from './ComandiSfondoChat.svelte';
   import ServerMcpChat from './ServerMcpChat.svelte';
@@ -154,9 +154,9 @@
     if (!siPuoInviare) return;
     // /mcp da solo, nel terminale, apre l'elenco dei server: qui apre il pannello (in -p Claude Code ne darebbe solo il conto).
     if (/^\/mcp\s*$/.test(testo.trim()) && !allegati.length) { testo = ''; mcpAperto = true; pannello = false; void tick().then(adatta); return; }
-    // /btw domanda: va a margine, non nella conversazione (anche mentre Claude lavora). Da solo apre il pannello.
+    // /btw domanda: va in una chat a margine nuova, non nella conversazione (anche mentre Claude lavora). Da solo apre l'elenco.
     const btw = /^\/btw(?:\s+([\s\S]*))?$/.exec(testo.trim());
-    if (btw && !allegati.length) { testo = ''; ui.destro = 'margine'; if (btw[1]?.trim()) chiediAMargine(sessione.id, btw[1]); void tick().then(adatta); return; }
+    if (btw && !allegati.length) { testo = ''; ui.destro = 'margine'; if (btw[1]?.trim()) void chiediAMargine(sessione.id, null, btw[1]); else mostraMargine(sessione.id, { tipo: 'elenco' }); void tick().then(adatta); return; }
     const x = testo, a = allegati;
     testo = '';
     allegati = [];

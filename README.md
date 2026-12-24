@@ -30,7 +30,7 @@ No server, no account, no telemetry: see [what AI Lab touches on your PC](#what-
 
 ## Install
 
-Version 0.6.0 (22 Dec 2026) ships for 64-bit Windows as an NSIS installer.
+Version 0.6.1 (24 Dec 2026) ships for 64-bit Windows as an NSIS installer.
 
 <p>
   <a href="https://github.com/RobyFerro/AI-Lab/releases/latest"><img src="https://img.shields.io/badge/Download-AI%20Lab%20for%20Windows-0078D4?style=for-the-badge" alt="Download AI Lab for Windows"></a>

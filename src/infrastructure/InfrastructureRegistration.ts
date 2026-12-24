@@ -10,6 +10,8 @@ import { registraHarnessInfrastructure } from './Harness/HarnessRegistration';
 import { registraFileInfrastructure } from './File/FileRegistration';
 import { registraPreferenzeInfrastructure } from './Preferenze/PreferenzeRegistration';
 import { NoteSessioniFile } from './Sessioni/NoteSessioniFile';
+import { ArchivioMargineFile } from './Sessioni/ArchivioMargineFile';
+import { GestoreMargine } from '../application/Sessioni/Margine/GestoreMargine';
 import { registraEstensioniInfrastructure } from './Estensioni/EstensioniRegistration';
 
 export interface OpzioniInfrastruttura {
@@ -35,6 +37,7 @@ export function registraInfrastruttura(o: OpzioniInfrastruttura) {
       ...registraPreferenzeInfrastructure(db),
       ...registraEstensioniInfrastructure(db, join(o.cartellaDati, 'estensioni')),
       noteSessioni: new NoteSessioniFile(join(o.cartellaDati, 'note')),
+      margine: new GestoreMargine({ chat: sessioni.chat, archivio: new ArchivioMargineFile(join(o.cartellaDati, 'margine')), generatoreId: generatoreUuid, orologio: orologioDiSistema, log: logSuConsole }),
       generatoreId: generatoreUuid,
       orologio: orologioDiSistema,
       log: logSuConsole,

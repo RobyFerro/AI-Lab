@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer, webUtils } from 'electron';
-import { Canali, type AdeApi, type SessioneDto, type StatoBrowserDto, type StatoAggiornamentoDto, type InfoChatDto, type StatoChatDto, type VoceChatDto, type EventoEstensioniDto } from './contracts/api';
+import { Canali, type AdeApi, type ChatMargineDto, type SessioneDto, type StatoBrowserDto, type StatoAggiornamentoDto, type InfoChatDto, type StatoChatDto, type VoceChatDto, type EventoEstensioniDto } from './contracts/api';
 
 function ascolta<T extends unknown[]>(canale: string, a: (...x: T) => void): () => void {
   const f = (_e: unknown, ...x: unknown[]) => a(...(x as T));
@@ -133,7 +133,6 @@ const api: AdeApi = {
     uscitaComando: (id, idComando) => ipcRenderer.invoke(Canali.chatUscitaComando, id, idComando),
     mcp: (id) => ipcRenderer.invoke(Canali.chatMcp, id),
     agisciMcp: (id, nome, azione) => ipcRenderer.invoke(Canali.chatAgisciMcp, id, nome, azione),
-    aMargine: (id, domanda, storia) => ipcRenderer.invoke(Canali.chatMargine, id, domanda, storia),
     workflow: (id, idCorsa) => ipcRenderer.invoke(Canali.chatWorkflow, id, idCorsa),
     rispondi: (id, idVoce, risposta) => ipcRenderer.send(Canali.chatRispondi, id, idVoce, risposta),
     ferma: (id) => ipcRenderer.send(Canali.chatFerma, id),
@@ -143,6 +142,16 @@ const api: AdeApi = {
     suStato: (a) => ascolta<[string, StatoChatDto]>(Canali.chatStato, a),
     suInfo: (a) => ascolta<[string, InfoChatDto]>(Canali.chatInfo, a),
     suAzzerata: (a) => ascolta<[string]>(Canali.chatAzzerata, a),
+  },
+  margine: {
+    elenco: (id) => ipcRenderer.invoke(Canali.margineElenco, id),
+    chiedi: (id, idChat, domanda) => ipcRenderer.invoke(Canali.margineChiedi, id, idChat, domanda),
+    riprova: (id, idChat, idDomanda) => ipcRenderer.send(Canali.margineRiprova, id, idChat, idDomanda),
+    togliDomanda: (id, idChat, idDomanda) => ipcRenderer.send(Canali.margineTogliDomanda, id, idChat, idDomanda),
+    rinomina: (id, idChat, titolo) => ipcRenderer.send(Canali.margineRinomina, id, idChat, titolo),
+    elimina: (id, idChat) => ipcRenderer.send(Canali.margineElimina, id, idChat),
+    letta: (id, idChat) => ipcRenderer.send(Canali.margineLetta, id, idChat),
+    suCambio: (a) => ascolta<[string, string, ChatMargineDto | null]>(Canali.margineCambio, a),
   },
   terminale: {
     scrivi: (id, dati) => ipcRenderer.send(Canali.terminaleScrivi, id, dati),

@@ -20,8 +20,12 @@
     "sfondoTitolo": "Lavori in background della sessione",
     "note": "Note della sessione",
     "noteTitolo": "Note della sessione (Markdown)",
-    "margine": "Domande a margine",
-    "margineTitolo": "Domande a margine (/btw)"
+    "margine": "Chat a margine",
+    "margineTitolo": "Chat a margine (/btw)",
+    "margineDaLeggere_one": "{{count}} risposta da leggere",
+    "margineDaLeggere_other": "{{count}} risposte da leggere",
+    "margineInCorso_one": "{{count}} in corso",
+    "margineInCorso_other": "{{count}} in corso"
   },
   "benvenuto": {
     "titolo": "Nessun progetto",
@@ -165,7 +169,7 @@
       "report": "report della sessione",
       "sfondo": "lavori in background",
       "note": "note della sessione",
-      "margine": "domande a margine (/btw)",
+      "margine": "chat a margine (/btw)",
       "browser": "browser della sessione"
     },
     "impostazioni": "Impostazioni di AI Lab…",

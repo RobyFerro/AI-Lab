@@ -18,6 +18,7 @@ import type { IPreparatoreWorktree } from './Versioni/IPreparatoreWorktree';
 import type { IRilevatoreAgenti } from './Sessioni/IRilevatoreAgenti';
 import type { ILettoreConsumi } from './Consumi/ILettoreConsumi';
 import type { INoteSessioni } from './Sessioni/INoteSessioni';
+import type { IMargine } from './Sessioni/IMargine';
 import type { IRepositoryEstensioni } from '../domain/Estensioni/Repositories/IRepositoryEstensioni';
 import type { ILettoreEstensioni } from './Estensioni/ILettoreEstensioni';
 import type { IHostEstensioni } from './Estensioni/IHostEstensioni';
@@ -43,6 +44,7 @@ export interface Porte {
   readonly rilevatoreAgenti: IRilevatoreAgenti;
   readonly lettoreConsumi: ILettoreConsumi;
   readonly noteSessioni: INoteSessioni;
+  readonly margine: IMargine;
   readonly repositoryEstensioni: IRepositoryEstensioni;
   readonly lettoreEstensioni: ILettoreEstensioni;
   /** Il processo delle estensioni: lo fornisce la presentation, perché usa Electron. */

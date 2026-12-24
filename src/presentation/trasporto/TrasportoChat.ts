@@ -1,6 +1,6 @@
 import { ipcMain, type BrowserWindow } from 'electron';
-import type { DomandaMargineChat, IChat, OrigineChat, RifAgenteChat, RispostaChat } from '../../application/Sessioni/IChat';
-import { AZIONI_MCP_CHAT, Canali, MARGINE_CHAT } from '../contracts/api';
+import type { IChat, OrigineChat, RifAgenteChat, RispostaChat } from '../../application/Sessioni/IChat';
+import { AZIONI_MCP_CHAT, Canali } from '../contracts/api';
 import { cambio, immagini } from './IngressiChat';
 
 const RISPOSTE = new Set(['consenti', 'nega', 'rispondi']);
@@ -18,16 +18,6 @@ function risposta(r: unknown): RispostaChat | undefined {
 }
 
 const ID_RIF = /^[A-Za-z0-9_-]{1,120}$/;
-
-/** Le domande a margine di prima: solo testi, le ultime, accorciate. */
-function storiaMargine(s: unknown): DomandaMargineChat[] {
-  if (!Array.isArray(s)) return [];
-  return s.slice(-MARGINE_CHAT.storia).flatMap((x) => {
-    const o = x && typeof x === 'object' ? (x as Record<string, unknown>) : {};
-    return typeof o['domanda'] === 'string' && typeof o['risposta'] === 'string' && o['domanda'].trim()
-      ? [{ domanda: o['domanda'].slice(0, MARGINE_CHAT.domanda), risposta: o['risposta'].slice(0, MARGINE_CHAT.voce) }] : [];
-  });
-}
 
 /** Di chi mostrare i passi: dalla finestra arrivano solo identificativi, e solo nella forma che hanno quelli di Claude Code. */
 function rif(r: unknown): RifAgenteChat | undefined {
@@ -52,10 +42,6 @@ export function registraTrasportoChat(chat: IChat, destinatari: (idSessione: str
   ipcMain.handle(Canali.chatAgisciMcp, (_e, id: string, nome: unknown, azione: unknown) => {
     const a = AZIONI_MCP_CHAT.find((x) => x === azione);
     return a && typeof nome === 'string' && nome.length <= 200 ? chat.agisciMcp(String(id), nome, a) : { esito: 'errore', motivo: '' };
-  });
-  ipcMain.handle(Canali.chatMargine, (_e, id: string, domanda: unknown, storia: unknown) => {
-    const q = typeof domanda === 'string' ? domanda.trim().slice(0, MARGINE_CHAT.domanda) : '';
-    return q ? chat.aMargine(String(id), q, storiaMargine(storia)) : { esito: 'errore', risposta: '', sintetica: false, motivo: '' };
   });
   ipcMain.on(Canali.chatRispondi, (_e, id: string, idVoce: string, r: unknown) => { const x = risposta(r); if (x) chat.rispondi(String(id), String(idVoce), x); });
   ipcMain.on(Canali.chatFerma, (_e, id: string) => chat.ferma(String(id)));

@@ -1,99 +1,142 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import { misure } from '../misure.svelte';
-  import Icona from './Icona.svelte';
-  import TestoChat from './chat/TestoChat.svelte';
-  import { eViva, inChat, ui } from '../stato.svelte';
-  import { chiediAMargine, margine, riprovaAMargine, svuotaMargine, type VoceMargine } from '../margine.svelte';
-  import { MARGINE_CHAT } from '../../presentation/contracts/api';
+  import { MARGINE_CHAT, type ChatMargineDto } from '../../presentation/contracts/api';
   import { t } from '../i18n.svelte';
+  import { chiediAMargine, margine, mostraMargine, vistaMargine } from '../margine.svelte';
+  import { apriMenuContesto } from '../menuContesto.svelte';
+  import { ordinate } from '../margineChat';
+  import { misure } from '../misure.svelte';
+  import { eViva, inChat, ui } from '../stato.svelte';
+  import Icona from './Icona.svelte';
+  import CampoMargine from './margine/CampoMargine.svelte';
+  import ConversazioneMargine from './margine/ConversazioneMargine.svelte';
+  import ElencoMargine from './margine/ElencoMargine.svelte';
 
   /**
-   * Le domande a margine (/btw) della sessione che si sta guardando: Claude risponde guardando la conversazione, anche mentre lavora,
-   * e né la domanda né la risposta entrano nella conversazione. Si fanno da qui o dalla chat con «/btw domanda».
+   * Le chat a margine (/btw) della sessione che si sta guardando: Claude risponde guardando la conversazione, anche mentre lavora,
+   * e né la domanda né la risposta entrano nella conversazione. Un elenco, e una chat per volta: il pannello è stretto.
    */
   const s = $derived(ui.sessioni.find((x) => x.id === ui.attiva));
   const attiva = $derived(!!s && inChat(s) && eViva(s));
-  const voci = $derived(s ? margine.di[s.id] ?? [] : []);
-  let testo = $state('');
-  let elenco = $state<HTMLDivElement>();
+  const elenco = $derived(s ? margine.di[s.id] : undefined);
+  const vista = $derived(s ? vistaMargine(s.id) : null);
+  const chat = $derived(vista?.tipo === 'chat' ? elenco?.find((c) => c.id === vista.id) : undefined);
+  let pannello = $state<HTMLElement>();
 
-  // Una domanda nuova (anche dalla chat) porta in fondo all'elenco.
-  $effect(() => {
-    void voci.length;
-    void tick().then(() => elenco?.scrollTo({ top: elenco.scrollHeight }));
-  });
+  let rinomina = $state<{ readonly idSessione: string; readonly id: string; testo: string } | null>(null);
+  const inizia = (c: ChatMargineDto) => { if (s) rinomina = { idSessione: s.id, id: c.id, testo: c.titolo }; };
+  /** Il fuoco torna da dove si è partiti: la riga dell'elenco, o il titolo della chat aperta. */
+  async function finisci(salva: boolean, conFuoco: boolean) {
+    const r = rinomina;
+    if (!r) return;
+    rinomina = null;
+    if (salva) window.ade.margine.rinomina(r.idSessione, r.id, r.testo);
+    if (!conFuoco) return;
+    await tick();
+    pannello?.querySelector<HTMLElement>(`[data-chat="${CSS.escape(r.id)}"]`)?.focus();
+  }
+  function tastiTitolo(e: KeyboardEvent) {
+    if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); void finisci(true, true); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); void finisci(false, true); }
+  }
+  /** Il testo arriva nel campo subito dopo che è comparso: si seleziona allora. */
+  const scelto = (el: HTMLInputElement) => { void tick().then(() => { el.focus(); el.select(); }); };
 
-  function chiedi() {
-    if (!s || !attiva || !testo.trim()) return;
-    chiediAMargine(s.id, testo);
-    testo = '';
+  function elimina(c: ChatMargineDto) {
+    const id = s?.id;
+    if (!id) return;
+    ui.dialogo = {
+      tipo: 'conferma', titolo: t('chat:margine.eliminaTitolo'), testo: t('chat:margine.eliminaTesto', { titolo: c.titolo }), pulsante: t('chat:margine.elimina'),
+      conferma: async () => {
+        // Il fuoco passa alla chat vicina o, se non ce ne sono altre, a una nuova.
+        const l = ordinate(margine.di[id] ?? []), i = l.findIndex((x) => x.id === c.id), vicina = l[i + 1] ?? l[i - 1];
+        delete margine.bozze[id + '/' + c.id];
+        window.ade.margine.elimina(id, c.id);
+        mostraMargine(id, { tipo: vicina ? 'elenco' : 'nuova' }, true);
+        await tick();
+        if (vicina) pannello?.querySelector<HTMLElement>(`[data-chat="${CSS.escape(vicina.id)}"]`)?.focus();
+      },
+    };
   }
-  function tasti(e: KeyboardEvent) {
-    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chiedi(); }
+  function tastiChat(e: KeyboardEvent, c: ChatMargineDto) {
+    if (e.key === 'F2') { e.preventDefault(); inizia(c); }
+    else if (e.key === 'Delete') { e.preventDefault(); elimina(c); }
   }
-  function errore(v: VoceMargine): string {
-    if (v.esito === 'occupato') return t('chat:margine.occupato');
-    if (v.esito === 'tempo') return t('chat:margine.tempo');
-    return v.motivo ? t('chat:margine.erroreMotivo', { motivo: v.motivo }) : t('chat:margine.errore');
+  function menu(e: MouseEvent, c: ChatMargineDto) {
+    apriMenuContesto(e, t('chat:margine.azioni', { titolo: c.titolo }), [
+      { testo: t('chat:margine.rinomina'), tasto: 'F2', esegui: () => inizia(c) },
+      { testo: t('chat:margine.elimina'), tasto: t('chat:margine.canc'), rossa: true, separa: true, esegui: () => elimina(c) },
+    ]);
   }
 </script>
 
-<aside data-pannello class="pannello" aria-label={t('chat:margine.etichetta')} style:width="{misure.destro}px">
+{#snippet campoTitolo(c: ChatMargineDto)}
+  {#if rinomina}<input class="nuovo-titolo" use:scelto bind:value={rinomina.testo} maxlength={MARGINE_CHAT.titolo} aria-label={t('chat:margine.nuovoTitolo', { titolo: c.titolo })} onkeydown={tastiTitolo} onblur={() => void finisci(true, false)} />{/if}
+{/snippet}
+
+<aside data-pannello class="pannello" aria-label={t('chat:margine.etichetta')} style:width="{misure.destro}px" bind:this={pannello}>
   <header>
-    <h2>{t('chat:margine.titolo')}</h2>
-    {#if s}<span class="secondario tronca piccolo">{s.nome}</span>{/if}
-    <span class="spazio"></span>
-    {#if s && voci.some((v) => v.stato !== 'attesa')}<button class="icona" aria-label={t('chat:margine.svuota')} title={t('chat:margine.svuota')} onclick={() => svuotaMargine(s.id)}><Icona nome="chiudi" /></button>{/if}
+    {#if s && vista?.tipo !== 'elenco' && elenco?.length}
+      <button class="icona indietro" aria-label={t('chat:margine.indietro')} title={t('chat:margine.indietro')} onclick={() => mostraMargine(s.id, { tipo: 'elenco' }, true)}><Icona nome="freccia" /></button>
+    {/if}
+    {#if chat && rinomina?.id === chat.id}
+      {@render campoTitolo(chat)}
+    {:else if chat}
+      <h2 class="tronca"><button class="titolo" data-chat={chat.id} title={chat.titolo} onclick={(e) => menu(e, chat)} onkeydown={(e) => tastiChat(e, chat)}>{chat.titolo}</button></h2>
+    {:else}
+      <h2>{vista?.tipo === 'nuova' && elenco?.length ? t('chat:margine.nuova') : t('chat:margine.titolo')}</h2>
+      {#if s}<span class="secondario tronca piccolo">{s.nome}</span>{/if}
+    {/if}
+    {#if !chat || rinomina?.id !== chat.id}<span class="spazio"></span>{/if}
+    {#if chat}<button class="icona" aria-haspopup="menu" aria-label={t('chat:margine.azioni', { titolo: chat.titolo })} title={t('chat:margine.azioni', { titolo: chat.titolo })} onclick={(e) => menu(e, chat)}><Icona nome="altro" /></button>{/if}
+    {#if s && attiva && vista?.tipo !== 'nuova'}<button class="icona" aria-label={t('chat:margine.nuova')} title={t('chat:margine.nuova')} onclick={() => mostraMargine(s.id, { tipo: 'nuova' }, true)}><Icona nome="piu" /></button>{/if}
     <button class="icona" aria-label={t('chat:margine.nascondi')} title={t('chat:margine.nascondi')} onclick={() => (ui.destro = null)}><Icona nome="nascondi" /></button>
   </header>
-  <div class="corpo" bind:this={elenco}>
-    {#if !s}
-      <p class="secondario">{t('chat:margine.scegliSessione')}</p>
+
+  {#if !s}
+    <p class="secondario nota">{t('chat:margine.scegliSessione')}</p>
+  {:else if elenco && vista}
+    {#if vista.tipo === 'elenco'}
+      {#key s.id}<ElencoMargine chat={elenco} etichetta={t('chat:margine.elenco', { nome: s.nome })} inRinomina={rinomina?.id ?? null} apri={(c) => mostraMargine(s.id, { tipo: 'chat', id: c.id }, true)} {menu} tasti={tastiChat} {campoTitolo} />{/key}
     {:else}
-      {#if !voci.length}<p class="secondario piccolo">{t('chat:margine.spiegazione')}</p>{/if}
-      {#each voci as v (v.id)}
-        <div class="voce">
-          <p class="domanda">{v.domanda}</p>
-          {#if v.stato === 'attesa'}
-            <p class="secondario piccolo" role="status">{t('chat:margine.attesa')}</p>
-          {:else if v.stato === 'errore'}
-            <p class="errore piccolo" role="alert">{errore(v)} {#if attiva}<button class="btn piccolo" onclick={() => riprovaAMargine(s.id, v.id)}>{t('chat:margine.riprova')}</button>{/if}</p>
-          {:else}
-            <div class="risposta"><TestoChat testo={v.risposta} sessione={s} /></div>
-            {#if v.sintetica}<p class="secondario piccolo">{t('chat:margine.sintetica')}</p>{/if}
-          {/if}
-        </div>
-      {/each}
+      <div class="foglio">
+        {#if chat}
+          {#key chat.id}<ConversazioneMargine sessione={s} {chat} {attiva} />{/key}
+        {:else}
+          <div class="vuoto">
+            <Icona nome="margine" dim={24} />
+            <p>{attiva ? t('chat:margine.spiegazione') : t('chat:margine.soloChat')}</p>
+            {#if attiva}<p class="piccolo">{t('chat:margine.daChat')}</p>{/if}
+          </div>
+        {/if}
+        {#if attiva}
+          {@const bozza = s.id + '/' + (chat?.id ?? '')}
+          <div class="piede">{#key bozza}<CampoMargine {bozza} segnaposto={chat ? t('chat:margine.continua') : t('chat:margine.segnaposto')} manda={(domanda) => void chiediAMargine(s.id, chat?.id ?? null, domanda, true)} />{/key}</div>
+        {:else if chat}
+          <p class="secondario piccolo nota">{t('chat:margine.soloChat')}</p>
+        {/if}
+      </div>
     {/if}
-  </div>
-  {#if s}
-    <div class="piede">
-      {#if !attiva}
-        <p class="secondario piccolo">{t('chat:margine.soloChat')}</p>
-      {:else}
-        <textarea rows="2" maxlength={MARGINE_CHAT.domanda} placeholder={t('chat:margine.segnaposto')} aria-label={t('chat:margine.segnaposto')} bind:value={testo} onkeydown={tasti}></textarea>
-        <button class="btn piccolo primario" disabled={!testo.trim()} title={t('chat:margine.chiediAiuto')} onclick={chiedi}>{t('chat:margine.chiedi')}</button>
-      {/if}
-    </div>
   {/if}
 </aside>
 
 <style>
-  .pannello { flex: none; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; }
-  header { height: 36px; flex: none; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 12px; }
-  h2 { margin: 0; font-size: 13px; font-weight: 600; }
+  .pannello { flex: none; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  header { height: 36px; flex: none; display: flex; align-items: center; gap: 2px; padding: 0 6px 0 12px; }
+  header:has(.indietro) { padding-left: 4px; }
+  .indietro { transform: rotate(90deg); }
+  h2 { margin: 0; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  h2 + .secondario { margin-left: 6px; }
+  .titolo { display: block; max-width: 100%; height: 26px; padding: 0 6px; border: 0; border-radius: 6px; background: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+  .titolo:hover { background: var(--hover); }
+  .nuovo-titolo { flex: 1 0 0; width: 100%; min-width: 0; height: 24px; padding: 0 5px; border-color: var(--tab); outline: none; }
   .spazio { flex: 1; }
-  .corpo { flex: 1; min-height: 0; overflow: auto; padding: 0 12px 12px; display: flex; flex-direction: column; gap: 14px; }
-  .voce { display: grid; gap: 6px; }
-  .domanda { margin: 0; padding: 6px 10px; border-radius: 6px; background: var(--raised); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
-  .risposta { padding: 0 2px; }
-  .errore { margin: 0; color: var(--red); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .piede { flex: none; display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px 12px; border-top: 1px solid var(--line); }
-  .piede p { margin: 0; }
-  textarea { flex: 1; resize: none; min-height: 40px; max-height: 160px; padding: 6px 8px; border: 1px solid var(--ctl); border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; font-size: 13px; }
-  textarea:focus { outline: none; border-color: var(--blue); }
-  .tronca { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tronca { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .piccolo { font-size: 12px; }
-  p { margin: 0; }
+  .nota { margin: 0; padding: 8px 12px 12px; }
+  /* La conversazione ha il fondo della chat: bolle, codice e campo risaltano come là. */
+  .foglio { flex: 1; min-height: 0; display: flex; flex-direction: column; border-top: 1px solid var(--line); background: var(--bg); }
+  .vuoto { flex: 1; min-height: 0; overflow: auto; display: grid; place-content: center; justify-items: center; gap: 10px; padding: 16px 24px; color: var(--text2); text-align: center; }
+  .vuoto p { max-width: 300px; margin: 0; }
+  .piede { flex: none; padding: 8px 10px 10px; }
 </style>

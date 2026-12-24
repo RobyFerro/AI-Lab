@@ -20,8 +20,12 @@
     "sfondoTitolo": "Background work of the session",
     "note": "Session notes",
     "noteTitolo": "Session notes (Markdown)",
-    "margine": "Side questions",
-    "margineTitolo": "Side questions (/btw)"
+    "margine": "Side chats",
+    "margineTitolo": "Side chats (/btw)",
+    "margineDaLeggere_one": "{{count}} unread answer",
+    "margineDaLeggere_other": "{{count}} unread answers",
+    "margineInCorso_one": "{{count}} in progress",
+    "margineInCorso_other": "{{count}} in progress"
   },
   "benvenuto": {
     "titolo": "No projects",
@@ -165,7 +169,7 @@
       "report": "session report",
       "sfondo": "background work",
       "note": "session notes",
-      "margine": "side questions (/btw)",
+      "margine": "side chats (/btw)",
       "browser": "session browser"
     },
     "impostazioni": "AI Lab settings…",

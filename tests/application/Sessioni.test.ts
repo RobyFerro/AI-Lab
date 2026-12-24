@@ -7,6 +7,7 @@ import { CreaSessioneCommand } from '../../src/application/Sessioni/Commands/Cre
 import { RegistraEventoAgenteCommand } from '../../src/application/Sessioni/Commands/RegistraEventoAgente/RegistraEventoAgenteCommand';
 import { RiapriSessioniCommand } from '../../src/application/Sessioni/Commands/RiapriSessioni/RiapriSessioniCommand';
 import { TogliSessioneCommand } from '../../src/application/Sessioni/Commands/TogliSessione/TogliSessioneCommand';
+import { TogliProgettoCommand } from '../../src/application/Progetti/Commands/TogliProgetto/TogliProgettoCommand';
 import { porteFinte } from './PorteFinte';
 import { ConversazioniEsterneQuery } from '../../src/application/Sessioni/Queries/ConversazioniEsterne/ConversazioniEsterneQuery';
 import { RiprendiConversazioneCommand } from '../../src/application/Sessioni/Commands/RiprendiConversazione/RiprendiConversazioneCommand';
@@ -23,6 +24,25 @@ async function preparato(opzioni: Parameters<typeof porteFinte>[0] = {}) {
   if (!p.ok) throw new Error('progetto');
   return { f, m, idProgetto: p.value.id };
 }
+
+describe('Chat a margine di una sessione eliminata', () => {
+  it('Se ne vanno con la sessione', async () => {
+    const { f, m, idProgetto } = await preparato();
+    const s = await m.invia(new CreaSessioneCommand(idProgetto, 'uno', 'claude'));
+    if (!s.ok) throw new Error(s.error.message);
+    await m.invia(new TogliSessioneCommand(s.value.id));
+    expect(f.margineDimenticate).toEqual([s.value.id]);
+  });
+  it('Se ne vanno con il progetto, che porta via le sue sessioni; quelle degli altri restano', async () => {
+    const { f, m, idProgetto } = await preparato({ cartelle: { 'C:\\p': true, 'C:\\q': true } });
+    const q = await m.invia(new AggiungiProgettoCommand('C:\\q', 'Q'));
+    const a = await m.invia(new CreaSessioneCommand(idProgetto, 'uno', 'claude')), b = await m.invia(new CreaSessioneCommand(idProgetto, 'due', 'claude'));
+    if (!q.ok || !a.ok || !b.ok) throw new Error('preparazione');
+    await m.invia(new CreaSessioneCommand(q.value.id, 'altra', 'claude'));
+    await m.invia(new TogliProgettoCommand(idProgetto));
+    expect(f.margineDimenticate).toEqual([a.value.id, b.value.id]);
+  });
+});
 
 describe('Conversazioni avviate fuori da AI Lab', () => {
   it('Si vedono quelle del progetto non ancora in AI Lab; riprenderne una crea una sessione da riprendere con lo stesso id', async () => {

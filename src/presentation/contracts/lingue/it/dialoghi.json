@@ -8,7 +8,7 @@
   "eliminaSessione": {
     "titolo": "Eliminare «{{nome}}»?",
     "inEsecuzione": "La sessione è in esecuzione: verrà fermata, e il turno in corso può restare a metà.",
-    "esce": "La sessione esce da AI Lab e non ricompare.",
+    "esce": "La sessione esce da AI Lab e non ricompare; le sue chat a margine si perdono.",
     "shell": "Sul disco non cambia nulla.",
     "agente": "La conversazione dell’agente resta salvata sul disco. File e worktree non vengono toccati.",
     "agenteClaude": "La conversazione dell’agente resta salvata sul disco e si può ancora riprendere da un terminale con «{{comando}}». File e worktree non vengono toccati."
@@ -18,7 +18,7 @@
     "titolo_other": "Eliminare {{count}} sessioni?",
     "inEsecuzione_one": "Una è in esecuzione: verrà fermata, e il turno in corso può restare a metà.",
     "inEsecuzione_other": "{{count}} sono in esecuzione: verranno fermate, e il turno in corso può restare a metà.",
-    "testo": "Le sessioni escono da AI Lab e non ricompaiono. Le conversazioni degli agenti restano salvate sul disco; file e worktree non vengono toccati.",
+    "testo": "Le sessioni escono da AI Lab e non ricompaiono; le loro chat a margine si perdono. Le conversazioni degli agenti restano salvate sul disco; file e worktree non vengono toccati.",
     "voceInEsecuzione": "— in esecuzione",
     "altre_one": "e un’altra",
     "altre_other": "e altre {{count}}",
@@ -56,8 +56,8 @@
   "togliProgetto": {
     "titolo": "Togliere «{{nome}}» dall’elenco?",
     "testo": "AI Lab dimentica il progetto. Sul disco non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.",
-    "testoSessioni_one": "AI Lab dimentica il progetto e la sua sessione salvata. Sul disco non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.",
-    "testoSessioni_other": "AI Lab dimentica il progetto e le sue {{count}} sessioni salvate. Sul disco non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.",
+    "testoSessioni_one": "AI Lab dimentica il progetto e la sua sessione salvata, con le chat a margine. Nel progetto non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.",
+    "testoSessioni_other": "AI Lab dimentica il progetto e le sue {{count}} sessioni salvate, con le chat a margine. Nel progetto non cambia nulla: cartella, worktree e conversazioni degli agenti restano dove sono, e puoi aggiungerlo di nuovo quando vuoi.",
     "pulsante": "Togli dall’elenco"
   },
   "progetto": {

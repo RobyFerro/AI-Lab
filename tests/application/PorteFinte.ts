@@ -20,6 +20,8 @@ export function porteFinte(opzioni: { cartelle?: Record<string, boolean>; avvio?
   const statiHost = new Map<string, { stato: 'attiva' | 'in-attesa' | 'errore'; motivo: string }>();
   const preferenze = new Map<string, string>();
   const note = new Map<string, string>();
+  /** Le sessioni di cui sono state buttate le chat a margine. */
+  const margineDimenticate: string[] = [];
   const attribuzioni: Attribuzione[] = [];
   const conversazioni: ConversazioneTrovata[] = [];
   const nascoste = new Set<string>();
@@ -79,6 +81,7 @@ export function porteFinte(opzioni: { cartelle?: Record<string, boolean>; avvio?
     orologio: { adesso: () => '2026-12-15T10:00:00Z' },
     lettoreConsumi: { leggi: async () => undefined, esisteConversazione: async () => undefined },
     noteSessioni: { leggi: (id: string) => note.get(id) ?? '', scrivi: (id: string, t: string) => { if (t) note.set(id, t); else note.delete(id); }, togli: (id: string) => { note.delete(id); } },
+    margine: { elenco: () => [], chiedi: () => null, riprova: () => undefined, togliDomanda: () => undefined, rinomina: () => undefined, elimina: () => undefined, letta: () => undefined, dimentica: (id) => void margineDimenticate.push(id), suCambio: () => undefined },
     lettoreHarness: { leggi: async () => ({ voci: [], illeggibili: [] }), anteprima: async () => undefined },
     lettoreGit: { rami: async () => [], ramiRemoti: async () => [], fileLocaliDaCopiare: async () => undefined, radice: async () => undefined, modifiche: async () => [], diff: async () => '', cronologia: async () => [], fileDelCommit: async () => [], statoRamo: async () => undefined, copieDiLavoro: async () => [], ramoBase: async () => undefined, confronta: async () => ({ avantiBase: 0, dietroBase: 0, unito: false, commit: [], modifiche: [], ultimoCommit: null }) },
     scrittoreGit: { aggiungiWorktree: async () => Result.success(undefined), aggiornaDalRemoto: async () => Result.success(undefined), rimuoviWorktree: async () => Result.success(undefined), eliminaRamo: async () => Result.success(undefined), commit: async () => Result.success('abc1234'), push: async () => Result.success(undefined), pull: async () => Result.success(undefined), scarica: async () => Result.success(undefined), cambiaRamo: async () => Result.success(undefined), inizializza: async () => Result.success(true), ripristina: async () => Result.success(undefined) },
@@ -118,5 +121,5 @@ export function porteFinte(opzioni: { cartelle?: Record<string, boolean>; avvio?
       statoDi: (id) => statiHost.get(id),
     },
   };
-  return { porte, progetti, sessioni, vivi, avvisi, avvii, notifiche, conversazioni, disco, versioni, note, est, cartelleSviluppo, scelte, avviiHost, statiHost };
+  return { porte, progetti, sessioni, vivi, avvisi, avvii, notifiche, conversazioni, disco, versioni, note, margineDimenticate, est, cartelleSviluppo, scelte, avviiHost, statiHost };
 }

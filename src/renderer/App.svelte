@@ -23,7 +23,8 @@
   import PannelloSfondo from './componenti/PannelloSfondo.svelte';
   import PannelloNote from './componenti/PannelloNote.svelte';
   import PannelloMargine from './componenti/PannelloMargine.svelte';
-  import { margine } from './margine.svelte';
+  import { caricaMargine, margine, seguiMargine, vistaMargine } from './margine.svelte';
+  import { conta } from './margineChat';
   import PannelloCronologia from './componenti/PannelloCronologia.svelte';
   import VistaFile from './componenti/VistaFile.svelte';
   import DialogoAmbiente from './componenti/DialogoAmbiente.svelte';
@@ -68,8 +69,15 @@
   const modelloInUso = $derived((attiva && chatViva ? infoChat.di[attiva.id]?.nomeModello : '') || report?.modello || '');
 
   /** Quanti lavori in background hanno le sessioni vive: il numero sul tasto del pannello. */
-  /** Le domande a margine della sessione in vista che aspettano risposta: si vedono anche a pannello chiuso. */
-  const inAttesaMargine = $derived(attiva ? (margine.di[attiva.id] ?? []).filter((v) => v.stato === 'attesa').length : 0);
+  /** Le chat a margine della sessione in vista con una risposta da leggere, o in corso: si vedono anche a pannello chiuso. */
+  const aMargine = $derived.by(() => {
+    if (!attiva) return { daLeggere: 0, inCorso: 0 };
+    // Quella aperta non si conta, se la si sta davvero guardando qui: non nella casa del progetto, né se la sessione sta in un'altra finestra.
+    const v = ui.destro === 'margine' && ui.vista.tipo === 'sessioni' && !ui.staccate[attiva.id] ? vistaMargine(attiva.id) : null;
+    return conta(margine.di[attiva.id] ?? [], v?.tipo === 'chat' ? v.id : null);
+  });
+  const quanteMargine = $derived(aMargine.daLeggere || aMargine.inCorso);
+  $effect(() => { if (attiva) void caricaMargine(attiva.id); });
   // Come il pannello: i lavori in background della sessione attiva.
   const quantiSfondo = $derived.by(() => { const s = attiva, l = s && eViva(s) ? sfondoChat.di[s.id] : undefined; return l ? l.comandi.length + l.agenti : 0; });
   /** Nella casa del progetto i pannelli della sessione non si vedono: i loro tasti non risultano premuti. */
@@ -168,6 +176,7 @@
     ];
     void window.ade.aggiornamenti.leggi().then((s) => (aggiornamento.stato ??= s));
     via.push(seguiEstensioni());
+    via.push(seguiMargine());
     const orologio = setInterval(() => (ui.adesso = Date.now()), 15_000);
     const consumi = setInterval(() => void caricaConsumi(), 4_000);
     const copie = setInterval(() => void caricaCopie(), 15_000);
@@ -504,7 +513,7 @@
       <button class="strumento" class:premuto={!inCasa && ui.destro === 'commit'} aria-pressed={!inCasa && ui.destro === 'commit'} aria-label={t('app:finestra.commit')} title={t('app:finestra.commitTitolo')} onclick={() => destro('commit')}><Icona nome="commit" dim={20} /></button>
       <button class="strumento" class:premuto={!inCasa && ui.destro === 'sfondo'} aria-pressed={!inCasa && ui.destro === 'sfondo'} aria-label={quantiSfondo ? t('app:finestra.sfondo') + ' (' + quantiSfondo + ')' : t('app:finestra.sfondo')} title={t('app:finestra.sfondoTitolo')} onclick={() => destro('sfondo')}><Icona nome="sfondo" dim={20} />{#if quantiSfondo}<span class="pallino" aria-hidden="true">{quantiSfondo}</span>{/if}</button>
       <button class="strumento" class:premuto={!inCasa && ui.destro === 'note'} aria-pressed={!inCasa && ui.destro === 'note'} aria-label={t('app:finestra.note')} title={t('app:finestra.noteTitolo')} onclick={() => destro('note')}><Icona nome="nota" dim={20} /></button>
-      <button class="strumento" class:premuto={!inCasa && ui.destro === 'margine'} aria-pressed={!inCasa && ui.destro === 'margine'} aria-label={t('app:finestra.margine')} title={t('app:finestra.margineTitolo')} onclick={() => destro('margine')}><Icona nome="margine" dim={20} />{#if inAttesaMargine}<span class="pallino" aria-hidden="true">{inAttesaMargine}</span>{/if}</button>
+      <button class="strumento" class:premuto={!inCasa && ui.destro === 'margine'} aria-pressed={!inCasa && ui.destro === 'margine'} aria-label={quanteMargine ? `${t('app:finestra.margine')} (${aMargine.daLeggere ? t('app:finestra.margineDaLeggere', { count: aMargine.daLeggere }) : t('app:finestra.margineInCorso', { count: aMargine.inCorso })})` : t('app:finestra.margine')} title={t('app:finestra.margineTitolo')} onclick={() => destro('margine')}><Icona nome="margine" dim={20} />{#if quanteMargine}<span class="pallino" class:novita={aMargine.daLeggere > 0} aria-hidden="true">{quanteMargine}</span>{/if}</button>
     </nav>
   </div>
 
@@ -645,6 +654,7 @@
   .strumento { position: relative; width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--text2); cursor: pointer; }
   .strumento:hover { background: var(--hover); color: var(--text); }
   .strumento.premuto { background: var(--raised); color: var(--text); }
+  .pallino.novita { background: var(--blue); }
   .pallino { position: absolute; top: -3px; right: -3px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--orange); color: var(--bg); font: 600 12px/16px var(--ui); text-align: center; }
   .centro { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; background: var(--bg); }
   .benvenuto { margin: auto; max-width: 520px; text-align: center; display: grid; gap: 12px; justify-items: center; }
